@@ -1,0 +1,10 @@
+
+{
+  "name": "com.animacuan.local_engine",
+  "description": "ANIMACUAN Local Engine Bridge",
+  "path": "E:\\ANIMACUAN\\local-engine\\native-host.exe",
+  "type": "stdio",
+  "allowed_origins": [
+    "chrome-extension://ffcnlilhachdcnfaoghdpjedhphcaohb/"
+  ]
+}

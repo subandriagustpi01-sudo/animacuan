@@ -1,0 +1,35 @@
+{
+  "families": [
+    {"id":"stickman","name":"Stickman","description":"20 gaya visual dari katalog Stickman Video Director.","styles":[
+      {"id":"A1","name":"Classic Black & White","engine":"model"},
+      {"id":"A2","name":"Modern Pop","engine":"model"},
+      {"id":"A3","name":"Prehistoric Cave","engine":"model"},
+      {"id":"A4","name":"Cozy Storytelling","engine":"model"},
+      {"id":"A5","name":"Historical Cartoon","engine":"model"},
+      {"id":"A6","name":"Amber Noir","engine":"model"},
+      {"id":"A7","name":"Rubber Hose Animation","engine":"model"},
+      {"id":"A8","name":"Studio Ghibli Style","engine":"model"},
+      {"id":"A9","name":"Voxel Sandbox","engine":"model"},
+      {"id":"A10","name":"Paper Stop Motion","engine":"model"},
+      {"id":"B1","name":"Minimal Line Art","engine":"code"},
+      {"id":"B2","name":"Colorful Hand-Drawn","engine":"code"},
+      {"id":"B3","name":"Retro TV","engine":"code"},
+      {"id":"B4","name":"Survival Thriller","engine":"code"},
+      {"id":"B5","name":"Avatar Explainer","engine":"code-special"},
+      {"id":"B6","name":"Meme Story Animation","engine":"code-special"},
+      {"id":"B7","name":"Pixel Theater","engine":"code-special"},
+      {"id":"B8","name":"Greek Mythology","engine":"python-special"},
+      {"id":"B9","name":"Whiteboard Animation","engine":"python-special"},
+      {"id":"B10","name":"Slice of Life","engine":"code-special"}
+    ]},
+    {"id":"hand-painted","name":"Hand-Painted","styles":[]},
+    {"id":"papercut","name":"Papercut Light Box","styles":[]},
+    {"id":"doodle","name":"Doodle Man","styles":[]},
+    {"id":"roblox","name":"Roblox","styles":[]}
+  ],
+  "globalVisualRules": {
+    "noVisibleEyes": true,
+    "faceRule": "Area mata wajib polos, rata, tanpa mata, bola mata, pupil, iris, kelopak, bulu mata, rongga, garis, titik, bayangan, atau tanda menyerupai mata.",
+    "priority": "Aturan tanpa mata berlaku untuk semua keluarga gaya, semua varian, semua karakter, semua prompt, dan semua paket gaya impor."
+  }
+}

@@ -1,0 +1,580 @@
+
+const CHATGPT_URL = 'https://chatgpt.com/';
+
+const CHATGPT_MATCHES = [
+  'https://chatgpt.com/*',
+  'https://chat.openai.com/*'
+];
+
+const CONTENT_SCRIPT_FILE = 'chatgpt-content.js';
+const CONTENT_SCRIPT_TARGET = 'ANIMACUAN_CHATGPT_CONTENT';
+const WORKER_MESSAGE_TARGET = 'ANIMACUAN_CHATGPT';
+
+const DEFAULT_TIMEOUT = 600000;
+
+// ==========================================
+// LOCAL ENGINE AUTO-START
+// ==========================================
+
+const NATIVE_HOST_NAME = 'com.animacuan.local_engine';
+const LOCAL_ENGINE_URL = 'http://127.0.0.1:8765';
+const LOCAL_ENGINE_HEALTH_URL = `${LOCAL_ENGINE_URL}/health`;
+
+const LOCAL_ENGINE_START_TIMEOUT = 45000;
+const LOCAL_ENGINE_RETRY_INTERVAL = 1000;
+
+let localEngineStartPromise = null;
+
+async function checkLocalEngine() {
+  try {
+    const response = await fetch(LOCAL_ENGINE_HEALTH_URL, {
+      method: 'GET',
+      cache: 'no-store',
+      signal: AbortSignal.timeout(5000)
+    });
+
+    if (!response.ok) {
+      return {
+        ok: false,
+        connected: false,
+        message: `Local Engine merespons dengan HTTP ${response.status}.`
+      };
+    }
+
+    const data = await response.json().catch(() => ({}));
+
+    return {
+      ok: true,
+      connected: true,
+      message: 'Local Engine aktif dan API siap digunakan.',
+      data
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      connected: false,
+      message: 'Local Engine belum merespons.'
+    };
+  }
+}
+
+async function startLocalEngineNative() {
+  if (!chrome.runtime.sendNativeMessage) {
+    throw new Error(
+      'Native Messaging tidak tersedia. Periksa izin nativeMessaging pada manifest.json.'
+    );
+  }
+
+  return await new Promise((resolve, reject) => {
+    chrome.runtime.sendNativeMessage(
+      NATIVE_HOST_NAME,
+      {
+        action: 'START_LOCAL_ENGINE',
+        projectPath: 'E:\\ANIMACUAN\\local-engine',
+        serverFile: 'server.mjs',
+        host: '127.0.0.1',
+        port: 8765
+      },
+      response => {
+        const runtimeError = chrome.runtime.lastError;
+
+        if (runtimeError) {
+          reject(
+            new Error(
+              `Native Host gagal dihubungi: ${runtimeError.message}`
+            )
+          );
+          return;
+        }
+
+        if (!response || response.ok !== true) {
+          reject(
+            new Error(
+              response?.message ||
+              'Native Host gagal menjalankan Local Engine.'
+            )
+          );
+          return;
+        }
+
+        resolve(response);
+      }
+    );
+  });
+}
+
+async function waitForLocalEngine(timeout = LOCAL_ENGINE_START_TIMEOUT) {
+  const started = Date.now();
+
+  while (Date.now() - started < timeout) {
+    const status = await checkLocalEngine();
+
+    if (status.connected) {
+      return status;
+    }
+
+    await delay(LOCAL_ENGINE_RETRY_INTERVAL);
+  }
+
+  throw new Error(
+    'Local Engine belum siap setelah menunggu. Periksa Native Host dan server.mjs.'
+  );
+}
+
+async function ensureLocalEngine() {
+  // Jika API sudah aktif, tidak perlu menjalankan server lagi.
+  const currentStatus = await checkLocalEngine();
+
+  if (currentStatus.connected) {
+    return {
+      ok: true,
+      connected: true,
+      started: false,
+      message: 'Local Engine sudah aktif.'
+    };
+  }
+
+  // Hindari menjalankan proses start berulang secara bersamaan.
+  if (localEngineStartPromise) {
+    return await localEngineStartPromise;
+  }
+
+  localEngineStartPromise = (async () => {
+    try {
+      console.log('ANIMACUAN: meminta Native Host menjalankan Local Engine.');
+
+      const nativeResult = await startLocalEngineNative();
+
+      console.log(
+        'ANIMACUAN: Native Host memberikan respons:',
+        nativeResult
+      );
+
+      const healthStatus = await waitForLocalEngine();
+
+      return {
+        ok: true,
+        connected: true,
+        started: true,
+        message: 'Local Engine berhasil dijalankan dan siap digunakan.',
+        health: healthStatus
+      };
+    } catch (error) {
+      console.error('ANIMACUAN Local Engine:', error);
+
+      return {
+        ok: false,
+        connected: false,
+        started: false,
+        message: error.message
+      };
+    } finally {
+      localEngineStartPromise = null;
+    }
+  })();
+
+  return await localEngineStartPromise;
+}
+
+// ==========================================
+// EXTENSION LIFECYCLE
+// ==========================================
+
+chrome.runtime.onInstalled.addListener(async () => {
+  try {
+    await chrome.sidePanel.setPanelBehavior({
+      openPanelOnActionClick: true
+    });
+  } catch (error) {
+    console.error('ANIMACUAN: gagal mengatur side panel:', error);
+  }
+
+  // Coba memastikan Local Engine aktif setelah instalasi atau update.
+  ensureLocalEngine().then(result => {
+    console.log('ANIMACUAN Local Engine startup:', result.message);
+  });
+});
+
+chrome.runtime.onStartup.addListener(() => {
+  console.log('ANIMACUAN Service Worker aktif.');
+
+  ensureLocalEngine().then(result => {
+    console.log('ANIMACUAN Local Engine startup:', result.message);
+  });
+});
+
+// ==========================================
+// GENERAL HELPERS
+// ==========================================
+
+function delay(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+function isChatGPTUrl(url = '') {
+  return (
+    url.startsWith('https://chatgpt.com/') ||
+    url.startsWith('https://chat.openai.com/')
+  );
+}
+
+async function findChatGPTTab() {
+  const tabs = await chrome.tabs.query({
+    url: CHATGPT_MATCHES
+  });
+
+  return tabs.find(tab => isChatGPTUrl(tab.url)) || null;
+}
+
+async function openChatGPTTab() {
+  // Gunakan tab ChatGPT yang sudah ada tanpa membawanya ke depan.
+  const tab = await findChatGPTTab();
+  if (tab) return tab;
+
+  // Chrome tetap memerlukan tab DOM untuk memakai sesi login ChatGPT Web.
+  // Tab dibuat tidak aktif agar pengguna tetap berada di ANIMACUAN.
+  return await chrome.tabs.create({
+    url: CHATGPT_URL,
+    active: false
+  });
+}
+
+async function waitForTabReady(tabId, timeout = 30000) {
+  const started = Date.now();
+
+  while (Date.now() - started < timeout) {
+    const tab = await chrome.tabs.get(tabId).catch(() => null);
+
+    if (!tab) {
+      throw new Error('Tab ChatGPT tidak ditemukan.');
+    }
+
+    if (tab.status === 'complete' && isChatGPTUrl(tab.url)) {
+      return tab;
+    }
+
+    await delay(500);
+  }
+
+  throw new Error(
+    'Halaman ChatGPT belum selesai dimuat. Tunggu beberapa saat lalu coba lagi.'
+  );
+}
+
+// ==========================================
+// CHATGPT CONTENT SCRIPT BRIDGE
+// ==========================================
+
+async function sendContentMessage(tabId, action, payload = {}) {
+  return await chrome.tabs.sendMessage(tabId, {
+    target: CONTENT_SCRIPT_TARGET,
+    action,
+    ...payload
+  });
+}
+
+async function injectContentScript(tabId) {
+  if (!chrome.scripting?.executeScript) {
+    throw new Error(
+      'Izin scripting belum tersedia. Periksa manifest.json dan muat ulang ekstensi.'
+    );
+  }
+
+  await chrome.scripting.executeScript({
+    target: {
+      tabId
+    },
+    files: [
+      CONTENT_SCRIPT_FILE
+    ]
+  });
+}
+
+async function ensureContentScript(tabId) {
+  try {
+    const response = await sendContentMessage(tabId, 'PING');
+
+    if (response?.ok) {
+      return response;
+    }
+  } catch (error) {
+    console.warn(
+      'ANIMACUAN: content script belum merespons. Mencoba injeksi.',
+      error.message
+    );
+  }
+
+  await injectContentScript(tabId);
+
+  for (let attempt = 0; attempt < 10; attempt++) {
+    await delay(500);
+
+    try {
+      const response = await sendContentMessage(tabId, 'PING');
+
+      if (response?.ok) {
+        return response;
+      }
+    } catch (error) {
+      // Lanjutkan percobaan sampai batas waktu.
+    }
+  }
+
+  throw new Error(
+    'chatgpt-content.js belum merespons setelah injeksi. Periksa content script dan izin ekstensi.'
+  );
+}
+
+async function getChatGPTConnectionStatus() {
+  const tab = await findChatGPTTab();
+
+  if (!tab) {
+    return {
+      ok: true,
+      connected: false,
+      ready: false,
+      loggedIn: false,
+      inputAvailable: false,
+      tabFound: false,
+      message: 'Tab ChatGPT belum dibuka.'
+    };
+  }
+
+  try {
+    await waitForTabReady(tab.id);
+
+    const contentStatus = await ensureContentScript(tab.id);
+
+    const loggedIn = contentStatus.loggedIn === true;
+    const inputAvailable = contentStatus.inputAvailable === true;
+
+    return {
+      ok: true,
+      connected: loggedIn && inputAvailable,
+      ready: loggedIn && inputAvailable,
+      loggedIn,
+      inputAvailable,
+      tabFound: true,
+      tabId: tab.id,
+      message: !loggedIn
+        ? 'ChatGPT belum login. Silakan login terlebih dahulu.'
+        : !inputAvailable
+          ? 'Kolom percakapan ChatGPT belum siap.'
+          : 'ChatGPT siap digunakan.'
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      connected: false,
+      ready: false,
+      loggedIn: false,
+      inputAvailable: false,
+      tabFound: true,
+      tabId: tab.id,
+      message: error.message
+    };
+  }
+}
+
+async function connectChatGPT() {
+  const tab = await openChatGPTTab();
+
+  await waitForTabReady(tab.id);
+
+  let status;
+
+  try {
+    status = await ensureContentScript(tab.id);
+  } catch (error) {
+    return {
+      ok: false,
+      connected: false,
+      ready: false,
+      tabOpened: true,
+      tabId: tab.id,
+      message: error.message
+    };
+  }
+
+  const loggedIn = status.loggedIn === true;
+  const inputAvailable = status.inputAvailable === true;
+
+  return {
+    ok: true,
+    tabOpened: true,
+    connected: loggedIn && inputAvailable,
+    ready: loggedIn && inputAvailable,
+    loggedIn,
+    inputAvailable,
+    tabId: tab.id,
+    message: !loggedIn
+      ? 'ChatGPT terbuka. Silakan login terlebih dahulu.'
+      : !inputAvailable
+        ? 'ChatGPT terbuka, tetapi kolom chat belum siap.'
+        : 'ChatGPT berhasil tersambung dan siap digunakan.'
+  };
+}
+
+async function sendPromptToChatGPT(prompt, options = {}) {
+  if (typeof prompt !== 'string' || !prompt.trim()) {
+    throw new Error('Prompt kosong. Tidak ada instruksi yang dikirim.');
+  }
+
+  const tab = await findChatGPTTab();
+
+  if (!tab) {
+    throw new Error(
+      'Sesi ChatGPT Web belum tersambung. Tekan Sambung ChatGPT sekali; tab akan dibuka di latar belakang.'
+    );
+  }
+
+  await waitForTabReady(tab.id);
+
+  const status = await ensureContentScript(tab.id);
+
+  if (status.loggedIn !== true) {
+    throw new Error(
+      'ChatGPT belum login. Login terlebih dahulu pada tab ChatGPT.'
+    );
+  }
+
+  if (status.inputAvailable !== true) {
+    throw new Error(
+      'Kolom percakapan ChatGPT belum tersedia. Tunggu halaman selesai dimuat.'
+    );
+  }
+
+  const timeout = Math.max(
+    Number(options.timeout) || DEFAULT_TIMEOUT,
+    185000
+  );
+
+  const result = await Promise.race([
+    sendContentMessage(tab.id, 'SEND_PROMPT', {
+      prompt: prompt.trim(),
+      timeout
+    }),
+
+    delay(timeout + 10000).then(() => {
+      throw new Error(
+        'Waktu tunggu respons ChatGPT habis. Periksa tab ChatGPT.'
+      );
+    })
+  ]);
+
+  if (!result || result.ok === false) {
+    throw new Error(
+      result?.message || 'ChatGPT gagal memproses prompt.'
+    );
+  }
+
+  const responseText =
+    result.text ||
+    result.response ||
+    result.result?.text ||
+    result.result?.response ||
+    '';
+
+  if (typeof responseText !== 'string' || !responseText.trim()) {
+    throw new Error(
+      'ChatGPT belum memberikan teks jawaban yang dapat dibaca ANIMACUAN.'
+    );
+  }
+
+  return {
+    ok: true,
+    text: responseText,
+    response: responseText,
+    tabId: tab.id
+  };
+}
+
+// ==========================================
+// MESSAGE ROUTER
+// ==========================================
+
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (
+    !message ||
+    (
+      message.target !== WORKER_MESSAGE_TARGET &&
+      message.type !== WORKER_MESSAGE_TARGET
+    )
+  ) {
+    return false;
+  }
+
+  const action = message.action;
+
+  (async () => {
+    try {
+      let result;
+
+      switch (action) {
+        // Local Engine
+        case 'ENSURE_LOCAL_ENGINE':
+        case 'START_LOCAL_ENGINE':
+          result = await ensureLocalEngine();
+          break;
+
+        case 'CHECK_LOCAL_ENGINE':
+          result = await checkLocalEngine();
+          break;
+
+        // ChatGPT
+        case 'OPEN_CHATGPT':
+          result = await connectChatGPT();
+          break;
+
+        case 'CHECK_CHATGPT':
+        case 'PING':
+          result = await getChatGPTConnectionStatus();
+          break;
+
+        case 'SEND_TO_CHATGPT':
+          result = await sendPromptToChatGPT(
+            message.prompt,
+            {
+              timeout: message.timeout
+            }
+          );
+          break;
+
+        default:
+          throw new Error(
+            `Perintah ANIMACUAN tidak dikenal: ${action || 'kosong'}`
+          );
+      }
+
+      sendResponse({
+        ok: result.ok !== false,
+        ...result
+      });
+    } catch (error) {
+      console.error('ANIMACUAN Service Worker:', error);
+
+      sendResponse({
+        ok: false,
+        connected: false,
+        ready: false,
+        message: error.message || 'Terjadi kesalahan komunikasi ANIMACUAN.'
+      });
+    }
+  })();
+
+  return true;
+});
+
+console.log('ANIMACUAN Service Worker siap.');
+
+
+// ==========================================
+// LOCAL ENGINE AUTO-CHECK WHEN WORKER STARTS
+// ==========================================
+
+// Manifest V3 Service Worker dapat dihentikan Chrome saat tidak digunakan.
+// Ketika worker aktif kembali (misalnya saat side panel ANIMACUAN dibuka),
+// periksa Local Engine dan jalankan melalui Native Host jika diperlukan.
+ensureLocalEngine().then(result => {
+  console.log('ANIMACUAN Local Engine worker activation:', result.message);
+});
