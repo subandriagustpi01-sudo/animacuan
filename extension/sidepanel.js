@@ -4657,6 +4657,7 @@ async function initializeApp() {
   initializeCharacterGuide();
   initializeAIProvider();
   initializeVoiceOver();
+  initializeStoryboard();
   initializeGeminiAccountManager();
   try { await loadLibrary(); }
   catch (error) { setStatus(styleNote, `Katalog gaya gagal dimuat: ${error.message}`); }
