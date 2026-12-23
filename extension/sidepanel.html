@@ -560,29 +560,6 @@ Kamu tetap bisa mengedit naskah sebelum menghasilkan audio."
       </button>
 </section>
 
-    <!-- 07. SCENE -->
-    <section id="sceneSection" class="step">
-      <div class="step-title">
-        <span class="step-icon">07</span>
-        <div>
-          <h2>Scene dan storyboard</h2>
-          <p>Pecah naskah menjadi adegan visual yang terstruktur.</p>
-        </div>
-      </div>
-
-      <p class="hint">
-        Setiap scene akan memiliki bagian naskah, durasi, karakter, lokasi, waktu, aksi, kamera, dan suasana. Semua scene dapat diedit dan diurutkan kembali.
-      </p>
-
-      <button id="generateScenesButton" class="primary" type="button" disabled>
-        🎬 BUAT SCENE OTOMATIS
-        <small>Menunggu implementasi mesin scene</small>
-      </button>
-
-      <div id="sceneResults"></div>
-      <p id="sceneStatus" class="hint" aria-live="polite"></p>
-    </section>
-
     <!-- 08. GAYA VISUAL -->
     <section id="visualStyleSection" class="step">
       <div class="step-title">
@@ -602,10 +579,60 @@ Kamu tetap bisa mengedit naskah sebelum menghasilkan audio."
       <p id="styleNote" class="hint"></p>
     </section>
 
-    <!-- 09. MUSIK DAN SFX -->
-    <section id="audioSection" class="step">
+    <!-- 09. STORYBOARD & ANIMASI -->
+    <section id="sceneSection" class="step">
       <div class="step-title">
         <span class="step-icon">09</span>
+        <div>
+          <h2>STORYBOARD &amp; ANIMASI</h2>
+          <p>Siapkan visual cerita berdasarkan naskah dan Voice Over yang sudah selesai.</p>
+        </div>
+      </div>
+      <div class="ac-video-mode-switch" role="group" aria-label="Pilih alur produksi">
+        <button id="videoNarrasiButton" class="primary active" type="button" aria-pressed="true">VIDEO NARASI</button>
+        <button id="videoAnimasiButton" class="secondary" type="button" aria-pressed="false">VIDEO ANIMASI</button>
+      </div>
+      <div id="videoNarrasiPanel">
+        <p class="hint">VIDEO NARASI menggunakan naskah dan audio Voice Over yang sudah ada. Tahap ini tidak membuat ulang naskah atau audio. Scene dibagi mengikuti alur narasi, lalu durasinya disesuaikan dengan panjang audio.</p>
+        <div class="storyboard-source-card">
+          <label for="sceneEpisodeSelect">SUMBER NASKAH VO</label>
+          <select id="sceneEpisodeSelect" hidden></select>
+          <p id="sceneSourceInfo" class="hint">Memeriksa naskah dan audio Voice Over...</p>
+          <div class="api-actions">
+            <button id="sceneLoadAudioButton" class="secondary" type="button">IMPOR AUDIO VO YANG SUDAH ADA</button>
+            <input id="sceneAudioFileInput" type="file" accept="audio/*,.wav,.mp3,.m4a,.ogg" hidden>
+          </div>
+          <audio id="sceneAudioPlayer" controls preload="metadata" hidden></audio>
+          <p id="sceneAudioInfo" class="hint">Audio VO akan digunakan untuk menghitung durasi dan pembagian waktu scene.</p>
+        </div>
+        <div class="storyboard-controls">
+          <div>
+            <label for="sceneTargetSeconds">TARGET DURASI PER SCENE</label>
+            <select id="sceneTargetSeconds">
+              <option value="5">5 detik</option>
+              <option value="6">6 detik</option>
+              <option value="8" selected>8 detik</option>
+              <option value="10">10 detik</option>
+              <option value="12">12 detik</option>
+            </select>
+          </div>
+          <button id="analyzeNarrationScenesButton" class="primary" type="button">ANALISIS VO &amp; SUSUN SCENE</button>
+        </div>
+        <div id="sceneMetrics" class="storyboard-metrics" hidden></div>
+        <div id="sceneResults" class="storyboard-results"></div>
+      </div>
+      <div id="videoAnimasiPanel" class="storyboard-coming-soon" hidden>
+        <h3>VIDEO ANIMASI</h3>
+        <p>Alur Video Animasi akan dikerjakan setelah Video Narasi selesai. Pilihan metode yang direncanakan: Animasi Lokal 2D dan Animasi AI.</p>
+        <p class="hint">Belum ada proses produksi atau pemanggilan layanan AI pada tombol ini.</p>
+      </div>
+      <p id="sceneStatus" class="hint" aria-live="polite"></p>
+    </section>
+
+    <!-- 10. MUSIK DAN SFX -->
+    <section id="audioSection" class="step">
+      <div class="step-title">
+        <span class="step-icon">10</span>
         <div>
           <h2>Musik dan efek suara</h2>
           <p>Bangun suasana cerita melalui audio.</p>
@@ -621,10 +648,10 @@ Kamu tetap bisa mengedit naskah sebelum menghasilkan audio."
       </p>
     </section>
 
-    <!-- 10. SUBTITLE DAN WATERMARK -->
+    <!-- 11. SUBTITLE DAN WATERMARK -->
     <section id="subtitleSection" class="step">
       <div class="step-title">
-        <span class="step-icon">10</span>
+        <span class="step-icon">11</span>
         <div>
           <h2>Subtitle dan watermark</h2>
           <p>Atur teks dan identitas videomu.</p>
@@ -640,10 +667,10 @@ Kamu tetap bisa mengedit naskah sebelum menghasilkan audio."
       </p>
     </section>
 
-    <!-- 11. PREVIEW -->
+    <!-- 12. PREVIEW -->
     <section id="previewSection" class="step">
       <div class="step-title">
-        <span class="step-icon">11</span>
+        <span class="step-icon">12</span>
         <div>
           <h2>Preview video</h2>
           <p>Periksa sampel sebelum proses export.</p>
@@ -662,10 +689,10 @@ Kamu tetap bisa mengedit naskah sebelum menghasilkan audio."
       <p id="previewStatus" class="hint" aria-live="polite"></p>
     </section>
 
-    <!-- 12. EXPORT -->
+    <!-- 13. EXPORT -->
     <section id="exportSection" class="step">
       <div class="step-title">
-        <span class="step-icon">12</span>
+        <span class="step-icon">13</span>
         <div>
           <h2>Kualitas dan export</h2>
           <p>Tentukan kualitas akhir video animasimu.</p>
