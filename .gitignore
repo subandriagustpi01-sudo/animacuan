@@ -1,0 +1,40 @@
+# Dependencies
+node_modules/
+
+# Secrets and local credentials
+.env
+.env.*
+!.env.example
+**/*api-key*
+**/*apikey*
+**/*secret*
+**/*credentials*
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Logs and runtime data
+*.log
+logs/
+local-engine/data/
+local-engine/cache/
+local-engine/.cache/
+
+# Temporary and generated files
+tmp/
+temp/
+.cache/
+.DS_Store
+Thumbs.db
+*.tmp
+*.bak
+*.old
+
+# Local backups
+_backup/
+backup/
+backups/
+
+# Local-only runtime binaries
+local-engine/native-host.exe
