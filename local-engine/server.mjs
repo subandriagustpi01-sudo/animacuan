@@ -1931,7 +1931,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   const projectAssetMatch = path.match(
-    /^\\/projects\\/([A-Za-z0-9_-]{1,80})\\/assets\\/([A-Za-z0-9._-]{1,160})$/
+    /^\/projects\/([A-Za-z0-9_-]{1,80})\/assets\/([A-Za-z0-9._-]{1,160})$/
   );
   if (projectAssetMatch) {
     const [, projectId, assetName] = projectAssetMatch;
@@ -1952,7 +1952,7 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  const projectMatch = path.match(/^\\/projects\\/([A-Za-z0-9_-]{1,80})$/);
+  const projectMatch = path.match(/^\/projects\/([A-Za-z0-9_-]{1,80})$/);
   if (projectMatch) {
     const [, projectId] = projectMatch;
     try {
