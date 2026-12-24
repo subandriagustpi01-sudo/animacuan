@@ -1195,3 +1195,17 @@ footer span:last-child { color: var(--gold-light); }
 
 /* Editor utama Ide & Arahan Cerita — tetap luas untuk menulis bebas. */
 #storyDirection.story-direction-editor{display:block;width:100%;min-height:190px;height:190px;resize:vertical;line-height:1.65;padding:14px 16px;box-sizing:border-box;}
+
+/* Layout storyboard ringkas untuk 9:16 dan tanpa scroll pada Master Voice Profile. */
+.storyboard-two-scenes-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.storyboard-one-scene-row{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.storyboard-two-scenes-row .storyboard-scene-card{min-width:0;padding:8px}
+.storyboard-two-scenes-row .storyboard-scene-time{font-size:9px}
+.storyboard-two-scenes-row .storyboard-narration{max-height:110px;overflow:auto;font-size:10px;padding:7px}
+.storyboard-two-scenes-row .storyboard-image-frame{min-height:88px;max-height:150px;margin:6px 0;padding:4px}
+.storyboard-two-scenes-row .storyboard-generated-image{max-width:100%;max-height:138px}
+.storyboard-two-scenes-row .storyboard-scene-card textarea.storyboard-json-editor{height:82px;min-height:72px;max-height:110px;font-size:9px;padding:6px}
+.storyboard-scene-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.storyboard-scene-actions button{min-height:34px;padding:7px 4px;font-size:10px}
+.storyboard-episode-heading button{white-space:nowrap}
+.ac-master-voice-card,#acMasterVoiceProfile,#acMasterVoiceProfile .ac-master-voice-summary{max-height:none!important;height:auto!important;overflow:visible!important}
