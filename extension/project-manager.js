@@ -1,0 +1,668 @@
+(() => {
+  'use strict';
+
+  const API_BASE = 'http://127.0.0.1:8765';
+  const ACTIVE_KEY = 'animacuan_active_project_id';
+  const OPEN_AFTER_RELOAD_KEY = 'animacuan_project_open_after_reload';
+  const DAY_MS = 24 * 60 * 60 * 1000;
+
+  let activeProject = null;
+  let saving = false;
+  let restoring = false;
+  let saveTimer = null;
+  let observer = null;
+  let lastSaveError = '';
+
+  const $pm = (selector, root = document) => root.querySelector(selector);
+  const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[ch]));
+
+  async function api(path, options = {}) {
+    const response = await fetch(API_BASE + path, {
+      ...options,
+      headers: { 'Content-Type': 'application/json', ...(options.headers || {}) }
+    });
+    let data;
+    try { data = await response.json(); } catch { throw new Error('Respons Local Engine tidak dapat dibaca.'); }
+    if (!response.ok || data?.ok === false) throw new Error(data?.message || 'Permintaan Project Manager gagal.');
+    return data;
+  }
+
+  function addStyles() {
+    if ($pm('#projectManagerStyles')) return;
+    const style = document.createElement('style');
+    style.id = 'projectManagerStyles';
+    style.textContent = `
+      #projectHome{padding:18px 14px 36px;color:#edf3fb;min-height:70vh}
+      #projectHome .pm-hero{padding:20px 16px;border:1px solid #405675;border-radius:16px;background:linear-gradient(145deg,#1c3150,#101d31);margin:12px 0 18px}
+      #projectHome h1{font-size:21px;margin:0 0 7px;color:#f2d28e;letter-spacing:.4px}
+      #projectHome h2{font-size:15px;margin:20px 0 10px;color:#f2d28e}
+      #projectHome p{font-size:12px;line-height:1.55;color:#bdcadd;margin:4px 0}
+      #projectHome .pm-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+      #projectHome button,#projectWorkspaceBar button{border:1px solid #627b9c;border-radius:9px;padding:11px 12px;font-weight:800;cursor:pointer;background:#253d5e;color:#f4f7fc}
+      #projectHome button.pm-primary{background:#d5ad61;color:#182338;border-color:#e3c27e}
+      #projectHome .pm-card{border:1px solid #3b526f;background:#172941;border-radius:12px;padding:12px;margin:9px 0}
+      #projectHome .pm-card-top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+      #projectHome .pm-title{font-size:14px;font-weight:800;color:#f5f7fb;overflow-wrap:anywhere}
+      #projectHome .pm-type{display:inline-block;margin-top:6px;padding:3px 7px;border-radius:5px;background:#344c6c;color:#f3d69a;font-size:10px;font-weight:900;letter-spacing:.35px}
+      #projectHome .pm-meta{font-size:11px;color:#aebed2;margin-top:7px}
+      #projectHome .pm-card-actions{display:flex;gap:7px;margin-top:10px}
+      #projectHome .pm-card-actions button{padding:7px 10px;font-size:11px}
+      #projectHome .pm-card-actions .pm-delete{background:#482b35;border-color:#80505d}
+      #projectHome .pm-warning{color:#ffd28a!important;background:#4b3b25;border-radius:7px;padding:7px;margin-top:8px}
+      #projectHome .pm-empty{padding:16px;text-align:center;border:1px dashed #526984;border-radius:10px;color:#aebed2;font-size:12px}
+      #projectHome .pm-form{margin-top:14px;padding:14px;border:1px solid #536a89;border-radius:12px;background:#172941}
+      #projectHome .pm-form label{display:block;font-size:11px;font-weight:800;margin:10px 0 5px;color:#dce5f0}
+      #projectHome .pm-form input,#projectHome .pm-form select{box-sizing:border-box;width:100%;padding:10px;border-radius:8px;border:1px solid #526986;background:#0f1d30;color:#f5f7fb}
+      #projectHome .pm-form-actions{display:flex;gap:8px;margin-top:12px}
+      #projectHome .pm-form-actions button{flex:1}
+      #projectWorkspaceBar{position:sticky;top:0;z-index:1000;display:flex;align-items:center;gap:8px;padding:9px 10px;margin:0 -10px 12px;background:#0d192a;border-bottom:1px solid #3c526e}
+      #projectWorkspaceBar .pm-workspace-title{min-width:0;flex:1;font-size:12px;font-weight:800;color:#f3d69a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      #projectWorkspaceBar button{padding:7px 9px;font-size:10px;white-space:nowrap}
+      #projectWorkspaceBar .pm-save-state{font-size:10px;color:#9eb2c9;white-space:nowrap}
+      @media(max-width:360px){#projectHome .pm-actions{grid-template-columns:1fr}#projectWorkspaceBar{flex-wrap:wrap}}
+    `;
+    document.head.appendChild(style);
+  }
+
+  function buildHome() {
+    if ($pm('#projectHome')) return;
+    const home = document.createElement('section');
+    home.id = 'projectHome';
+    home.innerHTML = `
+      <div class="pm-hero">
+        <h1>PROJECT MANAGER</h1>
+        <p>Semua pekerjaan ANIMACUAN tersimpan di komputer ini. Buka kembali project tanpa mengulang hasil AI yang sudah dibuat.</p>
+        <div class="pm-actions">
+          <button class="pm-primary" id="pmNewProject" type="button">＋ PROJECT BARU</button>
+          <button id="pmShowHistory" type="button">▤ RIWAYAT PROJECT</button>
+        </div>
+      </div>
+      <div id="pmNewProjectFormHost"></div>
+      <section id="pmRecentSection">
+        <h2>TERAKHIR DIKERJAKAN</h2>
+        <div id="pmRecentProject"></div>
+      </section>
+      <section id="pmHistorySection" hidden>
+        <h2>RIWAYAT PROJECT</h2>
+        <div id="pmHistoryProjects"></div>
+      </section>
+      <p id="pmHomeStatus" aria-live="polite"></p>
+    `;
+    const main = $pm('#workspaceMain') || document.querySelector('main');
+    main?.parentNode?.insertBefore(home, main);
+    if (main) main.hidden = true;
+    $pm('#pmNewProject', home).addEventListener('click', showNewProjectForm);
+    $pm('#pmShowHistory', home).addEventListener('click', () => {
+      const history = $pm('#pmHistorySection');
+      history.hidden = !history.hidden;
+      if (!history.hidden) history.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }
+
+  function showStatus(message, isError = false) {
+    const el = $pm('#pmHomeStatus') || $pm('#pmSaveState');
+    if (el) {
+      el.textContent = message;
+      el.style.color = isError ? '#ffb0b0' : '#a9c5e4';
+    }
+  }
+
+  function showNewProjectForm() {
+    const host = $pm('#pmNewProjectFormHost');
+    if (!host) return;
+    host.innerHTML = `
+      <form class="pm-form" id="pmNewProjectForm">
+        <strong>BUAT PROJECT BARU</strong>
+        <label for="pmProjectTitle">JUDUL PROJECT</label>
+        <input id="pmProjectTitle" maxlength="180" required placeholder="Contoh: Kisah Laras Episode 1">
+        <label for="pmVideoType">JENIS VIDEO</label>
+        <select id="pmVideoType" required>
+          <option value="Video Narasi">Video Narasi</option>
+          <option value="Video Animasi">Video Animasi</option>
+        </select>
+        <div class="pm-form-actions">
+          <button class="pm-primary" type="submit">BUAT & BUKA</button>
+          <button id="pmCancelNewProject" type="button">BATAL</button>
+        </div>
+      </form>
+    `;
+    $pm('#pmCancelNewProject').addEventListener('click', () => { host.innerHTML = ''; });
+    $pm('#pmNewProjectForm').addEventListener('submit', async event => {
+      event.preventDefault();
+      const title = $pm('#pmProjectTitle').value.trim();
+      const videoType = $pm('#pmVideoType').value;
+      if (!title) return;
+      const submit = event.currentTarget.querySelector('[type="submit"]');
+      submit.disabled = true;
+      submit.textContent = 'MENYIAPKAN...';
+      try {
+        const result = await api('/projects', { method: 'POST', body: JSON.stringify({ title, videoType }) });
+        localStorage.setItem(OPEN_AFTER_RELOAD_KEY, result.project.id);
+        localStorage.setItem(ACTIVE_KEY, result.project.id);
+        location.reload();
+      } catch (error) {
+        showStatus('Project gagal dibuat: ' + error.message, true);
+        submit.disabled = false;
+        submit.textContent = 'BUAT & BUKA';
+      }
+    });
+    $pm('#pmProjectTitle').focus();
+  }
+
+  function formatDate(value) {
+    if (!value) return 'Belum ada aktivitas';
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return 'Tanggal tidak diketahui';
+    return date.toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
+  }
+
+  function isOlderThan30Days(project) {
+    const date = new Date(project.updatedAt || project.createdAt).getTime();
+    return Number.isFinite(date) && Date.now() - date > 30 * DAY_MS;
+  }
+
+  function projectCard(project, compact = false) {
+    const oldWarning = isOlderThan30Days(project)
+      ? '<p class="pm-warning">⚠ Project ini sudah lebih dari 30 hari tidak diperbarui. Project tetap disimpan dan tidak dihapus otomatis.</p>' : '';
+    return `
+      <article class="pm-card" data-project-id="${esc(project.id)}">
+        <div class="pm-card-top">
+          <div>
+            <div class="pm-title">${esc(project.title || 'Tanpa Judul')}</div>
+            <span class="pm-type">${esc(String(project.videoType || 'Video Narasi').toUpperCase())}</span>
+            <div class="pm-meta">${project.status === 'completed' ? 'Selesai' : 'Belum selesai'} · Terakhir dibuka: ${esc(formatDate(project.lastOpenedAt || project.updatedAt))}</div>
+          </div>
+        </div>
+        ${oldWarning}
+        <div class="pm-card-actions">
+          <button type="button" data-open-project="${esc(project.id)}">${compact ? 'BUKA' : 'LANJUTKAN'}</button>
+          <button class="pm-delete" type="button" data-delete-project="${esc(project.id)}">HAPUS</button>
+        </div>
+      </article>
+    `;
+  }
+
+  async function refreshHome() {
+    try {
+      const result = await api('/projects');
+      const projects = Array.isArray(result.projects) ? result.projects : [];
+      const recent = [...projects].sort((a, b) =>
+        new Date(b.lastOpenedAt || b.updatedAt || 0) - new Date(a.lastOpenedAt || a.updatedAt || 0)
+      )[0];
+      $pm('#pmRecentProject').innerHTML = recent ? projectCard(recent, true) : '<div class="pm-empty">Belum ada project. Klik PROJECT BARU untuk memulai.</div>';
+      $pm('#pmHistoryProjects').innerHTML = projects.length
+        ? projects.map(project => projectCard(project)).join('')
+        : '<div class="pm-empty">Riwayat project masih kosong.</div>';
+      bindProjectCardActions();
+      showStatus(`${projects.length} project tersimpan di E:\\ANIMACUAN\\projects.`);
+    } catch (error) {
+      $pm('#pmRecentProject').innerHTML = '<div class="pm-empty">Local Engine belum terhubung. Jalankan server ANIMACUAN terlebih dahulu.</div>';
+      $pm('#pmHistoryProjects').innerHTML = '';
+      showStatus('Project Manager belum dapat membaca folder project: ' + error.message, true);
+    }
+  }
+
+  function bindProjectCardActions() {
+    document.querySelectorAll('[data-open-project]').forEach(button => {
+      button.addEventListener('click', () => openProject(button.dataset.openProject));
+    });
+    document.querySelectorAll('[data-delete-project]').forEach(button => {
+      button.addEventListener('click', async () => {
+        const id = button.dataset.deleteProject;
+        const card = button.closest('.pm-card');
+        const title = card?.querySelector('.pm-title')?.textContent || 'project ini';
+        if (!confirm(`Hapus "${title}" beserta seluruh data dan asset-nya secara permanen? Tindakan ini tidak dapat dibatalkan.`)) return;
+        button.disabled = true;
+        try {
+          await api('/projects/' + encodeURIComponent(id), { method: 'DELETE' });
+          if (activeProject?.id === id) activeProject = null;
+          await refreshHome();
+        } catch (error) {
+          showStatus('Project gagal dihapus: ' + error.message, true);
+          button.disabled = false;
+        }
+      });
+    });
+  }
+
+  function buildWorkspaceBar() {
+    if ($pm('#projectWorkspaceBar')) return;
+    const bar = document.createElement('div');
+    bar.id = 'projectWorkspaceBar';
+    bar.innerHTML = `
+      <button id="pmBackHome" type="button">← BERANDA</button>
+      <div class="pm-workspace-title" id="pmWorkspaceTitle">Project</div>
+      <span class="pm-save-state" id="pmSaveState">Tersimpan</span>
+      <button id="pmMarkComplete" type="button">TANDAI SELESAI</button>
+    `;
+    const main = $pm('#workspaceMain') || document.querySelector('main');
+    main?.insertBefore(bar, main.firstChild);
+    $pm('#pmBackHome').addEventListener('click', async () => {
+      await saveNow();
+      activeProject = null;
+      localStorage.removeItem(ACTIVE_KEY);
+      showHome();
+    });
+    $pm('#pmMarkComplete').addEventListener('click', async () => {
+      if (!activeProject) return;
+      activeProject.status = activeProject.status === 'completed' ? 'in_progress' : 'completed';
+      await saveNow();
+      updateWorkspaceBar();
+    });
+  }
+
+  function updateWorkspaceBar() {
+    if (!activeProject) return;
+    $pm('#pmWorkspaceTitle').textContent = activeProject.title + ' · ' + activeProject.videoType;
+    $pm('#pmMarkComplete').textContent = activeProject.status === 'completed' ? 'TANDAI BELUM SELESAI' : 'TANDAI SELESAI';
+  }
+
+  function showHome() {
+    const main = $pm('#workspaceMain') || document.querySelector('main');
+    if (main) main.hidden = true;
+    $pm('#projectHome').hidden = false;
+    refreshHome();
+  }
+
+  function showWorkspace() {
+    $pm('#projectHome').hidden = true;
+    const main = $pm('#workspaceMain') || document.querySelector('main');
+    if (main) main.hidden = false;
+    buildWorkspaceBar();
+    updateWorkspaceBar();
+  }
+
+  function safeClone(value) {
+    try { return JSON.parse(JSON.stringify(value)); } catch { return null; }
+  }
+
+  function captureControls() {
+    const controls = {};
+    document.querySelectorAll('#workspaceMain [id]').forEach(el => {
+      if (!('value' in el) || el.type === 'password' || el.type === 'file' || el.type === 'button' || el.type === 'submit') return;
+      controls[el.id] = {
+        value: el.value,
+        checked: 'checked' in el ? el.checked : undefined,
+        tag: el.tagName,
+        type: el.type || ''
+      };
+    });
+    return controls;
+  }
+
+  function captureLocalStorage() {
+    const saved = {};
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key && (
+        key.startsWith('animacuan_storyboard_v2_') ||
+        key === 'animacuan_master_voice_profile_v1' ||
+        key === 'animacuan_narration_style_id'
+      )) saved[key] = localStorage.getItem(key);
+    }
+    return saved;
+  }
+
+  function getAppState() {
+    const state = {};
+    const names = [
+      'generatedIdeas','selectedIdea','originalScript','improvedScript','scriptSourceMode',
+      'originalSerialEpisodes','improvedSerialEpisodes','serialEpisodes','serialStoryTitle',
+      'voiceStyleData','activeSeriesId','activeSeriesVoiceProfile','cleanedVoiceScript',
+      'lastGeneratedScriptMode','generatedVoiceFilename','selectedNarrationStyle',
+      'selectedAIProvider','selectedStoryboardMode','storyboardScenes','storyboardEpisodeGroups',
+      'storyboardSourceKey','storyboardAudioDuration'
+    ];
+    for (const name of names) {
+      try { if (typeof window[name] !== 'undefined') state[name] = safeClone(window[name]); } catch {}
+    }
+    try { state.episodeVoiceDelivery = [...episodeVoiceDelivery.entries()]; } catch {}
+    try { state.seriesVoiceAnalysisApplied = seriesVoiceAnalysisApplied; } catch {}
+    try {
+      state.seriesVoiceAudioResults = [...seriesVoiceAudioResults.entries()].map(([id, item]) => ({
+        id, title:item.title, filename:item.filename, script:item.script,
+        voiceId:item.voiceId, language:item.language, imported:item.imported,
+        assetName: 'series-audio-' + id.replace(/[^A-Za-z0-9_-]/g,'_') + '.bin'
+      }));
+    } catch {}
+    state.videoType = activeProject?.videoType || detectVideoType();
+    return state;
+  }
+
+  function detectVideoType() {
+    const animation = $pm('#videoAnimasiButton')?.getAttribute('aria-pressed') === 'true';
+    return animation ? 'Video Animasi' : 'Video Narasi';
+  }
+
+  function dataUrlToBlob(dataUrl) {
+    const [head, data] = String(dataUrl).split(',');
+    const mime = (head.match(/data:([^;]+)/) || [,'application/octet-stream'])[1];
+    const binary = atob(data);
+    const bytes = new Uint8Array(binary.length);
+    for (let i=0;i<binary.length;i++) bytes[i] = binary.charCodeAt(i);
+    return new Blob([bytes], { type:mime });
+  }
+
+  function blobToDataUrl(blob) {
+    return new Promise((resolve,reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(reader.error || new Error('Asset tidak dapat dibaca.'));
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  async function uploadAsset(name, blobOrDataUrl) {
+    const dataUrl = typeof blobOrDataUrl === 'string' ? blobOrDataUrl : await blobToDataUrl(blobOrDataUrl);
+    await api('/projects/' + activeProject.id + '/assets/' + encodeURIComponent(name), {
+      method:'PUT', body:JSON.stringify({ dataUrl })
+    });
+  }
+
+  async function downloadAsset(name) {
+    const result = await api('/projects/' + activeProject.id + '/assets/' + encodeURIComponent(name));
+    return result.dataUrl || '';
+  }
+
+  async function getStoryboardImageEntries() {
+    if (typeof STORYBOARD_IMAGE_DB === 'undefined') return [];
+    const db = await new Promise((resolve,reject) => {
+      const request = indexedDB.open(STORYBOARD_IMAGE_DB,1);
+      request.onsuccess=()=>resolve(request.result);
+      request.onerror=()=>reject(request.error);
+    });
+    return new Promise((resolve,reject) => {
+      const tx=db.transaction('images','readonly'), store=tx.objectStore('images');
+      const keys=store.getAllKeys(), values=store.getAll();
+      tx.oncomplete=()=>{db.close();resolve(keys.result.map((key,index)=>({key:String(key),dataUrl:values.result[index]})));};
+      tx.onerror=()=>{db.close();reject(tx.error);};
+    });
+  }
+
+  async function replaceStoryboardImageEntries(entries) {
+    if (typeof STORYBOARD_IMAGE_DB === 'undefined') return;
+    const db=await new Promise((resolve,reject)=>{
+      const request=indexedDB.open(STORYBOARD_IMAGE_DB,1);
+      request.onsuccess=()=>resolve(request.result);
+      request.onerror=()=>reject(request.error);
+    });
+    await new Promise((resolve,reject)=>{
+      const tx=db.transaction('images','readwrite'), store=tx.objectStore('images');
+      store.clear();
+      for(const item of entries||[]) store.put(item.dataUrl,item.key);
+      tx.oncomplete=()=>{db.close();resolve();};
+      tx.onerror=()=>{db.close();reject(tx.error);};
+    });
+  }
+
+  async function captureAssets() {
+    const assets = {};
+    try {
+      const images = await getStoryboardImageEntries();
+      assets.storyboardImages = [];
+      for (let i=0;i<images.length;i++) {
+        const assetName = 'storyboard-image-' + String(i).padStart(4,'0') + '.bin';
+        await uploadAsset(assetName, images[i].dataUrl);
+        assets.storyboardImages.push({ key:images[i].key, assetName });
+      }
+    } catch (error) { console.warn('[ANIMACUAN PROJECT] Gambar storyboard tidak tersimpan:', error); }
+
+    try {
+      if (generatedVoiceBlob instanceof Blob) {
+        assets.generatedVoice = 'generated-voice.bin';
+        await uploadAsset(assets.generatedVoice, generatedVoiceBlob);
+      }
+    } catch (error) { console.warn('[ANIMACUAN PROJECT] Audio VO tidak tersimpan:', error); }
+
+    try {
+      if (storyboardImportedAudioBlob instanceof Blob) {
+        assets.storyboardImportedAudio = 'storyboard-imported-audio.bin';
+        await uploadAsset(assets.storyboardImportedAudio, storyboardImportedAudioBlob);
+      }
+    } catch (error) { console.warn('[ANIMACUAN PROJECT] Audio storyboard tidak tersimpan:', error); }
+
+    try {
+      assets.seriesAudio = [];
+      for (const [id,item] of seriesVoiceAudioResults.entries()) {
+        if (!(item.blob instanceof Blob)) continue;
+        const assetName = 'series-audio-' + id.replace(/[^A-Za-z0-9_-]/g,'_') + '.bin';
+        await uploadAsset(assetName,item.blob);
+        assets.seriesAudio.push({id,assetName});
+      }
+    } catch (error) { console.warn('[ANIMACUAN PROJECT] Audio episode serial tidak tersimpan:', error); }
+    return assets;
+  }
+
+  async function captureSnapshot() {
+    try { if (typeof saveStoryboardScenes === 'function') saveStoryboardScenes(); } catch {}
+    const assets = await captureAssets();
+    return {
+      version:1,
+      savedAt:new Date().toISOString(),
+      currentStage:activeProject?.currentStage || 'idea',
+      controls:captureControls(),
+      appState:getAppState(),
+      localStorage:captureLocalStorage(),
+      assets
+    };
+  }
+
+  async function saveNow() {
+    if (!activeProject || saving || restoring) return;
+    saving = true;
+    const state = $pm('#pmSaveState');
+    if (state) state.textContent = 'Menyimpan...';
+    try {
+      const snapshot = await captureSnapshot();
+      const meta = {
+        title: activeProject.title,
+        videoType: detectVideoType(),
+        status: activeProject.status || 'in_progress',
+        currentStage: activeProject.currentStage || 'idea',
+        snapshot
+      };
+      const result = await api('/projects/' + activeProject.id, {
+        method:'PUT', body:JSON.stringify({ project:meta })
+      });
+      activeProject = { ...activeProject, ...result.project };
+      lastSaveError = '';
+      if (state) state.textContent = 'Tersimpan';
+    } catch (error) {
+      lastSaveError = error.message;
+      if (state) { state.textContent = 'Gagal simpan'; state.title = error.message; }
+      console.error('[ANIMACUAN PROJECT] Autosave gagal:',error);
+    } finally {
+      saving = false;
+      updateWorkspaceBar();
+    }
+  }
+
+  function scheduleSave() {
+    if (!activeProject || restoring) return;
+    const state = $pm('#pmSaveState');
+    if (state) state.textContent = 'Perubahan...';
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(saveNow, 1100);
+  }
+
+  function bindAutosave() {
+    const main = $pm('#workspaceMain') || document.querySelector('main');
+    if (!main || main.dataset.pmBound === '1') return;
+    main.dataset.pmBound = '1';
+    main.addEventListener('input', event => {
+      const section = event.target.closest('.step');
+      if (section?.id) activeProject.currentStage = section.id;
+      scheduleSave();
+    }, true);
+    main.addEventListener('change', event => {
+      const section = event.target.closest('.step');
+      if (section?.id) activeProject.currentStage = section.id;
+      if (event.target.id === 'videoAnimasiButton') activeProject.videoType = 'Video Animasi';
+      if (event.target.id === 'videoNarrasiButton') activeProject.videoType = 'Video Narasi';
+      scheduleSave();
+    }, true);
+    main.addEventListener('click', event => {
+      const section = event.target.closest('.step');
+      if (section?.id && !event.target.closest('#projectWorkspaceBar')) activeProject.currentStage = section.id;
+      if (event.target.closest('#videoAnimasiButton')) activeProject.videoType = 'Video Animasi';
+      if (event.target.closest('#videoNarrasiButton')) activeProject.videoType = 'Video Narasi';
+      scheduleSave();
+    }, true);
+    observer = new MutationObserver(() => scheduleSave());
+    observer.observe(main, { subtree:true, childList:true, characterData:true });
+    window.addEventListener('pagehide', () => { if (activeProject) saveNow(); });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden' && activeProject) saveNow();
+    });
+    setInterval(() => { if (activeProject && !saving) saveNow(); }, 15000);
+  }
+
+  function clearProjectLocalStorage() {
+    const keys=[];
+    for(let i=0;i<localStorage.length;i++){
+      const key=localStorage.key(i);
+      if(key?.startsWith('animacuan_storyboard_v2_')) keys.push(key);
+    }
+    keys.forEach(key=>localStorage.removeItem(key));
+  }
+
+  function restoreControls(controls) {
+    if (!controls) return;
+    for (const [id,data] of Object.entries(controls)) {
+      const el=$pm('#'+CSS.escape(id));
+      if(!el || !('value' in el) || el.type==='password' || el.type==='file') continue;
+      try {
+        if(typeof data.checked==='boolean' && 'checked' in el) el.checked=data.checked;
+        if(data.value!==undefined) el.value=data.value;
+      } catch {}
+    }
+  }
+
+  function restoreAppState(state={}) {
+    const names = [
+      'generatedIdeas','selectedIdea','originalScript','improvedScript','scriptSourceMode',
+      'originalSerialEpisodes','improvedSerialEpisodes','serialEpisodes','serialStoryTitle',
+      'voiceStyleData','activeSeriesId','activeSeriesVoiceProfile','cleanedVoiceScript',
+      'lastGeneratedScriptMode','generatedVoiceFilename','selectedNarrationStyle',
+      'selectedAIProvider','storyboardScenes','storyboardEpisodeGroups','storyboardSourceKey',
+      'storyboardAudioDuration'
+    ];
+    for (const name of names) {
+      if (Object.prototype.hasOwnProperty.call(state,name)) {
+        try { window[name]=state[name]; } catch {}
+      }
+    }
+    try { episodeVoiceDelivery = new Map(state.episodeVoiceDelivery || []); } catch {}
+    try { seriesVoiceAnalysisApplied = Boolean(state.seriesVoiceAnalysisApplied); } catch {}
+    try { window.__animacuanSelectedNarrationStyle = state.selectedNarrationStyle || null; } catch {}
+    try {
+      if (typeof seriesVoiceAudioResults !== 'undefined') {
+        for(const item of seriesVoiceAudioResults.values()) if(item.url) URL.revokeObjectURL(item.url);
+        seriesVoiceAudioResults.clear();
+      }
+    } catch {}
+    if (state.videoType === 'Video Animasi' && typeof setStoryboardMode === 'function') setStoryboardMode('animation');
+    else if (typeof setStoryboardMode === 'function') setStoryboardMode('narration');
+  }
+
+  async function restoreAssets(snapshot) {
+    const assets=snapshot?.assets||{};
+    const images=[];
+    for(const item of assets.storyboardImages||[]){
+      try{
+        const dataUrl=await downloadAsset(item.assetName);
+        images.push({key:item.key,dataUrl});
+      }catch(error){console.warn('Gambar project tidak dapat dipulihkan:',item.assetName,error);}
+    }
+    if(images.length) await replaceStoryboardImageEntries(images);
+
+    if(assets.generatedVoice){
+      try{
+        generatedVoiceBlob=dataUrlToBlob(await downloadAsset(assets.generatedVoice));
+        if(generatedVoiceUrl) URL.revokeObjectURL(generatedVoiceUrl);
+        generatedVoiceUrl=URL.createObjectURL(generatedVoiceBlob);
+      }catch(error){console.warn('Audio VO project tidak dapat dipulihkan:',error);}
+    }
+    if(assets.storyboardImportedAudio){
+      try{
+        storyboardImportedAudioBlob=dataUrlToBlob(await downloadAsset(assets.storyboardImportedAudio));
+        if(storyboardImportedAudioUrl) URL.revokeObjectURL(storyboardImportedAudioUrl);
+        storyboardImportedAudioUrl=URL.createObjectURL(storyboardImportedAudioBlob);
+      }catch(error){console.warn('Audio storyboard project tidak dapat dipulihkan:',error);}
+    }
+    try{
+      if(typeof seriesVoiceAudioResults!=='undefined'){
+        seriesVoiceAudioResults.clear();
+        for(const entry of assets.seriesAudio||[]){
+          const metadata=(snapshot.appState?.seriesVoiceAudioResults||[]).find(x=>x.id===entry.id)||{};
+          const blob=dataUrlToBlob(await downloadAsset(entry.assetName));
+          const url=URL.createObjectURL(blob);
+          seriesVoiceAudioResults.set(entry.id,{...metadata,blob,url,filename:metadata.filename||entry.assetName});
+        }
+      }
+    }catch(error){console.warn('Audio serial project tidak dapat dipulihkan:',error);}
+  }
+
+  async function restoreSnapshot(snapshot={}) {
+    restoring=true;
+    try{
+      clearProjectLocalStorage();
+      for(const [key,value] of Object.entries(snapshot.localStorage||{})) localStorage.setItem(key,value);
+      restoreAppState(snapshot.appState||{});
+      restoreControls(snapshot.controls||{});
+      await restoreAssets(snapshot);
+      try{ if(typeof updateStoryFormatUI==='function') updateStoryFormatUI(); }catch{}
+      try{ if(typeof renderIdeas==='function') renderIdeas(); }catch{}
+      try{ if(typeof renderSerialEpisodes==='function') renderSerialEpisodes(); }catch{}
+      try{ if(typeof renderStoryboardScenes==='function') renderStoryboardScenes(); }catch{}
+      try{ if(typeof storyboardRestoreImages==='function') await storyboardRestoreImages(); }catch{}
+      restoreControls(snapshot.controls||{});
+      try{ if(typeof updateVoiceOverWorkspaceMode==='function') updateVoiceOverWorkspaceMode(); }catch{}
+      try{ if(typeof renderEpisodeAudioResults==='function') renderEpisodeAudioResults(); }catch{}
+    } finally {
+      restoring=false;
+    }
+  }
+
+  async function openProject(id) {
+    try{
+      showStatus('Membuka project...');
+      const result=await api('/projects/'+encodeURIComponent(id));
+      activeProject={...result.project};
+      localStorage.setItem(ACTIVE_KEY,id);
+      showWorkspace();
+      await restoreSnapshot(result.snapshot||{});
+      const stage=activeProject.currentStage;
+      if(stage){
+        setTimeout(()=>{
+          const target=$pm('#'+CSS.escape(stage));
+          if(target) target.scrollIntoView({behavior:'smooth',block:'start'});
+        },250);
+      }
+      bindAutosave();
+      showStatus('Project berhasil dibuka. Data sebelumnya dipulihkan tanpa menjalankan ulang AI.');
+      updateWorkspaceBar();
+    }catch(error){
+      showStatus('Project gagal dibuka: '+error.message,true);
+    }
+  }
+
+  async function initialize() {
+    addStyles();
+    buildHome();
+    buildWorkspaceBar();
+    bindAutosave();
+    const pending=localStorage.getItem(OPEN_AFTER_RELOAD_KEY);
+    if(pending){
+      localStorage.removeItem(OPEN_AFTER_RELOAD_KEY);
+      await openProject(pending);
+    }else{
+      showHome();
+    }
+  }
+
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',initialize,{once:true});
+  else initialize();
+})();
