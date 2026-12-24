@@ -255,26 +255,10 @@
       <p id="storyFormatStatus" class="hint" aria-live="polite"></p>
     </section>
 
-    <!-- 04. KARAKTER -->
-    <section id="storyBibleSection" class="step">
-      <div class="step-title">
-        <span class="step-icon">04</span>
-        <div>
-          <h2>Karakter</h2>
-          <p>Bangun dan kelola seluruh karakter dalam ceritamu.</p>
-        </div>
-      </div>
-
-      <p class="hint">
-        Penetapan DETAIL KARAKTER dilakukan setelah gaya visual Video Narasi dipilih, agar acuan desain tokoh disusun sesuai gaya visual yang akan dipakai.
-      </p>
-      <button id="goToNarrationStyleButton" class="secondary" type="button">PILIH GAYA VISUAL TERLEBIH DAHULU</button>
-    </section>
-
-    <!-- 05. PENYUSUNAN NASKAH -->
+    <!-- 04. PENYUSUNAN NASKAH -->
     <section id="scriptSection" class="step">
       <div class="step-title">
-        <span class="step-icon">05</span>
+        <span class="step-icon">04</span>
         <div>
           <h2>Susun naskah cerita</h2>
           <p>Bangun cerita berdasarkan ide dan acuan karakter.</p>
@@ -347,10 +331,10 @@
 <p id="scriptStatus" class="hint" aria-live="polite"></p>
     </section>
 
-    <!-- 06. VOICE OVER -->
+    <!-- 05. VOICE OVER -->
     <section id="voiceOverSection" class="step">
       <div class="step-title">
-        <span class="step-icon">06</span>
+        <span class="step-icon">05</span>
         <div>
           <h2>Voice Over Studio</h2>
           <p>Analisis, atur karakter suara, dan hasilkan audio narasi langsung.</p>
@@ -545,10 +529,10 @@ Kamu tetap bisa mengedit naskah sebelum menghasilkan audio."
       </button>
 </section>
 
-    <!-- 08. STORYBOARD & ANIMASI -->
+    <!-- 06. GAYA VISUAL & STORYBOARD -->
     <section id="sceneSection" class="step">
       <div class="step-title">
-        <span class="step-icon">08</span>
+        <span class="step-icon">06</span>
         <div>
           <h2>STORYBOARD &amp; ANIMASI</h2>
           <p>Siapkan visual cerita berdasarkan naskah dan Voice Over yang sudah selesai.</p>
@@ -571,7 +555,15 @@ Kamu tetap bisa mengedit naskah sebelum menghasilkan audio."
           <div id="narrationStyleGallery" class="narration-style-gallery" role="group" aria-label="Galeri gaya visual video narasi"></div>
           <p id="narrationStyleNote" class="hint" aria-live="polite"></p>
         </div>
-        <div id="storyBibleContent" class="character-after-style-card">
+        <section id="storyBibleSection" class="step character-after-style-section">
+          <div class="step-title">
+            <span class="step-icon">07</span>
+            <div>
+              <h2>Karakter</h2>
+              <p>Bangun dan kelola seluruh karakter setelah gaya visual Video Narasi dipilih.</p>
+            </div>
+          </div>
+          <div id="storyBibleContent" class="character-after-style-card">
           <div class="character-action-row">
             <button id="generateCharacterDetailsButton" class="primary" type="button">✨ DETAIL OTOMATIS</button>
             <button id="addCharacterButton" class="secondary" type="button">+ TAMBAH KARAKTER</button>
@@ -582,7 +574,8 @@ Kamu tetap bisa mengedit naskah sebelum menghasilkan audio."
 Pilih gaya visual terlebih dahulu, lalu susun detail karakter yang akan menjadi acuan tetap untuk semua scene."></textarea>
           <p class="hint">Detail identitas, bentuk, pakaian, warna, dan ciri khas karakter dikunci sebagai referensi untuk seluruh scene. Hanya pose, ekspresi, gestur, aktivitas, kamera, pencahayaan, dan latar yang boleh berubah.</p>
           <p id="storyBibleStatus" class="hint" aria-live="polite"></p>
-        </div>
+          </div>
+        </section>
         <div class="storyboard-source-card">
           <label for="sceneEpisodeSelect">SUMBER NASKAH VO</label>
           <select id="sceneEpisodeSelect" hidden></select>
@@ -629,10 +622,10 @@ Pilih gaya visual terlebih dahulu, lalu susun detail karakter yang akan menjadi 
       <p id="sceneStatus" class="hint" aria-live="polite"></p>
     </section>
 
-    <!-- 10. MUSIK DAN SFX -->
+    <!-- 08. MUSIK DAN SFX -->
     <section id="audioSection" class="step">
       <div class="step-title">
-        <span class="step-icon">10</span>
+        <span class="step-icon">08</span>
         <div>
           <h2>Musik dan efek suara</h2>
           <p>Bangun suasana cerita melalui audio.</p>
@@ -648,10 +641,10 @@ Pilih gaya visual terlebih dahulu, lalu susun detail karakter yang akan menjadi 
       </p>
     </section>
 
-    <!-- 11. SUBTITLE DAN WATERMARK -->
+    <!-- 09. SUBTITLE DAN WATERMARK -->
     <section id="subtitleSection" class="step">
       <div class="step-title">
-        <span class="step-icon">11</span>
+        <span class="step-icon">09</span>
         <div>
           <h2>Subtitle dan watermark</h2>
           <p>Atur teks dan identitas videomu.</p>
@@ -667,10 +660,10 @@ Pilih gaya visual terlebih dahulu, lalu susun detail karakter yang akan menjadi 
       </p>
     </section>
 
-    <!-- 12. PREVIEW -->
+    <!-- 10. PREVIEW -->
     <section id="previewSection" class="step">
       <div class="step-title">
-        <span class="step-icon">12</span>
+        <span class="step-icon">10</span>
         <div>
           <h2>Preview video</h2>
           <p>Periksa sampel sebelum proses export.</p>
@@ -689,10 +682,10 @@ Pilih gaya visual terlebih dahulu, lalu susun detail karakter yang akan menjadi 
       <p id="previewStatus" class="hint" aria-live="polite"></p>
     </section>
 
-    <!-- 13. EXPORT -->
+    <!-- 11. EXPORT -->
     <section id="exportSection" class="step">
       <div class="step-title">
-        <span class="step-icon">13</span>
+        <span class="step-icon">11</span>
         <div>
           <h2>Kualitas dan export</h2>
           <p>Tentukan kualitas akhir video animasimu.</p>
