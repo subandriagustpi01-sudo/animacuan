@@ -30,7 +30,34 @@ function renderResults(type){
 }
 function applyOne(type,index){const item=plans[type][index];if(!item)return;item.applied=true;savePlan();renderResults(type);setStatus((type==='music'?'Musik':'SFX')+' diterapkan ke Rencana Audio. File: '+(item.libraryFile||'belum tersedia; perlu pencarian online')+'.');}
 function applyAll(type){plans[type].forEach(x=>x.applied=true);savePlan();renderResults(type);setStatus('Semua rekomendasi '+(type==='music'?'Musik':'SFX')+' diterapkan ke Rencana Audio.');}
-function getScripts(){const voice=String($('#voiceOverScript')?.value||'').trim();const script=String($('#script')?.value||'').trim();return {script:script||voice,voiceScript:voice||script};}
+function getScripts(){
+ let script='',voice='';
+ // Ambil sumber resmi dari pengelola naskah agar naskah tunggal maupun serial terbaca.
+ try{
+  if(typeof getVoiceOverSourceText==='function')script=String(getVoiceOverSourceText()||'').trim();
+ }catch(error){console.warn('[ANIMACUAN AUDIO] Sumber naskah utama belum dapat dibaca:',error);}
+ // Editor utama adalah sumber paling mutakhir untuk naskah tunggal yang sedang diedit.
+ const mainEditor=String($('#script')?.value||'').trim();
+ if(mainEditor)script=mainEditor;
+ // Jika editor utama kosong (misalnya project serial), gunakan gabungan episode dari sumber resmi.
+ if(!script){
+  try{
+   if(typeof getVoiceOverSource==='function'){
+    const source=getVoiceOverSource();
+    if(source?.type==='serial'&&Array.isArray(source.episodes)){
+     script=source.episodes.map(ep=>'EPISODE '+(ep.episode||'')+' — '+(ep.title||'')+'\\n'+String(ep.script||'')).join('\\n\\n');
+    }else if(source?.script)script=String(source.script).trim();
+   }
+  }catch(error){console.warn('[ANIMACUAN AUDIO] Gagal membaca episode serial:',error);}
+ }
+ // Gunakan VO yang sudah dibersihkan/diedit bila tersedia; jika belum, naskah cerita menjadi acuan VO.
+ voice=String($('#voiceOverScript')?.value||'').trim();
+ if(!voice){
+  try{if(typeof getVoiceOverScript==='function')voice=String(getVoiceOverScript()||'').trim();}catch{}
+ }
+ if(!script)script=voice;
+ return {script,voiceScript:voice||script};
+}
 async function analyze(type){
  if(busy[type])return;
  const enabled=$(type==='music'?'#audioMusicEnabled':'#audioSfxEnabled');
