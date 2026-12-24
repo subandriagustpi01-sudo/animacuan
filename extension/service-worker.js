@@ -489,6 +489,92 @@ async function sendPromptToChatGPT(prompt, options = {}) {
   };
 }
 
+
+// ==========================================
+// GEMINI WEB IMAGE BRIDGE — TANPA IMAGE API BERBAYAR
+// ==========================================
+const GEMINI_IMAGE_URL = "https://gemini.google.com/app";
+const GEMINI_CONTENT_TARGET = "ANIMACUAN_GEMINI_CONTENT";
+let activeGeminiImageTabId = null;
+let geminiImageBusy = false;
+
+function sendGeminiTabMessage(tabId, action, payload = {}) {
+  return new Promise((resolve, reject) => {
+    chrome.tabs.sendMessage(tabId, { target: GEMINI_CONTENT_TARGET, action, ...payload }, response => {
+      const error = chrome.runtime.lastError;
+      if (error) reject(new Error(error.message));
+      else resolve(response || {});
+    });
+  });
+}
+async function waitForGeminiTab(tabId, timeout = 45000) {
+  const started = Date.now();
+  while (Date.now() - started < timeout) {
+    const tab = await chrome.tabs.get(tabId).catch(() => null);
+    if (!tab) throw new Error("Tab Gemini tidak ditemukan.");
+    if (tab.status === "complete" && String(tab.url || "").startsWith("https://gemini.google.com/")) return tab;
+    await delay(400);
+  }
+  throw new Error("Gemini belum selesai dimuat. Coba lagi sebentar.");
+}
+async function ensureGeminiImageTab() {
+  const tabs = await chrome.tabs.query({ url: "https://gemini.google.com/*" });
+  let tab = tabs.find(item => item.url && item.url.startsWith("https://gemini.google.com/"));
+  if (!tab) tab = await chrome.tabs.create({ url: GEMINI_IMAGE_URL, active: false });
+  await waitForGeminiTab(tab.id);
+  try {
+    const ping = await sendGeminiTabMessage(tab.id, "PING");
+    if (ping && ping.ok) return { tab, status: ping };
+  } catch {}
+  await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["gemini-content.js"] });
+  for (let i = 0; i < 12; i++) {
+    await delay(350);
+    try {
+      const ping = await sendGeminiTabMessage(tab.id, "PING");
+      if (ping && ping.ok) return { tab, status: ping };
+    } catch {}
+  }
+  throw new Error("Penghubung Gemini belum aktif. Muat ulang halaman Gemini dan coba lagi.");
+}
+async function checkGeminiImageSession() {
+  const { tab, status } = await ensureGeminiImageTab();
+  return {
+    ok: true, ready: Boolean(status.ready), loggedIn: Boolean(status.loggedIn),
+    message: status.loggedIn ? "Akun Gemini siap untuk membuat gambar." :
+      "Login akun Gemini satu kali di Chrome, lalu kembali ke Canvas ANIMACUAN.",
+    tabId: tab.id
+  };
+}
+async function generateStoryboardImage(prompt) {
+  if (geminiImageBusy) throw new Error("Masih ada proses generate gambar yang berjalan.");
+  if (!String(prompt || "").trim()) throw new Error("Prompt gambar kosong.");
+  geminiImageBusy = true;
+  try {
+    const { tab, status } = await ensureGeminiImageTab();
+    activeGeminiImageTabId = tab.id;
+    if (!status.loggedIn || !status.ready) {
+      throw new Error("Akun Gemini belum login. Login satu kali di gemini.google.com, lalu ulangi Generate di Canvas.");
+    }
+    const result = await sendGeminiTabMessage(tab.id, "GENERATE_IMAGE", { prompt: String(prompt).trim() });
+    if (!result || result.ok !== true || !result.dataUrl) {
+      throw new Error(result?.message || "Gemini belum mengembalikan gambar.");
+    }
+    return { ok: true, dataUrl: result.dataUrl, mimeType: result.mimeType || "image/png" };
+  } finally {
+    activeGeminiImageTabId = null;
+    geminiImageBusy = false;
+  }
+}
+async function cancelStoryboardImage() {
+  if (activeGeminiImageTabId === null) return { ok: true, cancelled: false, message: "Tidak ada proses gambar aktif." };
+  try {
+    const result = await sendGeminiTabMessage(activeGeminiImageTabId, "CANCEL_GENERATION");
+    return { ok: true, cancelled: true, message: result?.message || "Permintaan batal dikirim." };
+  } catch (error) {
+    return { ok: false, cancelled: false, message: error.message };
+  }
+}
+
 // ==========================================
 // MESSAGE ROUTER
 // ==========================================
@@ -498,7 +584,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     !message ||
     (
       message.target !== WORKER_MESSAGE_TARGET &&
-      message.type !== WORKER_MESSAGE_TARGET
+      message.type !== WORKER_MESSAGE_TARGET &&
+      message.target !== "ANIMACUAN_IMAGE_ENGINE"
     )
   ) {
     return false;
@@ -511,6 +598,16 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       let result;
 
       switch (action) {
+        case "CHECK_GEMINI_IMAGE_SESSION":
+          result = await checkGeminiImageSession();
+          break;
+        case "GENERATE_STORYBOARD_IMAGE":
+          result = await generateStoryboardImage(message.prompt);
+          break;
+        case "CANCEL_STORYBOARD_IMAGE":
+          result = await cancelStoryboardImage();
+          break;
+
         // Local Engine
         case 'ENSURE_LOCAL_ENGINE':
         case 'START_LOCAL_ENGINE':
