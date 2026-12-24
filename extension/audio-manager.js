@@ -31,24 +31,19 @@ function renderResults(type){
 function applyOne(type,index){const item=plans[type][index];if(!item)return;item.applied=true;savePlan();renderResults(type);setStatus((type==='music'?'Musik':'SFX')+' diterapkan ke Rencana Audio. File: '+(item.libraryFile||'belum tersedia; perlu pencarian online')+'.');}
 function applyAll(type){plans[type].forEach(x=>x.applied=true);savePlan();renderResults(type);setStatus('Semua rekomendasi '+(type==='music'?'Musik':'SFX')+' diterapkan ke Rencana Audio.');}
 function getScripts(){
- let script='',voice='';
- // Ambil sumber resmi dari pengelola naskah agar naskah tunggal maupun serial terbaca.
+ let script='',voice='',source=null;
+ // Ambil sumber resmi dari pengelola naskah, termasuk seluruh episode serial.
  try{
-  if(typeof getVoiceOverSourceText==='function')script=String(getVoiceOverSourceText()||'').trim();
- }catch(error){console.warn('[ANIMACUAN AUDIO] Sumber naskah utama belum dapat dibaca:',error);}
- // Editor utama adalah sumber paling mutakhir untuk naskah tunggal yang sedang diedit.
- const mainEditor=String($('#script')?.value||'').trim();
- if(mainEditor)script=mainEditor;
- // Jika editor utama kosong (misalnya project serial), gunakan gabungan episode dari sumber resmi.
- if(!script){
-  try{
-   if(typeof getVoiceOverSource==='function'){
-    const source=getVoiceOverSource();
-    if(source?.type==='serial'&&Array.isArray(source.episodes)){
-     script=source.episodes.map(ep=>'EPISODE '+(ep.episode||'')+' — '+(ep.title||'')+'\\n'+String(ep.script||'')).join('\\n\\n');
-    }else if(source?.script)script=String(source.script).trim();
-   }
-  }catch(error){console.warn('[ANIMACUAN AUDIO] Gagal membaca episode serial:',error);}
+  if(typeof getVoiceOverSource==='function')source=getVoiceOverSource();
+  if(source?.type==='serial'&&Array.isArray(source.episodes)){
+   script=source.episodes.map(ep=>'EPISODE '+(ep.episode||'')+' — '+(ep.title||'')+'\\n'+String(ep.script||'')).join('\\n\\n');
+  }else if(source?.script)script=String(source.script).trim();
+  else if(typeof getVoiceOverSourceText==='function')script=String(getVoiceOverSourceText()||'').trim();
+ }catch(error){console.warn('[ANIMACUAN AUDIO] Sumber naskah belum dapat dibaca:',error);}
+ // Untuk naskah tunggal, utamakan teks terbaru yang sedang diedit di editor utama.
+ if(source?.type!=='serial'){
+  const mainEditor=String($('#script')?.value||'').trim();
+  if(mainEditor)script=mainEditor;
  }
  // Gunakan VO yang sudah dibersihkan/diedit bila tersedia; jika belum, naskah cerita menjadi acuan VO.
  voice=String($('#voiceOverScript')?.value||'').trim();
