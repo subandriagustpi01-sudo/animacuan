@@ -462,7 +462,6 @@ function renderStoryboardScenes() {
         '<textarea id="storyboardJson' + groupIndex + '_' + index + '" class="storyboard-json-editor" data-group-index="' + groupIndex + '" data-scene-index="' + index + '" spellcheck="false">' + escapeHTML(JSON.stringify(scene.promptJson, null, 2)) + '</textarea>' +
         '<p class="storyboard-scene-generation-status" data-scene-status="' + globalIndex + '">' + escapeHTML(scene.statusText || "Siap dibuat.") + '</p>' +
         '<div class="storyboard-scene-actions"><button type="button" class="primary" data-generate-scene="' + globalIndex + '">BUKA CANVAS</button>' +
-        '' +
         '<button type="button" class="secondary" data-copy-scene-json="' + globalIndex + '">SALIN</button></div></article>';
     }).join("") + '</div></section>').join("");
   host.querySelectorAll(".storyboard-json-editor").forEach(editor => editor.addEventListener("change", () => {
