@@ -1280,3 +1280,82 @@ footer span:last-child { color: var(--gold-light); }
 .audio-library-item small{margin-top:4px;color:var(--muted);font-size:11px}
 .audio-library-actions{display:flex;flex-wrap:wrap;gap:5px}
 .audio-library-actions button{padding:7px 9px;font-size:11px}
+
+
+/* PATCH UI: workspace actions berada tepat di bawah banner, tidak menutup logo */
+#projectWorkspaceBar{
+  position:relative!important;
+  top:auto!important;
+  z-index:2!important;
+  display:block!important;
+  margin:0 0 12px!important;
+  padding:10px 12px!important;
+  border:1px solid #3c526e!important;
+  border-radius:0 0 13px 13px!important;
+  background:#0d192a!important;
+}
+#projectWorkspaceBar .pm-workspace-actions{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:7px;
+  width:100%;
+}
+#projectWorkspaceBar .pm-workspace-actions button{
+  min-width:0;
+  min-height:40px;
+  margin:0;
+  padding:7px 4px;
+  white-space:normal;
+  line-height:1.25;
+  font-size:10px;
+  border-radius:10px;
+}
+#projectWorkspaceBar .pm-workspace-meta{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  margin-top:7px;
+  min-width:0;
+}
+#projectWorkspaceBar .pm-workspace-title{
+  min-width:0;
+  flex:1;
+}
+#projectWorkspaceBar #pmBackToTop{background:#315477;border-color:#6688ad}
+@media(max-width:340px){
+  #projectWorkspaceBar .pm-workspace-actions{gap:4px}
+  #projectWorkspaceBar .pm-workspace-actions button{font-size:9px;padding:6px 2px}
+}
+
+/* Editor terang putih kebiruan dan sudut membulat konsisten */
+:root{--editor-bg:#F2F6FC}
+select,textarea,.connection input,.step input[type="text"],.step input[type="password"],.step input[type="email"],
+.step input[type="number"],.step input[type="url"],.step input[type="search"],
+.gemini-account-manager input,.gemini-account-manager select{
+  background:#F2F6FC!important;
+  color:#263248!important;
+  border:1px solid #C8D5E5!important;
+  border-radius:11px!important;
+}
+.step input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.step textarea,.step select,
+.gemini-account-manager input,.gemini-account-manager select{
+  border-radius:11px!important;
+}
+.step,.results-section,.welcome,.selected-idea,.idea-results>*,
+.storyboard-episode-group,.storyboard-scene-card,.storyboard-style-card,
+.character-after-style-card,.audio-workflow-card,.audio-library-item,
+.pm-card,.pm-form,.pm-hero,.canvas-window-note{
+  border-radius:14px;
+}
+.idea-results>*,
+.selected-idea,.storyboard-scene-card,.storyboard-style-card,
+.character-after-style-card,.audio-workflow-card,.audio-library-item,
+.pm-card,.pm-form,.pm-hero{
+  overflow:hidden;
+}
+.storyboard-scene-card textarea,.storyboard-json-editor,
+.storyboard-narration,.idea-result,.idea-card{
+  border-radius:10px!important;
+}
