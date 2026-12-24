@@ -136,6 +136,13 @@ function selectAIProvider(provider) {
 }
 
 function initializeAIProvider() {
+  // Reset scroll Side Panel saat panel dibuka; pemulihan project mengatur tahap setelahnya.
+  requestAnimationFrame(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    if (document.scrollingElement) document.scrollingElement.scrollTop = 0;
+    const main = document.querySelector('#workspaceMain');
+    if (main) main.scrollTop = 0;
+  });
   try {
     const savedProvider = localStorage.getItem(AI_PROVIDER_KEY);
     if (['gemini', 'chatgpt'].includes(savedProvider)) {
@@ -3030,12 +3037,12 @@ async function analyzeVoiceStyle() {
     setVoiceOverText($('#voiceStyleResult'), formatted);
     if ($('#voiceStyleResult')) $('#voiceStyleResult').hidden = false;
 
-    if (data.ttsInstruction && $('#voiceOverStyle')) {
-      $('#voiceOverStyle').value = data.ttsInstruction;
-    }
     saveMasterVoiceProfile();
-
-    setStatus(status, 'Analisis gaya VO selesai. Periksa dan edit rekomendasinya sebelum membuat audio.');
+    const applyButton = $('#acApplyVoiceRecommendation');
+    if (applyButton) applyButton.disabled = false;
+    const applyStatus = $('#acVoApplyStatus');
+    if (applyStatus) applyStatus.textContent = 'Rekomendasi siap. Klik TERAPKAN STYLE VO untuk menggunakannya.';
+    setStatus(status, 'Analisis Style VO selesai. Rekomendasi siap diterapkan.');
   } catch (error) {
     handleAIError(error, status);
   } finally {
@@ -4214,7 +4221,8 @@ function buildVoiceOverWorkspace() {
       <div class="ac-master-voice-card">
         <h3>MASTER VOICE PROFILE</h3>
         <div id="acMasterVoiceProfile"><p class="ac-vo-muted">Profil akan dibuat setelah analisis rekomendasi suara.</p></div>
-        <div id="acVoStyleResultSlot" class="ac-vo-master-description" hidden></div>
+        <button id="acApplyVoiceRecommendation" class="primary" type="button" disabled>TERAPKAN STYLE VO</button>
+        <p id="acVoApplyStatus" class="ac-vo-muted" aria-live="polite">Jalankan analisis Style VO, lalu terapkan rekomendasinya ke pengaturan suara.</p>
       </div>
       <div class="ac-vo-center ac-import-script-row"><button id="acImportStoryScriptTop" class="primary" type="button">AMBIL SKRIP</button></div>
     </div>
@@ -4243,7 +4251,6 @@ function buildVoiceOverWorkspace() {
   createRadioTwoChoiceButtons('format', { '9:16': 'VERTIKAL 9:16', '16:9': 'YOUTUBE 16:9' });
   voMoveControl('voiceOverVoice', 'acVoVoiceSlot');
   voMoveControl('voiceOverLanguage', 'acVoLanguageSlot');
-  voMoveControl('voiceStyleResult', 'acVoStyleResultSlot');
   // Atur label agar urutan dan istilah di panel sesuai alur VO terbaru.
   const sourceLabel = document.querySelector('label[for="voiceOverSource"]');
   if (sourceLabel) sourceLabel.textContent = 'SUMBER NASKAH VOICE OVER';
@@ -4276,14 +4283,26 @@ function buildVoiceOverWorkspace() {
 
 
   $('#acAnalyzeVoiceStyle')?.addEventListener('click', async () => {
-    const resultSlot = $('#acVoStyleResultSlot');
     const applyButton = $('#acApplyVoiceRecommendation');
-    if (resultSlot) resultSlot.hidden = false;
-    if (applyButton) applyButton.hidden = true;
+    if (applyButton) applyButton.disabled = true;
     await analyzeVoiceStyle();
-    const hasResult = Boolean($('#voiceStyleResult')?.value?.trim());
-    if (resultSlot) resultSlot.hidden = !hasResult;
-    if (applyButton) applyButton.hidden = !hasResult;
+  });
+  $('#acApplyVoiceRecommendation')?.addEventListener('click', () => {
+    const data = voiceStyleData || {};
+    const instruction = String(data.ttsInstruction || data.delivery || data.voiceDirection || formatVoiceStyleResult(data) || '').trim();
+    if (!instruction) {
+      const status = $('#acVoApplyStatus');
+      if (status) status.textContent = 'Rekomendasi belum berisi arahan pembawaan yang dapat diterapkan. Jalankan analisis ulang.';
+      return;
+    }
+    const styleField = $('#voiceOverStyle');
+    if (styleField) styleField.value = instruction;
+    const recommendedVoice = String(data.voiceId || data.voice_id || data.recommendedVoice || '').trim();
+    const voiceSelect = $('#voiceOverVoice');
+    if (voiceSelect && recommendedVoice && [...voiceSelect.options].some(option => option.value === recommendedVoice)) voiceSelect.value = recommendedVoice;
+    saveMasterVoiceProfile();
+    const status = $('#acVoApplyStatus');
+    if (status) status.textContent = 'Style VO berhasil diterapkan. Pengaturan ini akan digunakan saat Generate Voice Over.';
   });
 
   $('#acImportStoryScriptTop')?.addEventListener('click', importStoryScriptToVO);
