@@ -206,8 +206,8 @@ function storyboardGetVisualRules() {
 
 function storyboardCleanStyleDirection(value) {
   return String(value || "")
-    .replace(/ANIMACUAN hard rule:[\\s\\S]*$/i, "")
-    .replace(/\\s+/g, " ")
+    .replace(/ANIMACUAN hard rule:[\s\S]*$/i, "")
+    .replace(/\s+/g, " ")
     .trim();
 }
 
@@ -319,7 +319,7 @@ function storyboardCompileVisualScene(scene, source, characterGuide, visualStyle
     "KOMPOSISI VISUAL:\n" + JSON.stringify(composition, null, 2),
     "ARAHAN GAYA — HANYA UNTUK BAHASA VISUAL:\n" + JSON.stringify(style, null, 2),
     "KESETIAAN CERITA:\n" + rules.storyFidelity,
-    "URUTAN PRIORITAS:\n1. Aturan keras ANIMACUAN.\n2. Detail Karakter terkunci.\n3. Narasi dan kontinuitas cerita.\n4. Gaya visual terpilih hanya pada aspek yang diizinkan.\n5. Preferensi komposisi dan kamera.",
+    "URUTAN PRIORITAS:\n1. " + rules.stylePriority + "\n2. Detail Karakter terkunci.\n3. Narasi dan kontinuitas cerita.\n4. Gaya visual terpilih hanya pada aspek yang diizinkan.\n5. Preferensi komposisi dan kamera.",
     "LARANGAN TAMBAHAN: tanpa teks, subtitle, logo, watermark, panel ganda, kolase, atau elemen dekoratif yang tidak diminta.",
     "ARAHAN GERAK UNTUK TAHAP VIDEO (BUKAN PERUBAHAN DESAIN FRAME):\n" + JSON.stringify(motion, null, 2)
   ];
