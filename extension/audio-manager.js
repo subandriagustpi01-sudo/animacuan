@@ -87,12 +87,14 @@ async function initAudioManager(){
  const musicOptIn=$('#audioMusicEnabled'),sfxOptIn=$('#audioSfxEnabled');
  if(musicOptIn)musicOptIn.checked=false;
  if(sfxOptIn)sfxOptIn.checked=false;
- bind();renderResults('music');renderResults('sfx');
+ renderResults('music');renderResults('sfx');
  if($('#audioMusicAnalyze'))$('#audioMusicAnalyze').disabled=!musicOptIn?.checked;
  if($('#audioSfxAnalyze'))$('#audioSfxAnalyze').disabled=!sfxOptIn?.checked;
  try{await Promise.all([scanLibrary('music'),scanLibrary('sfx')]);setStatus('Library offline berhasil diperiksa. Pilih Musik atau SFX untuk menjalankan analisis AI.');}
  catch(e){setStatus('Pemeriksaan Library gagal: '+e.message,true);}
 }
+// Handler dipasang segera: elemen Studio Audio sudah ada di atas tag script ini.
+bind();
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initAudioManager,{once:true});
 else initAudioManager();
 })();
