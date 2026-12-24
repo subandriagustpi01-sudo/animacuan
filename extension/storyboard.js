@@ -466,6 +466,12 @@ function renderStoryboardScenes() {
         '<button type="button" class="secondary" data-cancel-scene="' + globalIndex + '">BATAL</button>' +
         '<button type="button" class="secondary" data-copy-scene-json="' + globalIndex + '">SALIN</button></div></article>';
     }).join("") + '</div></section>').join("");
+  host.querySelectorAll(".storyboard-json-editor").forEach(editor => editor.addEventListener("change", () => {
+    try {
+      saveStoryboardSceneJson(Number(editor.dataset.sceneIndex), Number(editor.dataset.groupIndex));
+      setStatus($("#sceneStatus"), "Perubahan JSON tersimpan otomatis.");
+    } catch (error) { setStatus($("#sceneStatus"), "JSON belum valid: " + error.message); }
+  }));
   host.querySelectorAll("[data-copy-scene-json]").forEach(button => button.addEventListener("click", () => {
     const [g, i] = button.dataset.copySceneJson.split(":").map(Number); copyStoryboardSceneJson(i, g);
   }));
@@ -670,6 +676,28 @@ async function analyzeNarrationScenes() {
   finally { if (button) { button.disabled = false; button.textContent = button.dataset.originalText || "ANALISIS VO & SUSUN SCENE"; } }
 }
 
+async function loadStoryboardSavedGroups() {
+  try {
+    const vo = getVoiceOverSource();
+    const sources = vo.type === "serial"
+      ? vo.episodes.map((episode, index) => ({ key: storyboardEpisodeKey(episode, index), title: "EPISODE " + (episode.episode || index + 1) + " — " + (episode.title || "Tanpa judul") }))
+      : [{ key: "single", title: "VIDEO NARASI" }];
+    const groups = [];
+    for (const source of sources) {
+      try {
+        const saved = JSON.parse(localStorage.getItem(storyboardStorageKey(source.key)) || "null");
+        if (saved && Array.isArray(saved.scenes) && saved.scenes.length) {
+          groups.push({ key: source.key, title: saved.title || source.title, scenes: saved.scenes });
+        }
+      } catch (error) { console.warn("Data storyboard episode tidak dapat dibaca:", error); }
+    }
+    storyboardEpisodeGroups = groups;
+    storyboardScenes = groups[0]?.scenes || [];
+    storyboardSourceKey = groups[0]?.key || "single";
+    if (groups.length) renderStoryboardScenes();
+  } catch (error) { console.warn("Storyboard tersimpan belum dapat dimuat:", error); }
+}
+
 function setStoryboardMode(mode) {
   const narration = mode === "narration";
   const narrationButton = $("#videoNarrasiButton");
@@ -747,5 +775,6 @@ function initializeStoryboard() {
     updateStoryboardSourceUI();
   });
   updateStoryboardSourceUI();
+  loadStoryboardSavedGroups();
   setStoryboardMode("narration");
 }
