@@ -290,7 +290,8 @@
       if (key && (
         key.startsWith('animacuan_storyboard_v2_') ||
         key === 'animacuan_master_voice_profile_v1' ||
-        key === 'animacuan_narration_style_id' || key === 'animacuan_selected_ai_provider'
+        key === 'animacuan_narration_style_id' || key === 'animacuan_selected_ai_provider' ||
+        key === 'animacuan_audio_plan_v1'
       )) saved[key] = localStorage.getItem(key);
     }
     return saved;
@@ -544,6 +545,7 @@
       if(key?.startsWith('animacuan_storyboard_v2_')) keys.push(key);
     }
     keys.forEach(key=>localStorage.removeItem(key));
+    localStorage.removeItem('animacuan_audio_plan_v1');
   }
 
   function restoreControls(controls) {
@@ -720,6 +722,7 @@
       try{ if(typeof renderStoryboardScenes==='function') renderStoryboardScenes(); }catch{}
       try{ if(typeof storyboardRestoreImages==='function') await storyboardRestoreImages(); }catch{}
       restoreControls(snapshot.controls||{});
+      try { window.ANIMACUAN_AUDIO?.reload?.(); } catch {}
       try{ if(typeof updateVoiceOverWorkspaceMode==='function') updateVoiceOverWorkspaceMode(); }catch{}
       try{ if(typeof renderEpisodeAudioResults==='function') renderEpisodeAudioResults(); }catch{}
     } finally {
