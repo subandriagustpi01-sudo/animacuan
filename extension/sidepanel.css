@@ -1491,3 +1491,69 @@ select,textarea,.connection input,.step input[type="text"],.step input[type="pas
 #subtitleSection .sw-cue label{font-size:9px}
 #subtitleSection .sw-note{padding:7px 8px;font-size:9px}
 @media(max-width:420px){#subtitleSection .sw-settings-grid>label{white-space:normal}#subtitleSection .sw-settings-grid input[type=range]{width:64px}#subtitleSection .sw-video-preview[data-ratio="9:16"]{width:82px}#subtitleSection .sw-video-preview[data-ratio="16:9"]{width:160px}}
+
+/* ANIMACUAN — sentuhan visual orisinal untuk Subtitle & Watermark */
+#subtitleSection .sw-panel{
+  border:1px solid rgba(211,169,82,.28);
+  border-radius:13px;
+  background:linear-gradient(145deg,rgba(25,39,61,.98),rgba(13,25,42,.98));
+  box-shadow:0 5px 16px rgba(0,0,0,.16);
+}
+#subtitleSection .sw-panel-head{
+  padding:0 0 9px;
+  border-bottom:1px solid rgba(211,169,82,.2);
+}
+#subtitleSection .sw-panel-head h3{
+  color:var(--gold-light);
+  letter-spacing:.075em;
+}
+#subtitleSection .sw-toggle{
+  padding:5px 9px;
+  border:1px solid rgba(211,169,82,.38);
+  border-radius:7px;
+  background:rgba(211,169,82,.08);
+}
+#subtitleSection .sw-toolbar button{
+  border-radius:7px;
+  letter-spacing:.025em;
+}
+#subtitleSection .sw-editor-group{
+  padding:8px;
+  border:1px solid rgba(125,148,180,.18);
+  border-radius:9px;
+  background:rgba(5,14,27,.22);
+}
+#subtitleSection .sw-font-choices button{
+  border-radius:7px;
+  background:#172943;
+}
+#subtitleSection .sw-font-choices button.active{
+  border-color:var(--gold);
+  box-shadow:inset 0 0 0 1px rgba(211,169,82,.22);
+}
+#subtitleSection .sw-settings-grid>label{
+  padding:6px 7px;
+  border:1px solid rgba(125,148,180,.2);
+  border-radius:7px;
+  background:rgba(7,17,31,.34);
+}
+#subtitleSection .sw-preview-wrap{
+  border:1px solid rgba(211,169,82,.38);
+  background:#080f1b;
+  box-shadow:0 3px 12px rgba(0,0,0,.2);
+}
+#subtitleSection .sw-preview-toolbar strong{
+  color:var(--gold-light);
+}
+#subtitleSection .sw-list-heading{
+  padding-top:8px;
+  border-top:1px solid rgba(211,169,82,.2);
+}
+#subtitleSection .sw-cue{
+  border:1px solid rgba(125,148,180,.2);
+  background:rgba(7,17,31,.34);
+}
+#subtitleSection .sw-note{
+  border-left-color:var(--gold);
+  background:rgba(211,169,82,.07);
+}
