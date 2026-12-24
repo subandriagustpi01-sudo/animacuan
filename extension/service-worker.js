@@ -545,25 +545,35 @@ async function ensureGeminiAppFrame(tabId) {
   // sebelumnya. Canvas berjalan di iframe preview SCF, sering kali memakai URL blob:.
   // Jangan memilih frame utama Gemini hanya karena host-nya cocok.
   let inspectedFrames = [];
-  try {
-    inspectedFrames = await chrome.scripting.executeScript({
-      target: { tabId, allFrames: true },
-      func: () => ({
-        title: document.title || "",
-        url: location.href || ""
-      })
-    });
-  } catch (error) {
-    throw new Error("Tidak dapat memeriksa frame Canvas Gemini: " + error.message);
-  }
+  let appFrame = null;
+  // Aplikasi Canvas sering selesai dirender beberapa detik SETELAH tab Gemini
+  // berstatus complete. Ulangi pemindaian frame agar tidak memberi status
+  // menunggu aplikasi hanya karena pemeriksaan pertama terlalu dini.
+  for (let scan = 0; scan < 24; scan++) {
+    try {
+      inspectedFrames = await chrome.scripting.executeScript({
+        target: { tabId, allFrames: true },
+        func: () => ({
+          title: document.title || "",
+          url: location.href || ""
+        })
+      });
+    } catch (error) {
+      if (scan === 23) {
+        throw new Error("Tidak dapat memeriksa frame Canvas Gemini: " + error.message);
+      }
+    }
 
-  const appFrame = inspectedFrames.find(item => {
-    const title = String(item.result?.title || "").trim();
-    const url = String(item.result?.url || "");
-    return title === "ANIMACUAN Image Generator" &&
-      (url.startsWith("blob:https://") && url.includes(".scf.usercontent.goog/") ||
-       url.includes(".scf.usercontent.goog/"));
-  });
+    appFrame = inspectedFrames.find(item => {
+      const title = String(item.result?.title || "").trim();
+      const url = String(item.result?.url || "");
+      return title === "ANIMACUAN Image Generator" &&
+        url.includes(".scf.usercontent.goog/");
+    });
+
+    if (appFrame && Number.isInteger(appFrame.frameId)) break;
+    await delay(500);
+  }
 
   if (!appFrame || !Number.isInteger(appFrame.frameId)) {
     const found = inspectedFrames
@@ -575,8 +585,8 @@ async function ensureGeminiAppFrame(tabId) {
       .filter(item => item.title || item.url.includes("scf.usercontent.goog"));
     throw new Error(
       found.length
-        ? "Frame Canvas terdeteksi, tetapi identitas aplikasi tidak cocok. Hasil pemeriksaan: " + JSON.stringify(found)
-        : "Frame ANIMACUAN Image Generator belum ditemukan. Pastikan pratinjau Canvas sudah tampil dan selesai dimuat."
+        ? "Frame Canvas ditemukan, tetapi judul aplikasi tidak cocok. Hasil pemeriksaan: " + JSON.stringify(found)
+        : "Aplikasi ANIMACUAN Image Generator belum terdeteksi di dalam Canvas Gemini setelah menunggu 12 detik. Pastikan tampilan aplikasi sudah muncul."
     );
   }
 
@@ -675,10 +685,22 @@ async function openGeminiImageCanvas() {
     };
   }
 
-  return {
-    ok: true, ready: false, loggedIn: true, tabId: tab.id,
-    message: "Tab Gemini Canvas berhasil dibuka. Tunggu aplikasi ANIMACUAN Image Generator selesai dimuat; pemeriksaan koneksi dilakukan saat proses generate."
-  };
+  try {
+    // Setelah tab terbuka, pastikan aplikasi di iframe benar-benar menjawab
+    // handshake. Jangan tampilkan status "menunggu aplikasi" secara permanen.
+    const bridge = await ensureGeminiAppFrame(tab.id);
+    return {
+      ok: true, ready: true, connected: true, loggedIn: true,
+      tabId: tab.id, frameId: bridge.frameId,
+      message: "Canvas ANIMACUAN terhubung dan siap menerima prompt."
+    };
+  } catch (error) {
+    return {
+      ok: true, ready: false, connected: false, loggedIn: true,
+      tabId: tab.id,
+      message: error.message || "Canvas terbuka, tetapi aplikasi belum merespons."
+    };
+  }
 }
 async function checkGeminiImageSession() {
   const { tab, frameId, status } = await ensureGeminiImageTab();
