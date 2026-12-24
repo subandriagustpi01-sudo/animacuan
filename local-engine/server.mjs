@@ -2000,7 +2000,7 @@ async function analyzeAudio(body) {
       if(best&&(bestScore>=2||(bestScore===1&&words.some(w=>w.length>=8&&best.fileName.toLowerCase().includes(w)))))file=best;
     }
     // Unduhan online sengaja ditunda sampai pengguna menekan TERAPKAN.
-    if (!file && searchTerms) downloadError='Belum diunduh. Tekan TERAPKAN untuk menyimpan file ke Library lokal.';
+    if (!file && searchTerms) downloadError=null;
     finalItems.push({
       id:String(item.id||type+'_'+(index+1)),
       ...item,
