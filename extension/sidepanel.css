@@ -1188,3 +1188,7 @@ footer span:last-child { color: var(--gold-light); }
   resize:vertical;
 }
 #goToNarrationStyleButton{margin-top:10px}
+
+
+/* ANIMACUAN CANVAS WINDOW */
+.canvas-window-note{margin:8px 0 12px;padding:10px;border:1px solid var(--gold);border-radius:9px;background:#172840;color:#dce6f2;font-size:11px;line-height:1.55}
