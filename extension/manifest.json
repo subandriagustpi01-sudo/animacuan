@@ -17,6 +17,7 @@
     "https://chat.openai.com/*",
     "https://raw.githubusercontent.com/*",
     "https://gemini.google.com/*",
+    "https://share.gemini.google/*",
     "https://*.googleusercontent.com/*"
   ],
   "background": {
@@ -47,7 +48,8 @@
     },
     {
       "matches": [
-        "https://gemini.google.com/*"
+        "https://gemini.google.com/*",
+        "https://share.gemini.google/*"
       ],
       "js": [
         "gemini-content.js"
