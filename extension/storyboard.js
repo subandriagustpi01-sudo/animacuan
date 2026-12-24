@@ -195,50 +195,202 @@ function storyboardBuildMotionProfile(scene, visualStyle) {
   else pacing = '1 gerak kamera utama ditambah maksimal 2 gerak pendukung kecil';
   return { duration_seconds: Number(duration.toFixed(2)), motion_style: styleMotion, camera_motion: camera, environment_motion: environment, character_or_object_motion: subject, motion_pacing: pacing, continuity: 'gerakan dimulai dan berakhir halus; pertahankan komposisi, karakter, pakaian, warna, proporsi, dan properti; tanpa morphing, flicker, atau jitter', safety_lock: 'tidak ada mata atau tanda menyerupai mata; jangan menambah karakter, objek penting, lokasi, atau aksi yang tidak didukung naskah' };
 }
-function storyboardBuildPromptJson(scene, source, characterGuide, visualStyle) {
-  const styleName = visualStyle && visualStyle.name ? visualStyle.name : "Gaya visual ANIMACUAN";
-  const stylePrompt = visualStyle && visualStyle.prompt ? visualStyle.prompt : "cinematic narrative illustration, vertical 9:16, no text, no watermark";
-  const motionProfile = storyboardBuildMotionProfile(scene, visualStyle);
-  const visualPrompt = [
-    "BUAT SATU PANEL STORYBOARD untuk momen inti narasi scene ini.",
-    "NARASI SCENE: " + scene.narration,
-    "STYLE LOCK (medium, tekstur, palet, pencahayaan, komposisi): " + stylePrompt,
-    "DETAIL KARAKTER TERKUNCI — gunakan Character Guide sebagai satu-satunya sumber desain. Salin identitas, pakaian, warna, proporsi, usia visual, rambut/penutup kepala, dan ciri khas persis. Jangan menciptakan ulang atau mengubah karakter. Setiap scene memakai referensi karakter yang sama; hanya pose, gestur, ekspresi non-mata, aktivitas, sudut kamera, pencahayaan, dan latar boleh berubah.",
-    "ATURAN KERAS AREA MATA: area mata wajib polos, rata, dan menyatu dengan material wajah. DILARANG menggambar mata dalam bentuk apa pun: bola mata, pupil, iris, sklera, kelopak, bulu mata, rongga mata, garis, titik, highlight, bayangan, lubang, atau tanda menyerupai mata. Kacamata hanya bingkai solid; tidak boleh ada mata atau bentuk mata di belakang bingkai.",
-    "KOMPOSISI: utamakan lingkungan, benda penting, detail tangan, objek, sudut belakang/samping, siluet, atau potongan tubuh. Hindari menampilkan seluruh makhluk hidup secara utuh jika adegan dapat disampaikan melalui komposisi alternatif.",
-    "EKSPRESI: hanya melalui alis, mulut, arah kepala, bahu, tangan, gestur, dan bahasa tubuh. Jangan memberi tanda apa pun di area mata.",
-    "KESETIAAN CERITA: jangan menambah tokoh, benda penting, lokasi, kejadian, atau tindakan yang tidak didukung naskah dan Character Guide.",
-    "PRIORITAS: aturan keras ANIMACUAN dan Character Guide mengalahkan style reference. Style hanya mengatur medium, tekstur, palet, pencahayaan, komposisi, dan bahasa kamera.",
-    "Panel ini adalah frame kunci; gerakan diterapkan pada tahap pembuatan video, bukan dengan mengubah desain frame.",
-    "ARAHAN MOTION VIDEO: " + JSON.stringify(motionProfile)
-  ].join("\n\n");
+function storyboardGetVisualRules() {
+  const rules = window.__animacuanStyleLibrary?.globalVisualRules;
+  const required = ["noVisibleEyes", "faceRule", "characterSource", "composition", "expression", "storyFidelity", "stylePriority"];
+  if (!rules || required.some(key => !rules[key])) {
+    throw new Error("Aturan keras visual ANIMACUAN tidak lengkap. Periksa globalVisualRules pada styles.json.");
+  }
+  return rules;
+}
+
+function storyboardCleanStyleDirection(value) {
+  return String(value || "")
+    .replace(/ANIMACUAN hard rule:[\\s\\S]*$/i, "")
+    .replace(/\\s+/g, " ")
+    .trim();
+}
+
+function storyboardBuildSceneIntent(scene) {
+  const narration = String(scene.narration || "").trim();
   return {
-    schema: "ANIMACUAN_STORYBOARD_SCENE_V2",
+    source_narration: narration,
+    visual_goal: "Terjemahkan hanya momen inti yang benar-benar dinyatakan atau tersirat langsung oleh narasi ini.",
+    subject_and_action: "Identifikasi subjek, tindakan, lokasi, waktu, dan benda penting hanya dari narasi serta Character Guide. Jika tidak disebut, jangan mengarang.",
+    emotional_read: "Sampaikan emosi melalui gestur, postur, jarak, benda, pencahayaan, dan komposisi; bukan melalui detail mata.",
+    continuity: "Adegan harus terasa sebagai bagian dari cerita dan mempertahankan kesinambungan karakter, properti, serta lokasi yang memang sudah ditetapkan."
+  };
+}
+
+function storyboardBuildCharacterLock(characterGuide, rules) {
+  return {
+    source_of_truth: "DETAIL KARAKTER pada tahap Karakter adalah referensi desain tunggal dan tidak boleh ditafsirkan ulang.",
+    exact_reference: String(characterGuide || "").trim(),
+    identity_lock: rules.characterSource,
+    allowed_scene_variation: [
+      "pose dan gestur yang didukung narasi",
+      "aktivitas yang didukung narasi",
+      "ekspresi non-mata",
+      "sudut kamera dan framing",
+      "pencahayaan dan latar yang didukung narasi"
+    ],
+    forbidden_changes: [
+      "mengganti atau mengarang identitas maupun jumlah karakter",
+      "mengubah bentuk wajah, rambut, penutup kepala, pakaian, warna, proporsi, usia visual, atau ciri khas",
+      "mengganti desain karakter antar-scene",
+      "menambahkan aksesori atau properti pribadi yang tidak ada pada Character Guide"
+    ]
+  };
+}
+
+function storyboardBuildFaceAndExpressionLock(rules) {
+  return {
+    eye_visibility: "NONE",
+    face_surface: "Area mata harus berupa permukaan polos, rata, utuh, dan menyatu dengan material wajah.",
+    hard_rule: rules.faceRule,
+    expression_method: rules.expression,
+    glasses_rule: "Jika Character Guide menetapkan kacamata, tampilkan hanya bingkai solid; area di belakang bingkai tetap kosong tanpa mata atau bentuk menyerupai mata.",
+    prohibited_visual_marks: [
+      "bola mata, pupil, iris, sklera",
+      "kelopak, bulu mata, rongga atau soket mata",
+      "garis, titik, lubang, highlight, pantulan, atau bayangan yang terbaca sebagai mata",
+      "pola, ornamen, lipatan, atau tekstur yang menyerupai sepasang mata"
+    ]
+  };
+}
+
+function storyboardBuildCompositionRules(rules, sceneIntent) {
+  return {
+    priority: "Pilih komposisi paling jelas untuk menceritakan momen tanpa memaksa menampilkan wajah atau seluruh tubuh.",
+    preferred: [
+      "lingkungan dan suasana tempat",
+      "benda penting yang disebut narasi",
+      "detail tangan saat melakukan tindakan",
+      "sudut belakang atau samping",
+      "siluet dan bayangan tubuh tanpa detail wajah",
+      "potongan tubuh atau close-up objek"
+    ],
+    full_subject_policy: "Tampilkan seluruh karakter hanya bila diperlukan untuk memahami adegan; area mata tetap polos dan aturan identitas tetap terkunci.",
+    hard_rule: rules.composition,
+    scene_basis: sceneIntent.visual_goal
+  };
+}
+
+function storyboardBuildStyleDirection(visualStyle) {
+  const family = visualStyle?.family || "Gaya Narasi ANIMACUAN";
+  const name = visualStyle?.name || "Gaya visual ANIMACUAN";
+  const prompt = storyboardCleanStyleDirection(visualStyle?.prompt || "cinematic narrative illustration");
+  return {
+    family,
+    name,
+    art_direction: prompt,
+    controls_only: [
+      "medium dan teknik rendering",
+      "tekstur material dan permukaan",
+      "palet warna",
+      "pencahayaan dan atmosfer",
+      "bahasa komposisi dan kamera",
+      "tingkat detail lingkungan"
+    ],
+    must_not_control: [
+      "identitas atau desain karakter",
+      "jumlah karakter dan isi cerita",
+      "bentuk wajah atau detail area mata",
+      "aksi yang tidak didukung narasi",
+      "perubahan pakaian, warna, proporsi, atau ciri khas"
+    ]
+  };
+}
+
+function storyboardCompileVisualScene(scene, source, characterGuide, visualStyle) {
+  const rules = storyboardGetVisualRules();
+  const sceneIntent = storyboardBuildSceneIntent(scene);
+  const characterLock = storyboardBuildCharacterLock(characterGuide, rules);
+  const faceLock = storyboardBuildFaceAndExpressionLock(rules);
+  const composition = storyboardBuildCompositionRules(rules, sceneIntent);
+  const style = storyboardBuildStyleDirection(visualStyle);
+  const motion = storyboardBuildMotionProfile(scene, visualStyle);
+
+  const sections = [
+    "TUGAS: Buat satu frame storyboard vertikal 9:16 untuk satu momen inti scene. Frame harus terbaca jelas, sinematik, dan setia pada sumber.",
+    "SUMBER CERITA:\n" + JSON.stringify(sceneIntent, null, 2),
+    "REFERENSI KARAKTER TERKUNCI:\n" + JSON.stringify(characterLock, null, 2),
+    "ATURAN WAJAH DAN AREA MATA — PRIORITAS MUTLAK:\n" + JSON.stringify(faceLock, null, 2),
+    "KOMPOSISI VISUAL:\n" + JSON.stringify(composition, null, 2),
+    "ARAHAN GAYA — HANYA UNTUK BAHASA VISUAL:\n" + JSON.stringify(style, null, 2),
+    "KESETIAAN CERITA:\n" + rules.storyFidelity,
+    "URUTAN PRIORITAS:\n1. Aturan keras ANIMACUAN.\n2. Detail Karakter terkunci.\n3. Narasi dan kontinuitas cerita.\n4. Gaya visual terpilih hanya pada aspek yang diizinkan.\n5. Preferensi komposisi dan kamera.",
+    "LARANGAN TAMBAHAN: tanpa teks, subtitle, logo, watermark, panel ganda, kolase, atau elemen dekoratif yang tidak diminta.",
+    "ARAHAN GERAK UNTUK TAHAP VIDEO (BUKAN PERUBAHAN DESAIN FRAME):\n" + JSON.stringify(motion, null, 2)
+  ];
+
+  return {
+    schema: "ANIMACUAN_STORYBOARD_SCENE_V3",
+    compiler: {
+      name: "ANIMACUAN Visual Rule Compiler",
+      version: 3,
+      rule_source: "styles.json.globalVisualRules",
+      style_is_subordinate: true,
+      character_identity_is_locked: true,
+      visible_eyes_allowed: false
+    },
     episode: source.title,
     scene_number: scene.sceneNumber,
     time_start: storyboardFormatTime(scene.startSeconds),
     time_end: storyboardFormatTime(scene.endSeconds),
     duration_seconds: Number(scene.durationSeconds.toFixed(2)),
     narration: scene.narration,
-    character_reference: characterGuide,
-    character_consistency: "Character Guide adalah sumber tunggal dan terkunci; identitas dan desain tidak boleh berubah antar-scene.",
-    visual_style: styleName,
-    visual_style_lock: stylePrompt,
-    visual_prompt: visualPrompt,
-    motion_storytelling: motionProfile,
-    motion_prompt: ["Buat klip bergerak selama " + motionProfile.duration_seconds + " detik, bukan gambar diam.", "Gaya gerak: " + motionProfile.motion_style + ".", "Kamera: " + motionProfile.camera_motion + ".", "Lingkungan: " + motionProfile.environment_motion + ".", "Karakter/objek: " + motionProfile.character_or_object_motion + ".", "Tempo: " + motionProfile.motion_pacing + ".", motionProfile.continuity, motionProfile.safety_lock].join(" "),
-    camera_direction: "Pilih wide, medium, close-up objek, over-shoulder, atau sudut belakang sesuai narasi. Hindari framing yang memaksa detail mata. Jaga kesinambungan antarscene.",
-    lighting_and_mood: "Ikuti style lock terpilih, lalu sesuaikan intensitas cahaya dan suasana dengan emosi serta waktu kejadian dalam naskah.",
+    scene_intent: sceneIntent,
+    character_reference: characterLock,
+    face_and_expression_lock: faceLock,
+    composition_rules: composition,
+    visual_style: style,
+    visual_prompt_sections: {
+      scene: sceneIntent,
+      character: characterLock,
+      face: faceLock,
+      composition,
+      art_direction: style,
+      story_fidelity: rules.storyFidelity,
+      priority: rules.stylePriority
+    },
+    visual_prompt: sections.join("\n\n"),
+    motion_storytelling: motion,
+    motion_prompt: [
+      "Buat klip bergerak selama " + motion.duration_seconds + " detik.",
+      "Terapkan gerakan sesuai medium gaya terpilih: " + motion.motion_style + ".",
+      "Kamera: " + motion.camera_motion + ".",
+      "Lingkungan: " + motion.environment_motion + ".",
+      "Karakter atau objek: " + motion.character_or_object_motion + ".",
+      "Tempo: " + motion.motion_pacing + ".",
+      "Kontinuitas: " + motion.continuity + ".",
+      "Kunci keselamatan visual: " + motion.safety_lock + ".",
+      "Jangan mengubah identitas, wajah, pakaian, warna, proporsi, atau ciri khas karakter selama gerakan."
+    ].join(" "),
+    camera_direction: "Pilih wide, medium, close-up objek, over-shoulder, atau sudut belakang sesuai kebutuhan narasi. Jangan memilih framing yang membuka detail mata.",
+    lighting_and_mood: "Pencahayaan mengikuti art direction gaya, tetapi intensitas dan suasana harus berasal dari emosi, tempat, dan waktu yang didukung narasi.",
     visual_restrictions: [
-      "Area mata polos dan rata; tidak ada mata, bola mata, pupil, iris, sklera, kelopak, bulu mata, rongga, garis, titik, highlight, bayangan, atau tanda menyerupai mata.",
-      "Kacamata hanya bingkai solid tanpa mata atau bentuk mata di belakangnya.",
-      "Character Guide adalah sumber tunggal; jangan ubah identitas, wajah, rambut, pakaian, warna, proporsi, atau ciri khas.",
-      "Utamakan lingkungan, objek, detail tangan, siluet, sudut belakang/samping, atau potongan tubuh; hindari penggambaran seluruh makhluk hidup secara utuh jika tidak diperlukan.",
-      "Ekspresi melalui alis, mulut, arah kepala, bahu, gestur, dan bahasa tubuh.",
-      "Jangan menambah karakter, lokasi, benda, atau peristiwa di luar naskah."
+      rules.faceRule,
+      rules.characterSource,
+      rules.composition,
+      rules.expression,
+      rules.storyFidelity,
+      "Gaya visual tidak boleh mengubah aturan keras, identitas karakter, atau isi cerita."
     ],
-    negative_prompt: "eyes, eyeballs, pupils, iris, sclera, eyelids, eyelashes, eye sockets, eye lines, eye dots, eye highlights, eye shadows, eye-like marks, eyes behind glasses, extra characters, redesigned character, changed face, changed hairstyle, changed clothes, changed proportions, inconsistent costume, unrelated events, text, watermark"
+    negative_prompt: [
+      "eyes, eyeballs, pupils, iris, sclera, eyelids, eyelashes, eye sockets",
+      "eye lines, dots, holes, highlights, reflections, eye-shaped shadows, eye-like marks",
+      "eyes behind glasses, visible eyes, facial eye details",
+      "redesigned character, changed identity, changed face shape, changed hairstyle",
+      "changed head covering, changed clothes, changed colors, changed proportions",
+      "extra characters, extra limbs, unsupported actions, unrelated objects or events",
+      "text, captions, subtitles, logo, watermark, collage, split panel"
+    ].join(", ")
   };
+}
+
+function storyboardBuildPromptJson(scene, source, characterGuide, visualStyle) {
+  return storyboardCompileVisualScene(scene, source, characterGuide, visualStyle);
 }
 
 function storyboardStorageKey(key) {
