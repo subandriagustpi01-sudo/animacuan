@@ -519,14 +519,14 @@ async function storyboardFindCanvasWorker() {
 }
 async function storyboardWaitForCanvas() {
   let worker = await storyboardFindCanvasWorker(); if (worker) return worker;
-  setStatus($("#sceneStatus"), "Membuka Gemini Canvas TuyulKonten. Menunggu aplikasi Canvas siap...");
+  setStatus($("#sceneStatus"), "Membuka ANIMACUAN Canvas. Menunggu ruang kerja siap...");
   await chrome.tabs.create({ url: STORYBOARD_CANVAS_URL, active: false });
   const deadline = Date.now() + 90000;
   while (Date.now() < deadline && !storyboardCanvasCancel) {
     await new Promise(resolve => setTimeout(resolve, 1500));
     worker = await storyboardFindCanvasWorker(); if (worker) return worker;
   }
-  throw new Error("Gemini Canvas belum siap. Buka tab Gemini, klik 'Coba Gemini Canvas' bila diminta, lalu ulangi Generate.");
+  throw new Error("Gemini ANIMACUAN Canvas belum siap. Buka tab Canvas dan pastikan ruang kerja sudah termuat, lalu ulangi Generate.");
 }
 function storyboardCanvasMessage(worker, message) {
   return new Promise((resolve, reject) => chrome.tabs.sendMessage(worker.tabId, message, { frameId: worker.frameId }, reply => {
@@ -750,6 +750,14 @@ function initializeStoryboard() {
   $("#videoNarrasiButton")?.addEventListener("click", () => setStoryboardMode("narration"));
   $("#videoAnimasiButton")?.addEventListener("click", () => setStoryboardMode("animation"));
   $("#analyzeNarrationScenesButton")?.addEventListener("click", analyzeNarrationScenes);
+  $("#openAnimacuanCanvasButton")?.addEventListener("click", async () => {
+    try {
+      await chrome.tabs.create({ url: STORYBOARD_CANVAS_URL, active: true });
+      setStatus($("#sceneStatus"), "ANIMACUAN Canvas dibuka di tab baru. Skin navy-emas akan diterapkan otomatis.");
+    } catch (error) {
+      setStatus($("#sceneStatus"), "Tidak dapat membuka ANIMACUAN Canvas: " + error.message);
+    }
+  });
   $("#sceneLoadAudioButton")?.addEventListener("click", () => $("#sceneAudioFileInput")?.click());
   $("#sceneAudioFileInput")?.addEventListener("change", event => {
     const file = event.target.files && event.target.files[0];
