@@ -671,7 +671,7 @@ async function analyzeNarrationScenes() {
       '<div class="storyboard-metric"><strong>' + totalScenes + '</strong><span>TOTAL SCENE</span></div>' +
       '<div class="storyboard-metric"><strong>' + totalWordsAll.toLocaleString("id-ID") + '</strong><span>KATA NARASI</span></div>' +
       '<div class="storyboard-metric"><strong>' + groups.length + '</strong><span>EPISODE</span></div>'; }
-    setStatus($("#sceneStatus"), "Storyboard selesai disusun untuk " + groups.length + " episode. Setiap episode memiliki editor dan antrean generate sendiri melalui Gemini Canvas TuyulKonten.");
+    setStatus($("#sceneStatus"), "Storyboard selesai disusun untuk " + groups.length + " episode. Setiap episode memiliki editor JSON dan antrean generate sendiri melalui Canvas.");
   } catch (error) { setStatus($("#sceneStatus"), "Storyboard belum dapat dibuat: " + error.message); }
   finally { if (button) { button.disabled = false; button.textContent = button.dataset.originalText || "ANALISIS VO & SUSUN SCENE"; } }
 }
