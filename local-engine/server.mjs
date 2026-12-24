@@ -1820,9 +1820,62 @@ async function scanAudioLibrary(type) {
     if (!AUDIO_EXTENSIONS.has(ext)) continue;
     const fullPath = path.join(folder, entry.name);
     const info = await fs.stat(fullPath);
-    files.push({ fileName:entry.name, size:info.size, extension:ext });
+    let license = null;
+    try { license = JSON.parse(await fs.readFile(fullPath + '.license.json','utf8')); } catch {}
+    files.push({
+      fileName:entry.name, size:info.size, extension:ext,
+      license:license?.license || 'Belum dicatat',
+      sourceUrl:license?.sourceUrl || '',
+      attribution:license?.attribution || ''
+    });
   }
   return files.sort((a,b)=>a.fileName.localeCompare(b.fileName,'id'));
+}
+async function findAndDownloadFreeAudio(type, searchTerms) {
+  if (!searchTerms) return null;
+  const folder = path.join(AUDIO_LIBRARY_ROOT,type);
+  await fs.mkdir(folder,{recursive:true});
+  const query = 'filetype:audio ' + getText(searchTerms,240);
+  const apiUrl = 'https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch='
+    + encodeURIComponent(query) + '&gsrnamespace=6&gsrlimit=8&prop=imageinfo&iiprop=url%7Cextmetadata&format=json';
+  const response = await fetch(apiUrl,{headers:{'User-Agent':'ANIMACUAN/1.0 (local audio library; license-aware downloader)'}});
+  if (!response.ok) throw new Error('Pencarian Wikimedia Commons gagal (HTTP '+response.status+').');
+  const data = await response.json();
+  const pages = Object.values(data?.query?.pages || {});
+  for (const page of pages) {
+    const info = page.imageinfo?.[0];
+    const meta = info?.extmetadata || {};
+    const license = String(meta.LicenseShortName?.value || '').replace(/<[^>]+>/g,'').trim();
+    const licenseUrl = String(meta.LicenseUrl?.value || '').trim();
+    const allowed = /^(CC0|Public domain|CC BY(?:-[0-9.]+)?|CC BY-SA(?:-[0-9.]+)?)$/i.test(license);
+    if (!allowed || !info?.url) continue;
+    const fileUrl = info.url;
+    const ext = path.extname(new URL(fileUrl).pathname).toLowerCase();
+    if (!AUDIO_EXTENSIONS.has(ext)) continue;
+    const audioResponse = await fetch(fileUrl,{headers:{'User-Agent':'ANIMACUAN/1.0'}});
+    if (!audioResponse.ok) continue;
+    const bytes = Buffer.from(await audioResponse.arrayBuffer());
+    if (!bytes.length || bytes.length > 40*1024*1024) continue;
+    const base = String(page.title || 'audio').replace(/^File:/i,'').replace(/\.[^.]+$/,'')
+      .normalize('NFKD').replace(/[^a-zA-Z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,70) || 'audio';
+    const fileName = base+'-'+Date.now().toString(36)+ext;
+    await fs.writeFile(path.join(folder,fileName),bytes);
+    const metadata = {
+      title:page.title || fileName,
+      source:'Wikimedia Commons',
+      sourceUrl:fileUrl,
+      pageUrl:'https://commons.wikimedia.org/wiki/'+encodeURIComponent(page.title || ''),
+      license,
+      licenseUrl,
+      artist:String(meta.Artist?.value || '').replace(/<[^>]+>/g,'').trim(),
+      attribution:String(meta.Attribution?.value || meta.Credit?.value || '').replace(/<[^>]+>/g,'').trim(),
+      downloadedAt:new Date().toISOString(),
+      searchTerms
+    };
+    await fs.writeFile(path.join(folder,fileName+'.license.json'),JSON.stringify(metadata,null,2),'utf8');
+    return {fileName,size:bytes.length,extension:ext,license,sourceUrl:fileUrl,attribution:metadata.attribution};
+  }
+  return null;
 }
 async function analyzeAudio(body) {
   const type = getText(body.type,10).toLowerCase();
@@ -1831,7 +1884,7 @@ async function analyzeAudio(body) {
   const voiceScript = getText(body.voiceScript, MAX_SCRIPT_LENGTH);
   if (!script && !voiceScript) throw new Error('Naskah dan Voice Over belum tersedia.');
   const library = await scanAudioLibrary(type);
-  const common = 'NASKAH:\\n'+(script||voiceScript)+'\\n\\nNASKAH VO:\\n'+(voiceScript||script)+'\\n\\nFILE OFFLINE TERSEDIA (nama persis):\\n'+JSON.stringify(library.map(x=>({fileName:x.fileName,extension:x.extension,size:x.size})));
+  const common = 'NASKAH:\n'+(script||voiceScript)+'\n\nNASKAH VO:\n'+(voiceScript||script)+'\n\nFILE OFFLINE TERSEDIA (nama persis):\n'+JSON.stringify(library.map(x=>({fileName:x.fileName,extension:x.extension,size:x.size,license:x.license})));
   const rules = type === 'music' ? [
     'TUGAS: susun rekomendasi musik berdasarkan perjalanan emosi keseluruhan cerita.',
     '- Musik bukan per scene dan bukan musik latar terus-menerus.',
@@ -1842,7 +1895,7 @@ async function analyzeAudio(body) {
     '- Jangan mengklaim file tersedia jika tidak ada di daftar.',
     'JSON: {"items":[{"title":"...","placement":"bagian cerita/posisi","emotion":"...","reason":"...","libraryFile":"nama persis atau null","onlineSearch":true,"searchTerms":"...","volumeDb":-24,"fadeInSeconds":2,"fadeOutSeconds":2}]}',
     'Maksimal 8 rekomendasi. Jika musik tidak dibutuhkan, items kosong.'
-  ].join('\\n') : [
+  ].join('\n') : [
     'TUGAS: identifikasi efek suara yang relevan dengan tindakan/kejadian nyata dalam cerita.',
     '- SFX ditempatkan pada momen aksi, bukan otomatis di setiap scene.',
     '- Jangan membuat efek yang tidak didukung isi naskah.',
@@ -1850,17 +1903,30 @@ async function analyzeAudio(body) {
     '- Jangan mengklaim file tersedia jika tidak ada di daftar.',
     'JSON: {"items":[{"title":"...","scene":"scene/bagian cerita","action":"kejadian pemicu SFX","reason":"...","libraryFile":"nama persis atau null","onlineSearch":true,"searchTerms":"...","volumeDb":-18}]}',
     'Maksimal 20 rekomendasi. Jika tidak ada aksi yang membutuhkan SFX, items kosong.'
-  ].join('\\n');
-  const analysis = await callAIJson('Anda adalah sound designer film profesional. Jawab hanya JSON valid.\\n'+rules+'\\n'+common,{...body,provider:'gemini'},{maxOutputTokens:6000,timeout:AI_TIMEOUT});
+  ].join('\n');
+  const analysis = await callAIJson('Anda adalah sound designer film profesional. Jawab hanya JSON valid.\n'+rules+'\n'+common,{...body,provider:'gemini'},{maxOutputTokens:6000,timeout:AI_TIMEOUT});
   const items = Array.isArray(analysis?.items) ? analysis.items.slice(0,type==='music'?8:20) : [];
   const validNames = new Set(library.map(x=>x.fileName));
-  analysis.items = items.map((item,index)=>({
-    id:String(item.id||type+'_'+(index+1)),
-    ...item,
-    libraryFile:validNames.has(item.libraryFile)?item.libraryFile:null,
-    onlineSearch:!validNames.has(item.libraryFile) && Boolean(item.onlineSearch || item.searchTerms)
-  }));
-  return {analysis,library};
+  const finalItems = [];
+  for (let index=0;index<items.length;index++) {
+    const item = items[index];
+    let file = validNames.has(item.libraryFile) ? library.find(x=>x.fileName===item.libraryFile) : null;
+    if (!file && item.searchTerms) {
+      try { file = await findAndDownloadFreeAudio(type,item.searchTerms); }
+      catch(error) { console.warn('[ANIMACUAN AUDIO SEARCH]',error.message); }
+    }
+    finalItems.push({
+      id:String(item.id||type+'_'+(index+1)),
+      ...item,
+      libraryFile:file?.fileName || null,
+      license:file?.license || null,
+      sourceUrl:file?.sourceUrl || null,
+      attribution:file?.attribution || null,
+      onlineSearch:!file
+    });
+  }
+  analysis.items = finalItems;
+  return {analysis,library:await scanAudioLibrary(type)};
 }
 
 // ============================================================
