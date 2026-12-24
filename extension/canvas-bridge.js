@@ -11,6 +11,119 @@ if (!window.__tkCanvasBridge) {
   // Nomor kartu mulai dari 1 lagi setelah dimuat ulang, jadi kunci kartu memuat id halaman
   const pageId = Math.random().toString(36).slice(2, 8);
 
+  // Skin visual ANIMACUAN diterapkan pada ruang kerja Canvas tanpa mengubah fungsi app.
+  function applyAnimacuanCanvasSkin() {
+    if (!document.documentElement || document.getElementById("animacuan-canvas-skin")) return;
+    const style = document.createElement("style");
+    style.id = "animacuan-canvas-skin";
+    style.textContent = `
+      :root { color-scheme: dark !important; }
+      html, body {
+        background: #0b1424 !important;
+        color: #edf2f8 !important;
+      }
+      body { font-family: Inter, "Segoe UI", Arial, sans-serif !important; }
+      [data-tk="prompt"] {
+        box-sizing: border-box !important;
+        width: 100% !important;
+        min-height: 150px !important;
+        padding: 15px !important;
+        border: 1px solid #40536e !important;
+        border-radius: 13px !important;
+        background: #111f33 !important;
+        color: #f5f7fb !important;
+        font: 13px/1.65 Inter, "Segoe UI", Arial, sans-serif !important;
+        outline: none !important;
+        box-shadow: inset 0 1px 2px #0005 !important;
+      }
+      [data-tk="prompt"]:focus {
+        border-color: #d8a84e !important;
+        box-shadow: 0 0 0 3px #d8a84e33 !important;
+      }
+      [data-tk="prompt"]::placeholder { color: #91a0b5 !important; }
+      [data-tk="submit"] {
+        min-height: 43px !important;
+        padding: 10px 18px !important;
+        border: 1px solid #edc878 !important;
+        border-radius: 10px !important;
+        background: linear-gradient(135deg, #e8bd68, #c58c32) !important;
+        color: #17243a !important;
+        font-weight: 850 !important;
+        letter-spacing: .035em !important;
+        box-shadow: 0 4px 14px #0004 !important;
+        cursor: pointer !important;
+      }
+      [data-tk="submit"]:hover:not(:disabled) {
+        filter: brightness(1.08) !important;
+        transform: translateY(-1px);
+      }
+      [data-tk="submit"]:disabled { opacity: .48 !important; cursor: wait !important; }
+      [data-tk="ratio"] {
+        min-height: 34px !important;
+        padding: 7px 12px !important;
+        border: 1px solid #465a76 !important;
+        border-radius: 9px !important;
+        background: #192a42 !important;
+        color: #dbe5f2 !important;
+        font-weight: 700 !important;
+      }
+      [data-tk="ratio"][aria-pressed="true"] {
+        border-color: #d8a84e !important;
+        background: #3b3428 !important;
+        color: #f5d58e !important;
+        box-shadow: 0 0 0 2px #d8a84e26 !important;
+      }
+      [data-tk="job"] {
+        overflow: hidden !important;
+        border: 1px solid #344862 !important;
+        border-radius: 14px !important;
+        background: #132239 !important;
+        color: #e8eef7 !important;
+        box-shadow: 0 8px 24px #0003 !important;
+      }
+      [data-tk="image"] {
+        display: block !important;
+        max-width: 100% !important;
+        border-radius: 10px !important;
+      }
+      [data-tk="error"] {
+        padding: 9px 11px !important;
+        border: 1px solid #9b4c55 !important;
+        border-radius: 9px !important;
+        background: #3a2029 !important;
+        color: #ffd9dd !important;
+      }
+      #animacuan-canvas-brand {
+        position: fixed !important;
+        z-index: 2147483000 !important;
+        top: 10px !important;
+        right: 12px !important;
+        padding: 6px 10px !important;
+        border: 1px solid #d8a84e99 !important;
+        border-radius: 999px !important;
+        background: #101d31ee !important;
+        color: #f0c875 !important;
+        font: 800 10px/1.2 Inter, "Segoe UI", Arial, sans-serif !important;
+        letter-spacing: .12em !important;
+        pointer-events: none !important;
+        box-shadow: 0 3px 12px #0005 !important;
+      }
+    `;
+    (document.head || document.documentElement).appendChild(style);
+    document.documentElement.dataset.animacuanSkin = "active";
+    if (!document.getElementById("animacuan-canvas-brand")) {
+      const brand = document.createElement("div");
+      brand.id = "animacuan-canvas-brand";
+      brand.textContent = "ANIMACUAN CANVAS";
+      (document.body || document.documentElement).appendChild(brand);
+    }
+  }
+  applyAnimacuanCanvasSkin();
+  const skinObserver = new MutationObserver(() => {
+    if (!document.getElementById("animacuan-canvas-skin")) applyAnimacuanCanvasSkin();
+  });
+  skinObserver.observe(document.documentElement, { childList: true, subtree: true });
+
   // Pakai setter asli supaya state React di app ikut berubah.
   function setValue(el, value) {
     const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
