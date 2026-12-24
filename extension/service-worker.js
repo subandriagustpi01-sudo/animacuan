@@ -494,7 +494,7 @@ async function sendPromptToChatGPT(prompt, options = {}) {
 // GEMINI WEB IMAGE BRIDGE — TANPA IMAGE API BERBAYAR
 // ==========================================
 // URL aplikasi Canvas ANIMACUAN milik pengguna yang sudah pernah diuji berhasil.
-const GEMINI_IMAGE_URL = "https://share.gemini.google/1p05SGetOek8";
+const GEMINI_IMAGE_URL = "https://gemini.google.com/share/8ce6f56ebe10500bd85c00de43b20032?skid=ccfc4374-1e38-4d7a-98f2-cdca0b0fba6d";
 const GEMINI_IMAGE_URL_MATCHES = [
   "https://share.gemini.google/*",
   "https://gemini.google.com/share/*"
@@ -525,7 +525,7 @@ async function waitForGeminiTab(tabId, timeout = 45000) {
 }
 async function ensureGeminiImageTab() {
   const tabs = await chrome.tabs.query({ url: GEMINI_IMAGE_URL_MATCHES });
-  let tab = tabs.find(item => String(item.url || "").startsWith("https://share.gemini.google/1p05SGetOek8")) || null;
+  let tab = tabs.find(item => String(item.url || "").startsWith("https://gemini.google.com/share/8ce6f56ebe10500bd85c00de43b20032")) || null;
   let status = null;
 
   // Jika tab aplikasi yang tepat tidak ditemukan, periksa tab Gemini lain hanya bila bridge aplikasi terdeteksi.
