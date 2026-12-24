@@ -1916,7 +1916,7 @@ async function analyzeAudio(body) {
     'Output maksimal 30 item. Jangan menambahkan teks di luar JSON.'
   ].join('\\n');
   const analysis = await callAIJson('Anda adalah sound designer film profesional. Jawab hanya JSON valid.\n'+rules+'\n'+common,{...body,provider:'gemini'},{maxOutputTokens:6000,timeout:AI_TIMEOUT});
-  const items = Array.isArray(analysis?.items) ? analysis.items.slice(0,type==='music'?8:20) : [];
+  const items = Array.isArray(analysis?.items) ? analysis.items.slice(0,type==='music'?8:30) : [];
   const validNames = new Set(library.map(x=>x.fileName));
   const finalItems = [];
   for (let index=0;index<items.length;index++) {
