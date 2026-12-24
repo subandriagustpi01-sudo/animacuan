@@ -1442,3 +1442,10 @@ select,textarea,.connection input,.step input[type="text"],.step input[type="pas
 .sw-palette button{width:28px;height:28px;border:1px solid #ffffff66;border-radius:6px;cursor:pointer}
 .sw-cue{min-width:0}
 @media(max-width:420px){.sw-font-choices{grid-template-columns:repeat(2,minmax(0,1fr))}.sw-video-preview{max-height:500px}}
+
+/* Koreksi dimensi kanvas dan elemen yang dapat diseret */
+.sw-video-preview[data-ratio="9:16"]{width:min(100%,320px);max-height:none}
+.sw-video-preview[data-ratio="16:9"]{width:100%;max-height:none}
+.sw-subtitle-preview{min-height:0;display:block;align-items:initial;justify-content:initial}
+.sw-watermark-preview{min-height:0;height:auto;background:transparent;text-shadow:none;flex-wrap:wrap}
+.sw-watermark-preview img{width:100%;height:auto}
