@@ -140,9 +140,12 @@
       submit.textContent = 'MENYIAPKAN...';
       try {
         const result = await api('/projects', { method: 'POST', body: JSON.stringify({ title, videoType }) });
-        localStorage.setItem(OPEN_AFTER_RELOAD_KEY, result.project.id);
-        localStorage.setItem(ACTIVE_KEY, result.project.id);
-        location.reload();
+        localStorage.removeItem(OPEN_AFTER_RELOAD_KEY);
+        host.innerHTML = '';
+        await openProject(result.project.id);
+        if (activeProject?.id !== result.project.id) {
+          throw new Error('Project sudah dibuat, tetapi halaman alur utama gagal dibuka. Silakan buka dari Riwayat Project.');
+        }
       } catch (error) {
         showStatus('Project gagal dibuat: ' + error.message, true);
         submit.disabled = false;
