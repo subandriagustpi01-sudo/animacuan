@@ -1886,15 +1886,19 @@ async function analyzeAudio(body) {
   const library = await scanAudioLibrary(type);
   const common = 'NASKAH:\n'+(script||voiceScript)+'\n\nNASKAH VO:\n'+(voiceScript||script)+'\n\nFILE OFFLINE TERSEDIA (nama persis):\n'+JSON.stringify(library.map(x=>({fileName:x.fileName,extension:x.extension,size:x.size,license:x.license})));
   const rules = type === 'music' ? [
-    'TUGAS: susun rekomendasi musik berdasarkan perjalanan emosi keseluruhan cerita.',
-    '- Musik bukan per scene dan bukan musik latar terus-menerus.',
-    '- Musik hanya saat benar-benar dibutuhkan secara emosional/naratif; percakapan dan aktivitas biasa boleh hening.',
-    '- Satu musik boleh melintasi beberapa scene; pergantian hanya saat perubahan emosi besar.',
-    '- Volume rendah, ducking saat narator berbicara; sertakan fade lembut.',
-    '- libraryFile hanya boleh nama persis dari daftar offline; jika tidak cocok null dan onlineSearch=true dengan searchTerms.',
+    'TUGAS UTAMA: bertindak sebagai music supervisor film. Baca seluruh naskah dan VO sampai selesai, lalu petakan perjalanan emosi cerita dari awal sampai akhir sebelum memilih musik.',
+    '- Evaluasi perubahan emosi yang nyata: pembukaan, kedekatan/kehangatan, harapan, konflik, kesedihan, ketegangan, kejutan, klimaks, kehilangan, kelegaan, dan penyelesaian. Gunakan hanya emosi yang benar-benar ada dalam cerita.',
+    '- Identifikasi bagian spesifik yang akan terasa lebih kuat dengan musik. Jangan menyamakan aturan "musik tidak terus-menerus" dengan "cerita tidak membutuhkan musik". Bagian percakapan atau aktivitas biasa tetap hening, tetapi momen emosional penting boleh diberi musik.',
+    '- Buat rekomendasi untuk setiap momen atau rentang cerita yang memang membutuhkan musik. Kelompokkan beberapa scene berdekatan jika memakai satu musik yang sama; ganti musik hanya saat suasana/emosi berubah besar.',
+    '- Jangan membuat rekomendasi untuk setiap paragraf atau scene. Maksimal 8 rekomendasi dan boleh 1 rekomendasi mencakup beberapa bagian yang berkesinambungan.',
+    '- Jika cerita memiliki emosi yang jelas (misalnya haru, sedih, hangat, tegang, romantis, kehilangan, atau kemenangan), jangan mengembalikan items kosong hanya karena sebagian besar cerita harus hening. Pilih momen terkuat yang layak diberi musik.',
+    '- Kembalikan items kosong hanya jika setelah membaca seluruh naskah benar-benar tidak ada satu pun momen yang terbantu oleh musik; jangan mengarang momen yang tidak ada.',
+    '- Setiap rekomendasi wajib menyebutkan petunjuk bagian cerita yang mudah dikenali, emosi, alasan musikal, dan karakter musik yang dicari (misalnya piano lembut, strings hangat, pad tegang, atau perkusi ringan).',
+    '- Musik harus mendukung narasi, bukan menutupi VO. Volume rendah, ducking saat narator berbicara, serta fade in/out lembut.',
+    '- libraryFile hanya boleh nama persis dari daftar offline; jika tidak cocok gunakan null dan isi onlineSearch=true serta searchTerms yang spesifik.',
     '- Jangan mengklaim file tersedia jika tidak ada di daftar.',
-    'JSON: {"items":[{"title":"...","placement":"bagian cerita/posisi","emotion":"...","reason":"...","libraryFile":"nama persis atau null","onlineSearch":true,"searchTerms":"...","volumeDb":-24,"fadeInSeconds":2,"fadeOutSeconds":2}]}',
-    'Maksimal 8 rekomendasi. Jika musik tidak dibutuhkan, items kosong.'
+    'JSON WAJIB: {"items":[{"title":"jenis/karakter musik","placement":"bagian cerita/posisi yang spesifik","emotion":"emosi cerita","reason":"alasan musik dibutuhkan dan karakter musik yang cocok","libraryFile":"nama persis atau null","onlineSearch":true,"searchTerms":"kata kunci pencarian audio yang spesifik","volumeDb":-24,"fadeInSeconds":2,"fadeOutSeconds":2}]}',
+    'Output maksimal 8 item. Jangan menambahkan teks di luar JSON.'
   ].join('\n') : [
     'TUGAS: identifikasi efek suara yang relevan dengan tindakan/kejadian nyata dalam cerita.',
     '- SFX ditempatkan pada momen aksi, bukan otomatis di setiap scene.',
