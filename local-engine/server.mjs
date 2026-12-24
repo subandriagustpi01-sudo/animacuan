@@ -61,7 +61,7 @@ const HOST = '127.0.0.1';
 const PORT = 8765;
 
 const GEMINI_MODEL = 'gemini-3.5-flash-lite';
-const VERSION = '0.18.7';
+const VERSION = '0.18.8';
 const EXTENSION_ID = 'iheagobdobifmmhnkidfhhpcelaegebm';
 
 const MAX_BODY = 500_000;
@@ -1807,7 +1807,7 @@ async function handleLocalStoryScenes(req, res) {
 
 
 const AUDIO_LIBRARY_ROOT = path.resolve(process.cwd(), '..', 'library', 'audio');
-const AUDIO_EXTENSIONS = new Set(['.mp3','.wav','.ogg','.m4a','.flac','.aac','.opus']);
+const AUDIO_EXTENSIONS = new Set(['.mp3','.wav','.ogg','.oga','.m4a','.flac','.aac','.opus']);
 async function scanAudioLibrary(type) {
   if (!['music','sfx'].includes(type)) throw new Error('Jenis Library audio tidak valid.');
   const folder = path.join(AUDIO_LIBRARY_ROOT, type);
@@ -1997,7 +1997,10 @@ async function healthInfo() {
       'series-episode-storage',
       'project-management',
       'project-autosave-storage',
-      'project-assets-local-folder'
+      'project-assets-local-folder',
+      'studio-audio-local-library-scan',
+      'studio-audio-gemini-recommendations',
+      'studio-audio-commons-license-aware-download'
     ],
 
     cache: getCacheStats()
