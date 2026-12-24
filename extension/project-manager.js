@@ -630,7 +630,7 @@
     const assets=snapshot?.assets||{};
     // Snapshot lama atau autosave yang belum memuat daftar gambar tidak boleh
     // mengosongkan IndexedDB. Pulihkan hanya jika seluruh manifest berhasil.
-    if (Array.isArray(assets.storyboardImages)) {
+    if (Array.isArray(assets.storyboardImages) && assets.storyboardImages.length > 0) {
       const images=[];
       let complete=true;
       for(const item of assets.storyboardImages){
