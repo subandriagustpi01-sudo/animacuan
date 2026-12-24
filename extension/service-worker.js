@@ -573,6 +573,7 @@ async function cancelStoryboardImage() {
   if (activeGeminiImageTabId === null) return { ok: true, cancelled: false, message: "Tidak ada proses gambar aktif." };
   try {
     const result = await sendGeminiTabMessage(activeGeminiImageTabId, "CANCEL_GENERATION");
+    chrome.runtime.sendMessage({ target: "ANIMACUAN_CANVAS_UI", action: "CANCEL_REQUESTED" }, () => void chrome.runtime.lastError);
     return { ok: true, cancelled: true, message: result?.message || "Permintaan batal dikirim." };
   } catch (error) {
     return { ok: false, cancelled: false, message: error.message };
