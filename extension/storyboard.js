@@ -393,12 +393,13 @@ function selectedStoryboardVisualStyle() {
   const familyId = $("#narrationFamilySelect")?.value || "";
   const styleId = $("#narrationStyleSelect")?.value || "";
   const catalog = window.__animacuanStyleLibrary;
-  if (catalog && Array.isArray(catalog.families)) {
-    const family = catalog.families.find(item => item.id === familyId);
-    const style = family?.styles?.find(item => item.id === styleId);
-    if (family) return `${family.name}${style ? " — " + style.name : ""}`;
-  }
-  return "Gaya visual yang dipilih";
+  const family = catalog?.families?.find(item => item.id === familyId);
+  const style = family?.styles?.find(item => item.id === styleId);
+  return {
+    family: family?.name || "Gaya Narasi",
+    name: style?.name || family?.name || "Gaya visual ANIMACUAN",
+    prompt: style?.prompt || "cinematic narrative illustration, vertical 9:16, no text, no watermark"
+  };
 }
 
 function initializeStoryboard() {
