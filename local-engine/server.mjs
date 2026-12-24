@@ -1847,7 +1847,7 @@ async function findAndDownloadFreeAudio(type, searchTerms) {
     const meta = info?.extmetadata || {};
     const license = String(meta.LicenseShortName?.value || '').replace(/<[^>]+>/g,'').trim();
     const licenseUrl = String(meta.LicenseUrl?.value || '').trim();
-    const allowed = /^(CC0|Public domain|CC BY(?:-[0-9.]+)?|CC BY-SA(?:-[0-9.]+)?)$/i.test(license);
+    const allowed = /^(CC0|Public domain|CC BY(?:-SA)?(?: [0-9.]+)?)$/i.test(license);
     if (!allowed || !info?.url) continue;
     const fileUrl = info.url;
     const ext = path.extname(new URL(fileUrl).pathname).toLowerCase();
