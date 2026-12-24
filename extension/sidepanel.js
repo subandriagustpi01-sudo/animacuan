@@ -4205,26 +4205,25 @@ function buildVoiceOverWorkspace() {
     </div>
     <div class="ac-vo-card">
       <h3>FORMAT AUDIO</h3>
-      <p>Single Voice menggunakan satu narator untuk menyampaikan kisah. Multi Voice disiapkan untuk beberapa karakter dan masih ditunda.</p>
+
       <div id="acVoAudioFormatSlot"></div>
       <p id="acVoFormatHint" class="ac-vo-muted">Single Voice aktif: satu narator membawakan kisah, dengan sudut pandang orang pertama jika sesuai naskah.</p>
     </div>
     <div class="ac-vo-card">
-      <h3>KARAKTER SUARA VO</h3>
+      <h3>KARAKTER VO</h3>
       <div class="ac-vo-grid"><div id="acVoVoiceSlot"></div><div id="acVoLanguageSlot"></div></div>
-      <div class="ac-vo-center"><button id="acAnalyzeVoiceStyle" class="primary" type="button">ANALISIS STYLE REKOMENDASI VO</button></div>
+      <div class="ac-vo-center"><button id="acAnalyzeVoiceStyle" class="primary" type="button">ANALISA STYLE REKOMENDASI VO</button></div>
       <p id="acVoAnalysisStatus" aria-live="polite"></p>
       <div id="acVoStyleResultSlot" hidden></div>
-      <div class="ac-vo-center"><button id="acApplyVoiceRecommendation" class="primary" type="button" hidden>TERAPKAN REKOMENDASI</button></div>
+
       <div class="ac-master-voice-card">
         <h3>MASTER VOICE PROFILE</h3>
-        <p>Identitas suara narator disimpan otomatis dan digunakan kembali untuk seluruh episode.</p>
         <div id="acMasterVoiceProfile"><p class="ac-vo-muted">Profil akan dibuat setelah analisis rekomendasi suara.</p></div>
       </div>
       <div class="ac-vo-center ac-import-script-row"><button id="acImportStoryScriptTop" class="primary" type="button">AMBIL SKRIP</button></div>
     </div>
     <div class="ac-vo-card">
-      <p id="acVoCleanStatus" aria-live="polite">Tekan AMBIL SKRIP di atas untuk memuat naskah tunggal atau seluruh episode serial.</p>
+      <p id="acVoCleanStatus" aria-live="polite">Naskah hasil AMBIL SKRIP dapat diperiksa sebelum diproses menjadi audio.</p>
       <div id="acVoiceEpisodeEditors" class="ac-vo-inline-editors" aria-live="polite"></div>
     </div>
     <div class="ac-vo-card">
@@ -4240,6 +4239,8 @@ function buildVoiceOverWorkspace() {
 
   // Pertahankan ID kontrol asli agar seluruh fungsi AI dan TTS yang sudah ada tetap digunakan.
   voMoveControl('voiceOverSource', 'acVoSourceSlot');
+  const sourceCard = $('#voiceOverSource')?.closest('.ac-vo-card');
+  if (sourceCard) sourceCard.hidden = true;
   voMoveControl('voiceOverMode', 'acVoAudioFormatSlot');
   createTwoChoiceButtons('voiceOverMode', { single: 'SINGLE VOICE', multi: 'MULTI VOICE' });
   createTwoChoiceButtons('storyFormat', { single: 'SATU VIDEO', serial: 'SERIES' });
@@ -4288,13 +4289,7 @@ function buildVoiceOverWorkspace() {
     if (resultSlot) resultSlot.hidden = !hasResult;
     if (applyButton) applyButton.hidden = !hasResult;
   });
-  $('#acApplyVoiceRecommendation')?.addEventListener('click', () => {
-    const recommendation = $('#voiceStyleResult')?.value || '';
-    if ($('#voiceOverStyle')) $('#voiceOverStyle').value = recommendation;
-    const data = voiceStyleData || {};
-    seriesVoiceAnalysisApplied = true;
-    setStatus($('#acVoAnalysisStatus'), 'Rekomendasi diterapkan. Arahan ini akan digunakan saat generate audio.');
-  });
+
   $('#acImportStoryScriptTop')?.addEventListener('click', importStoryScriptToVO);
   $('#voiceOverMode')?.addEventListener('change', () => {
     const selected = getVoiceOverMode();
@@ -4310,9 +4305,18 @@ function buildVoiceOverWorkspace() {
   $('#voiceOverVoice')?.addEventListener('change', () => { if (voiceStyleData) saveMasterVoiceProfile(); });
   $('#voiceOverLanguage')?.addEventListener('change', () => { if (voiceStyleData) saveMasterVoiceProfile(); });
 
-  // Tahap berikutnya setelah Voice Over adalah Storyboard / Animasi.
-  const sceneTitle = $('#sceneSection')?.querySelector('.step-title h2');
-  if (sceneTitle) sceneTitle.textContent = 'Storyboard / Animasi';
+  // Sinkronkan pilihan jenis produksi pada Format Cerita dengan tombol di Storyboard.
+  const syncProductionType = mode => {
+    const narration = mode !== 'animation';
+    const n = $('#formatNarrationButton');
+    const a = $('#formatAnimationButton');
+    if (n) { n.classList.toggle('active', narration); n.classList.toggle('primary', narration); n.classList.toggle('secondary', !narration); n.setAttribute('aria-pressed', String(narration)); }
+    if (a) { a.classList.toggle('active', !narration); a.classList.toggle('primary', !narration); a.classList.toggle('secondary', narration); a.setAttribute('aria-pressed', String(!narration)); }
+  };
+  $('#formatNarrationButton')?.addEventListener('click', () => $('#videoNarrasiButton')?.click());
+  $('#formatAnimationButton')?.addEventListener('click', () => $('#videoAnimasiButton')?.click());
+  window.addEventListener('animacuan:video-mode-changed', event => syncProductionType(event.detail?.mode));
+  syncProductionType('narration');
 }
 
 function applySeriesVoiceProfile(profile) {
