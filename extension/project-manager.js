@@ -726,7 +726,7 @@
     buildHome();
     buildWorkspaceBar();
     bindAutosave();
-    document.addEventListener('animacuan:idea-selected', event => {
+    window.addEventListener('animacuan:idea-selected', event => {
       const ideaTitle = String(event.detail?.title || '').trim().slice(0, 180);
       if (!activeProject || !ideaTitle) return;
       const titleInput = $pm('#storyTitle');
