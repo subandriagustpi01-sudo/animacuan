@@ -215,10 +215,15 @@
     const bar = document.createElement('div');
     bar.id = 'projectWorkspaceBar';
     bar.innerHTML = `
-      <button id="pmBackHome" type="button">← BERANDA</button>
-      <div class="pm-workspace-title" id="pmWorkspaceTitle">Project</div>
-      <span class="pm-save-state" id="pmSaveState">Tersimpan</span>
-      <button id="pmMarkComplete" type="button">TANDAI SELESAI</button>
+      <div class="pm-workspace-actions">
+        <button id="pmBackHome" type="button">← BERANDA</button>
+        <button id="pmMarkComplete" type="button">TANDAI SELESAI</button>
+        <button id="pmBackToTop" type="button">↑ KEMBALI KE ATAS</button>
+      </div>
+      <div class="pm-workspace-meta">
+        <div class="pm-workspace-title" id="pmWorkspaceTitle">Project</div>
+        <span class="pm-save-state" id="pmSaveState">Tersimpan</span>
+      </div>
     `;
     const main = $pm('#workspaceMain') || document.querySelector('main');
     main?.insertBefore(bar, main.firstChild);
@@ -233,6 +238,9 @@
       activeProject.status = activeProject.status === 'completed' ? 'in_progress' : 'completed';
       await saveNow();
       updateWorkspaceBar();
+    });
+    $pm('#pmBackToTop').addEventListener('click', () => {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     });
   }
 
