@@ -581,6 +581,32 @@ async function copyStoryboardSceneJson(index, groupIndex = 0) {
   try { JSON.parse(editor.value); await navigator.clipboard.writeText(editor.value); setStatus($("#sceneStatus"), "JSON scene berhasil disalin."); }
   catch (error) { setStatus($("#sceneStatus"), "Tidak dapat menyalin JSON: " + error.message); }
 }
+const ANIMACUAN_GEMINI_CANVAS_URL = "https://share.gemini.google/1p05SGetOek8";
+async function storyboardOpenGeminiCanvasWithWorkspace(reloadWorkspace = false) {
+  const workspaceUrl = chrome.runtime.getURL("canvas.html");
+  const workspaceTabs = await chrome.tabs.query({ url: workspaceUrl });
+  let workspaceTab = workspaceTabs[0] || null;
+
+  if (workspaceTab) {
+    await chrome.tabs.update(workspaceTab.id, { active: false });
+    if (reloadWorkspace) await chrome.tabs.reload(workspaceTab.id);
+  } else {
+    workspaceTab = await chrome.tabs.create({ url: workspaceUrl, active: false });
+  }
+
+  const geminiTabs = await chrome.tabs.query({
+    url: ["https://share.gemini.google/*", "https://gemini.google.com/share/*"]
+  });
+  let geminiTab = geminiTabs.find(tab => String(tab.url || "").includes("1p05SGetOek8"));
+  if (geminiTab) {
+    geminiTab = await chrome.tabs.update(geminiTab.id, { active: true });
+  } else {
+    geminiTab = await chrome.tabs.create({ url: ANIMACUAN_GEMINI_CANVAS_URL, active: true });
+  }
+  if (geminiTab.windowId != null) await chrome.windows.update(geminiTab.windowId, { focused: true });
+  return { workspaceTab, geminiTab };
+}
+
 async function storyboardOpenCanvasForScenes(groupIndex, sceneIndices, options = {}) {
   const group = storyboardEpisodeGroups[groupIndex];
   if (!group) throw new Error("Project storyboard tidak ditemukan.");
@@ -620,15 +646,7 @@ async function storyboardOpenCanvasForScenes(groupIndex, sceneIndices, options =
       queueAll: Boolean(options.queueAll)
     }
   });
-  const canvasUrl = chrome.runtime.getURL("canvas.html");
-  const existing = await chrome.tabs.query({ url: canvasUrl });
-  if (existing.length) {
-    await chrome.tabs.update(existing[0].id, { active: true });
-    await chrome.windows.update(existing[0].windowId, { focused: true });
-    await chrome.tabs.reload(existing[0].id);
-  } else {
-    await chrome.tabs.create({ url: canvasUrl, active: true });
-  }
+  await storyboardOpenGeminiCanvasWithWorkspace(true);
   saveStoryboardScenes();
   renderStoryboardScenes();
   return scenes.length;
@@ -843,13 +861,8 @@ function initializeStoryboard() {
   $("#openAnimacuanCanvasButton")?.addEventListener("click", async () => {
     try {
       await storyboardPublishCanvasGallery();
-      const canvasUrl = chrome.runtime.getURL("canvas.html");
-      const existing = await chrome.tabs.query({ url: canvasUrl });
-      if (existing.length) {
-        await chrome.tabs.update(existing[0].id, { active: true });
-        await chrome.windows.update(existing[0].windowId, { focused: true });
-      } else await chrome.tabs.create({ url: canvasUrl, active: true });
-      setStatus($("#sceneStatus"), "Canvas ANIMACUAN dibuka. Generate, Batal, Upload, dan Salin tersedia di satu workspace.");
+      await storyboardOpenGeminiCanvasWithWorkspace(false);
+      setStatus($("#sceneStatus"), "Gemini Canvas ANIMACUAN milik Anda dibuka. Workspace dan antrean gambar berjalan di tab latar.");
     } catch (error) {
       setStatus($("#sceneStatus"), "Tidak dapat membuka ANIMACUAN Canvas: " + error.message);
     }
