@@ -206,7 +206,7 @@ async function renderMp4(options) {
   const attempts = [
     { width: options.width, height: options.height, hw: "no-preference" },
     { width: options.width, height: options.height, hw: "prefer-software" },
-    { width: options.width > options.height ? 1280 : 720, height: options.width > options.height ? 720 : 1280, hw: "prefer-software" }
+    { width: options.width > options.height ? 960 : 540, height: options.width > options.height ? 540 : 960, hw: "prefer-software" }
   ];
   for (let i = 0; i < attempts.length; i++) {
     const a = attempts[i];
