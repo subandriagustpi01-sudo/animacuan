@@ -513,7 +513,7 @@ function renderStoryboardScenes() {
   if (!groups.length) { host.innerHTML = ""; return; }
   host.innerHTML = groups.map((group, groupIndex) =>
     '<section class="storyboard-episode-group" data-storyboard-episode="' + escapeHTML(group.key) + '">' +
-    '<div class="storyboard-episode-heading"><strong>' + escapeHTML(group.title) + '</strong><button type="button" class="primary" data-generate-episode="' + groupIndex + '">GENERATE OTOMATIS</button></div>' +
+    '<div class="storyboard-episode-heading"><strong>' + escapeHTML(group.title) + '</strong><button type="button" class="primary" data-generate-episode="' + groupIndex + '"' + (document.documentElement.dataset.storyboardGeneratingEpisode !== undefined ? ' disabled' : '') + '>' + (document.documentElement.dataset.storyboardGeneratingEpisode !== undefined ? 'SEDANG MEMPROSES...' : 'GENERATE OTOMATIS') + '</button></div>' +
     '<div class="storyboard-episode-scenes ' + (storyboardIsVertical() ? 'storyboard-two-scenes-row' : 'storyboard-one-scene-row') + '">' + group.scenes.map((scene, index) => {
       const globalIndex = groupIndex + ":" + index, imageKey = scene.imageKey || storyboardImageKey(group.key, scene.sceneNumber);
       const imageMarkup = '<div class="storyboard-image-placeholder" data-scene-image="' + escapeHTML(imageKey) + '">GAMBAR BELUM DIUNGGAH</div>';
@@ -905,12 +905,25 @@ function initializeStoryboard() {
       event.preventDefault();
       event.stopPropagation();
       const groupIndex = Number(button.dataset.generateEpisode);
-      setStatus($("#sceneStatus"), "Klik GENERATE OTOMATIS terdeteksi. Menyiapkan antrean episode...");
       if (!Number.isInteger(groupIndex) || groupIndex < 0) {
         setStatus($("#sceneStatus"), "Nomor episode untuk generate otomatis tidak valid.");
         return;
       }
-      generateStoryboardEpisode(groupIndex);
+      // Hanya satu antrean Canvas boleh berjalan pada satu waktu.
+      if (document.documentElement.dataset.storyboardGeneratingEpisode !== undefined) return;
+      document.documentElement.dataset.storyboardGeneratingEpisode = String(groupIndex);
+      document.querySelectorAll("[data-generate-episode]").forEach(item => {
+        item.disabled = true;
+        item.textContent = "SEDANG MEMPROSES...";
+      });
+      setStatus($("#sceneStatus"), "Klik GENERATE OTOMATIS diterima. Menyiapkan antrean episode...");
+      generateStoryboardEpisode(groupIndex).finally(() => {
+        delete document.documentElement.dataset.storyboardGeneratingEpisode;
+        document.querySelectorAll("[data-generate-episode]").forEach(item => {
+          item.disabled = false;
+          item.textContent = "GENERATE OTOMATIS";
+        });
+      });
     }, true);
   }
   $("#goToNarrationStyleButton")?.addEventListener("click", () => $("#narrationStyleGallery")?.scrollIntoView({ behavior: "smooth", block: "center" }));
