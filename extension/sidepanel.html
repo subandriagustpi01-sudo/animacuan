@@ -695,7 +695,6 @@ Pilih gaya visual terlebih dahulu, lalu susun detail karakter yang akan menjadi 
           <div class="sw-preview-wrap"><div id="swSubtitlePreviewFrame" class="sw-video-preview" data-ratio="9:16"><div class="sw-preview-scene"><div class="sw-scene-light"></div><div class="sw-scene-horizon"></div></div><div id="swSubtitlePreview" class="sw-subtitle-preview" role="button" tabindex="0" aria-label="Geser subtitle">Aku pulang ke rumah</div><div id="swWatermarkPreview" class="sw-watermark-preview" role="button" tabindex="0" aria-label="Geser watermark"><img id="swWatermarkLogoPreview" alt="Logo watermark" hidden><strong id="swWatermarkTextPreview">DI BALIK PINTU RUMAH</strong></div></div></div>
           <p class="hint">Geser subtitle dan watermark langsung pada satu preview video.</p>
         </div>
-        <p id="swSubtitleStatus" class="hint" aria-live="polite"></p>
       </div>
 
       <div class="sw-panel">
@@ -718,38 +717,16 @@ Pilih gaya visual terlebih dahulu, lalu susun detail karakter yang akan menjadi 
         </div>
         <p id="swWatermarkStatus" class="hint" aria-live="polite">Pilih jenis watermark, lalu atur tampilannya di preview.</p>
       </div>
-      <p class="sw-note">Pengaturan disimpan di perangkat. Penyatuan subtitle dan watermark ke hasil MP4 akan diaktifkan saat mesin Preview/Export terhubung.</p>
+      <p class="sw-note">Pengaturan subtitle dan watermark disimpan di perangkat. Keduanya ditargetkan tertanam permanen saat proses render MP4 tersedia.</p>
     </section>
 
-    <!-- 11. PREVIEW -->
-    <section id="previewSection" class="step">
+    <!-- 11. RENDER / EXPORT -->
+    <section id="exportSection" class="step">
       <div class="step-title">
         <span class="step-icon">11</span>
         <div>
-          <h2>Preview video</h2>
-          <p>Periksa sampel sebelum proses export.</p>
-        </div>
-      </div>
-
-      <p class="hint">
-        Preview akan mengambil sampel sekitar 10% dari keseluruhan cerita yang mewakili pembukaan, konflik atau dialog, serta klimaks atau perubahan suasana.
-      </p>
-
-      <button id="previewButton" class="secondary" type="button" disabled>
-        ▶ BUAT PREVIEW
-        <small>Menunggu implementasi preview</small>
-      </button>
-
-      <p id="previewStatus" class="hint" aria-live="polite"></p>
-    </section>
-
-    <!-- 12. EXPORT -->
-    <section id="exportSection" class="step">
-      <div class="step-title">
-        <span class="step-icon">12</span>
-        <div>
-          <h2>Kualitas dan export</h2>
-          <p>Tentukan kualitas akhir video animasimu.</p>
+          <h2>Render Video MP4</h2>
+          <p>Render hasil akhir video dengan pengaturan subtitle dan watermark.</p>
         </div>
       </div>
 
