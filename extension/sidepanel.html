@@ -38,7 +38,7 @@
       <div class="step-title">
         <span class="step-icon">✦</span>
         <div>
-          <h2>Pilih Mesin AI</h2>
+          <h2>01. Pilih AI</h2>
           <p>Pilih AI yang akan membantu mengembangkan ceritamu.</p>
         </div>
       </div>
@@ -120,16 +120,15 @@
     <!-- 01. PENGEMBANGAN IDE -->
     <section class="step">
       <div class="step-title">
-        <span class="step-icon">01</span>
+        <span class="step-icon">02</span>
         <div>
-          <h2>Kembangkan ide cerita</h2>
-          <p>Tentukan genre dan gambaran awal ceritamu.</p>
+          <h2>Kembangkan Cerita</h2>
+        </div>
         </div>
       </div>
 
       <label for="storyTitle">JUDUL CERITA</label>
       <input id="storyTitle" type="text" maxlength="180" autocomplete="off" placeholder="Tulis judul utama cerita / project...">
-      <p class="hint">Judul ini menjadi nama utama project dan akan tampil di halaman awal serta Riwayat Project. Jika belum diisi, judul ide terpilih akan digunakan.</p>
 
       <label for="genreSelect">GENRE CERITA</label>
       <select id="genreSelect">
@@ -147,31 +146,21 @@
         <option value="Tips dan Trik">Tips dan Trik</option>
       </select>
 
-      <label for="idea">IDE AWAL CERITA</label>
+      <label for="idea">IDE &amp; ARAHAN CERITA</label>
       <input id="idea" type="text" placeholder="Contoh: perjuangan seorang ibu...">
 
-      <label for="storyDirection">ARAHAN TAMBAHAN (OPSIONAL)</label>
+      <label for="storyDirection">ARAHAN TAMBAHAN</label>
       <textarea id="storyDirection" rows="3" placeholder="Contoh: berlatar desa, tokoh utama seorang ibu, suasana mengharukan, dan akhir yang mengejutkan..."></textarea>
 
-      <p class="hint">
-        AI akan mengembangkan enam konsep berbeda berdasarkan genre dan arahanmu.
-      </p>
 
       <button id="ideaButton" class="primary idea-button" type="button">
-        ✨ KEMBANGKAN 6 IDE CERITA
+        KEMBANGKAN CERITA
       </button>
       <p id="ideaStatus" class="hint" aria-live="polite"></p>
     </section>
 
-    <!-- 02. HASIL IDE -->
-    <section id="ideaResultsSection" class="step results-section" hidden>
-      <div class="step-title">
-        <span class="step-icon">02</span>
-        <div>
-          <h2>Pilih ide cerita</h2>
-          <p>Pilih konsep yang paling kamu sukai.</p>
-        </div>
-      </div>
+    <section id="ideaResultsSection" class="results-section" hidden>
+      <label>PILIH CERITA HASIL PENGEMBANGAN</label>
       <div id="ideaResults" class="idea-results"></div>
     </section>
 
@@ -180,8 +169,7 @@
       <div class="step-title">
         <span class="step-icon">03</span>
         <div>
-          <h2>Tentukan format cerita</h2>
-          <p>Tentukan bagaimana ceritamu akan disajikan.</p>
+          <h2>Format Cerita</h2>
         </div>
       </div>
 
@@ -191,15 +179,16 @@
         <p id="selectedIdeaSummary"></p>
       </div>
 
-      <label for="storyFormat">FORMAT PRODUKSI CERITA</label>
+      <div class="format-production-picker" role="group" aria-label="Format produksi video">
+        <button id="formatNarrationButton" class="primary active" type="button" aria-pressed="true">NARASI</button>
+        <button id="formatAnimationButton" class="secondary" type="button" aria-pressed="false">ANIMASI</button>
+      </div>
+      <label for="storyFormat">JUMLAH EPISODE / FORMAT SERIAL</label>
       <select id="storyFormat">
         <option value="single">Satu video selesai</option>
         <option value="serial">Cerita bersambung (serial)</option>
       </select>
 
-      <p class="hint">
-        Satu video memiliki cerita utuh. Format serial membagi cerita menjadi beberapa episode yang saling terhubung.
-      </p>
 
       <div id="serialSettings" hidden>
         <label for="episodeCount">JUMLAH EPISODE</label>
@@ -241,7 +230,7 @@
       <div class="row format-row">
         <label class="check">
           <input type="radio" name="format" value="9:16" checked>
-          Vertikal 9:16
+          Reels 9:16
         </label>
         <label class="check">
           <input type="radio" name="format" value="16:9">
@@ -249,9 +238,7 @@
         </label>
       </div>
 
-      <p class="hint">
-        Rasio video menentukan orientasi tampilan, bukan format satu video atau serial.
-      </p>
+
       <p id="storyFormatStatus" class="hint" aria-live="polite"></p>
     </section>
 
@@ -260,12 +247,11 @@
       <div class="step-title">
         <span class="step-icon">04</span>
         <div>
-          <h2>Susun naskah cerita</h2>
-          <p>Bangun cerita berdasarkan ide dan acuan karakter.</p>
+          <h2>Naskah Cerita</h2>
         </div>
       </div>
 
-      <label for="storytellingStyle">KARAKTER STORYTELLING</label>
+      <label for="storytellingStyle">GAYA STORYTELLING</label>
       <select id="storytellingStyle">
         <option value="auto" selected>✨ Otomatis — AI memilih gaya terbaik</option>
         <option value="emotional">❤️ Emosional — menyentuh dan membangun empati</option>
@@ -290,7 +276,7 @@
       <div class="script-mode-picker" role="group" aria-label="Mode naskah">
         <h3>MODE</h3>
         <div class="script-mode-buttons">
-          <label class="script-mode-option active"><input type="radio" name="scriptMode" value="narrative" checked><span>NARASI</span></label>
+          <label class="script-mode-option active"><input type="radio" name="scriptMode" value="narrative" checked><span>NARATOR</span></label>
           <label class="script-mode-option"><input type="radio" name="scriptMode" value="dialog"><span>DIALOG</span></label>
         </div>
         <p class="hint" id="scriptModeHint">Narasi menghasilkan teks siap dibacakan tanpa timestamp, nomor/judul scene, arahan visual, atau catatan produksi.</p>
@@ -299,7 +285,7 @@
       <button id="scriptButton" class="primary idea-button" type="button">✍️ SUSUN NASKAH</button>
 
       <div id="singleScriptEditor">
-        <label for="script">NASKAH CERITA</label>
+        <label for="script">HASIL NASKAH</label>
         <textarea id="script" rows="12" placeholder="Naskah cerita akan ditampilkan di sini. Kamu juga bisa menempelkan naskah milikmu sendiri."></textarea>
         <p class="hint">
           Naskah asli, hasil perbaikan, dan naskah aktif akan dikelola secara terpisah.
@@ -337,7 +323,6 @@
         <span class="step-icon">05</span>
         <div>
           <h2>Voice Over Studio</h2>
-          <p>Analisis, atur karakter suara, dan hasilkan audio narasi langsung.</p>
         </div>
       </div>
 
@@ -534,8 +519,8 @@ Kamu tetap bisa mengedit naskah sebelum menghasilkan audio."
       <div class="step-title">
         <span class="step-icon">06</span>
         <div>
-          <h2>GAYA VISUAL VIDEO &amp; ANIMASI</h2>
-          <p>Siapkan visual cerita berdasarkan naskah dan Voice Over yang sudah selesai.</p>
+          <h2>Storyboard</h2>
+          <p>Pilih alur produksi dan susun visual cerita.</p>
         </div>
       </div>
       <div class="ac-video-mode-switch" role="group" aria-label="Pilih alur produksi">
