@@ -486,6 +486,8 @@
     saveTimer = setTimeout(saveNow, 1100);
   }
 
+  window.addEventListener("animacuan:storyboard-image-saved", () => scheduleSave());
+
   function bindAutosave() {
     const main = $pm('#workspaceMain') || document.querySelector('main');
     if (!main || main.dataset.pmBound === '1') return;
@@ -626,14 +628,24 @@
 
   async function restoreAssets(snapshot) {
     const assets=snapshot?.assets||{};
-    const images=[];
-    for(const item of assets.storyboardImages||[]){
-      try{
-        const dataUrl=await downloadAsset(item.assetName);
-        images.push({key:item.key,dataUrl});
-      }catch(error){console.warn('Gambar project tidak dapat dipulihkan:',item.assetName,error);}
+    // Snapshot lama atau autosave yang belum memuat daftar gambar tidak boleh
+    // mengosongkan IndexedDB. Pulihkan hanya jika seluruh manifest berhasil.
+    if (Array.isArray(assets.storyboardImages)) {
+      const images=[];
+      let complete=true;
+      for(const item of assets.storyboardImages){
+        try{
+          const dataUrl=await downloadAsset(item.assetName);
+          if (!dataUrl) throw new Error('Asset gambar kosong.');
+          images.push({key:item.key,dataUrl});
+        }catch(error){
+          complete=false;
+          console.warn('Gambar project tidak dapat dipulihkan:',item.assetName,error);
+        }
+      }
+      if (complete) await replaceStoryboardImageEntries(images);
+      else console.warn('Pemulihan gambar dibatalkan agar gambar lokal yang masih ada tidak terhapus.');
     }
-    await replaceStoryboardImageEntries(images);
 
     if(assets.generatedVoice){
       try{
