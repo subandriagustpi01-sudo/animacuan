@@ -220,7 +220,7 @@ async function renderMp4(options) {
       if (/disk|file|permission/i.test(String(error.message || ""))) break;
     }
   }
-  throw new Error("Render gagal: " + (lastError?.message || "kesalahan tidak diketahui") + ". Tutup tab lain dan coba kembali; jika masih gagal, gunakan 720p.");
+  throw new Error("Render gagal: " + (lastError?.message || "kesalahan tidak diketahui") + ". Tutup tab lain dan coba kembali; jika masih gagal, renderer akan mencoba 540p.");
 }
 async function decodeAudio(blob) {
   const context = new AudioContext();
