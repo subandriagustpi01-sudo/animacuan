@@ -714,6 +714,7 @@
       for(const [key,value] of Object.entries(snapshot.localStorage||{})) localStorage.setItem(key,value);
       restoreAppState(snapshot.appState||{});
       restoreControls(snapshot.controls||{});
+      try { if (typeof updateAIProviderUI === 'function') updateAIProviderUI(); } catch {}
       await restoreAssets(snapshot);
       try{ if(typeof updateStoryFormatUI==='function') updateStoryFormatUI(); }catch{}
       try{ if(typeof renderIdeas==='function') renderIdeas(); }catch{}
