@@ -1,0 +1,13 @@
+Mediabunny third-party component
+===============================
+
+File: extension/vendor/mediabunny.min.mjs
+Project: Mediabunny
+License: Mozilla Public License 2.0 (MPL-2.0)
+Upstream project: https://github.com/Vanilagy/mediabunny
+License text: https://www.mozilla.org/MPL/2.0/
+
+The vendored Mediabunny source file retains its original MPL 2.0 copyright
+and license header. The source form is distributed in this repository at
+extension/vendor/mediabunny.min.mjs. The complete license text is available
+from the Mozilla Foundation at the URL above.
