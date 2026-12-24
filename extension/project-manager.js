@@ -414,39 +414,30 @@
 
   async function captureAssets() {
     const assets = {};
-    try {
-      const images = await getStoryboardImageEntries();
-      assets.storyboardImages = [];
-      for (let i=0;i<images.length;i++) {
-        const assetName = 'storyboard-image-' + String(i).padStart(4,'0') + '.bin';
-        await uploadAsset(assetName, images[i].dataUrl);
-        assets.storyboardImages.push({ key:images[i].key, assetName });
-      }
-    } catch (error) { console.warn('[ANIMACUAN PROJECT] Gambar storyboard tidak tersimpan:', error); }
+    const images = await getStoryboardImageEntries();
+    assets.storyboardImages = [];
+    for (let i=0;i<images.length;i++) {
+      const assetName = 'storyboard-image-' + String(i).padStart(4,'0') + '.bin';
+      await uploadAsset(assetName, images[i].dataUrl);
+      assets.storyboardImages.push({ key:images[i].key, assetName });
+    }
 
-    try {
-      if (generatedVoiceBlob instanceof Blob) {
-        assets.generatedVoice = 'generated-voice.bin';
-        await uploadAsset(assets.generatedVoice, generatedVoiceBlob);
-      }
-    } catch (error) { console.warn('[ANIMACUAN PROJECT] Audio VO tidak tersimpan:', error); }
+    if (generatedVoiceBlob instanceof Blob) {
+      assets.generatedVoice = 'generated-voice.bin';
+      await uploadAsset(assets.generatedVoice, generatedVoiceBlob);
+    }
+    if (storyboardImportedAudioBlob instanceof Blob) {
+      assets.storyboardImportedAudio = 'storyboard-imported-audio.bin';
+      await uploadAsset(assets.storyboardImportedAudio, storyboardImportedAudioBlob);
+    }
 
-    try {
-      if (storyboardImportedAudioBlob instanceof Blob) {
-        assets.storyboardImportedAudio = 'storyboard-imported-audio.bin';
-        await uploadAsset(assets.storyboardImportedAudio, storyboardImportedAudioBlob);
-      }
-    } catch (error) { console.warn('[ANIMACUAN PROJECT] Audio storyboard tidak tersimpan:', error); }
-
-    try {
-      assets.seriesAudio = [];
-      for (const [id,item] of seriesVoiceAudioResults.entries()) {
-        if (!(item.blob instanceof Blob)) continue;
-        const assetName = 'series-audio-' + id.replace(/[^A-Za-z0-9_-]/g,'_') + '.bin';
-        await uploadAsset(assetName,item.blob);
-        assets.seriesAudio.push({id,assetName});
-      }
-    } catch (error) { console.warn('[ANIMACUAN PROJECT] Audio episode serial tidak tersimpan:', error); }
+    assets.seriesAudio = [];
+    for (const [id,item] of seriesVoiceAudioResults.entries()) {
+      if (!(item.blob instanceof Blob)) continue;
+      const assetName = 'series-audio-' + id.replace(/[^A-Za-z0-9_-]/g,'_') + '.bin';
+      await uploadAsset(assetName,item.blob);
+      assets.seriesAudio.push({id,assetName});
+    }
     return assets;
   }
 
