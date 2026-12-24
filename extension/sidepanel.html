@@ -636,28 +636,6 @@ Pilih gaya visual terlebih dahulu, lalu susun detail karakter yang akan menjadi 
       </div>
 
       <div class="sw-panel">
-        <div class="sw-panel-head"><div><h3>PREVIEW VIDEO</h3><p class="hint">Preview mengikuti format project 9:16 atau 16:9. Semua perubahan terlihat langsung.</p></div></div>
-        <div class="sw-preview-toolbar">
-          <span id="swPreviewRatio">FORMAT 9:16</span>
-          <span class="hint">Tarik subtitle atau watermark dengan cursor.</span>
-        </div>
-        <div class="sw-preview-wrap">
-          <div id="swVideoPreview" class="sw-video-preview" data-ratio="9:16">
-            <div class="sw-preview-scene">
-              <div class="sw-scene-light"></div><div class="sw-scene-horizon"></div>
-              <div class="sw-scene-caption">ANIMACUAN VIDEO PREVIEW</div>
-            </div>
-            <div id="swSubtitlePreview" class="sw-subtitle-preview" role="button" tabindex="0" aria-label="Geser posisi subtitle">Contoh subtitle akan tampil di sini</div>
-            <div id="swWatermarkPreview" class="sw-watermark-preview" role="button" tabindex="0" aria-label="Geser posisi watermark">
-              <img id="swWatermarkLogoPreview" alt="Logo watermark" hidden>
-              <strong id="swWatermarkTextPreview">DI BALIK PINTU RUMAH</strong>
-            </div>
-          </div>
-        </div>
-        <p class="sw-note">Ini adalah kanvas preview tata letak. Gambar video asli akan tampil saat tahap Preview terhubung ke mesin produksi.</p>
-      </div>
-
-      <div class="sw-panel">
         <div class="sw-panel-head"><div><h3>SUBTITLE VIDEO</h3><p class="hint">Subtitle Lokal dibuat dari naskah Voice Over. Waktu awal dapat disesuaikan manual.</p></div><label class="sw-toggle"><input id="swSubtitleEnabled" type="checkbox"><span>AKTIF</span></label></div>
         <div class="sw-toolbar">
           <button id="swGenerateSubtitles" class="primary" type="button">BUAT DARI NASKAH VO</button>
@@ -691,6 +669,12 @@ Pilih gaya visual terlebih dahulu, lalu susun detail karakter yang akan menjadi 
           <label>WARNA OUTLINE <button type="button" class="sw-color-swatch" id="swOutlineColorSwatch" data-palette="swOutlinePalette" aria-label="Pilih warna outline"><span></span></button><div class="sw-palette" id="swOutlinePalette" hidden></div></label>
           <label>WARNA BACKGROUND <button type="button" class="sw-color-swatch" id="swSubtitleBgSwatch" data-palette="swSubtitleBgPalette" aria-label="Pilih warna background"><span></span></button><div class="sw-palette" id="swSubtitleBgPalette" hidden></div></label>
           <label>TRANSPARANSI BACKGROUND <output id="swSubtitleBgOpacityValue">45%</output><input id="swSubtitleBgOpacity" type="range" min="0" max="100" value="45"></label>
+          <label>KARAOKE HIGHLIGHT <span class="sw-inline-control"><input id="swKaraokeEnabled" type="checkbox" checked> AKTIF</span></label>
+          <label>WARNA KATA AKTIF <button type="button" class="sw-color-swatch" id="swKaraokeColorSwatch" aria-label="Pilih warna kata aktif"><span></span></button><div class="sw-palette" id="swKaraokePalette" hidden></div></label>
+        </div>
+        <div class="sw-preview-block"><div class="sw-preview-toolbar"><strong>PREVIEW SUBTITLE KARAOKE</strong><span id="swSubtitlePreviewRatio">9:16</span></div>
+          <div class="sw-preview-wrap"><div id="swSubtitlePreviewFrame" class="sw-video-preview" data-ratio="9:16"><div class="sw-preview-scene"><div class="sw-scene-light"></div><div class="sw-scene-horizon"></div></div><div id="swSubtitlePreview" class="sw-subtitle-preview" role="button" tabindex="0" aria-label="Geser posisi subtitle">Aku pulang ke rumah</div></div></div>
+          <p class="hint">Simulasi perpindahan warna kata. Tarik subtitle untuk mengubah posisinya.</p>
         </div>
         <div class="sw-list-heading"><strong>BARIS SUBTITLE</strong><span id="swCueCount" class="hint">0 baris</span></div>
         <div id="swSubtitleList" class="sw-cue-list"><p class="hint">Belum ada subtitle. Tekan BUAT DARI NASKAH VO.</p></div>
@@ -714,6 +698,11 @@ Pilih gaya visual terlebih dahulu, lalu susun detail karakter yang akan menjadi 
           <label>TRANSPARANSI WATERMARK <output id="swWatermarkOpacityValue">70%</output><input id="swWatermarkOpacity" type="range" min="10" max="100" value="70"></label>
           <label>POSISI VERTIKAL <span class="hint">Bisa digeser langsung pada preview</span><input id="swWatermarkY" type="range" min="5" max="95" value="15"></label>
           <label>WARNA TULISAN <button type="button" class="sw-color-swatch" id="swWatermarkColorSwatch" data-palette="swWatermarkPalette" aria-label="Pilih warna watermark"><span></span></button><div class="sw-palette" id="swWatermarkPalette" hidden></div></label>
+        </div>
+        <div class="sw-preview-block"><div class="sw-preview-toolbar"><strong>PREVIEW WATERMARK</strong><span id="swWatermarkPreviewRatio">9:16</span></div>
+          <div class="sw-preview-wrap"><div id="swWatermarkPreviewFrame" class="sw-video-preview" data-ratio="9:16"><div class="sw-preview-scene"><div class="sw-scene-light"></div><div class="sw-scene-horizon"></div></div>
+            <div id="swWatermarkPreview" class="sw-watermark-preview" role="button" tabindex="0" aria-label="Geser posisi watermark"><img id="swWatermarkLogoPreview" alt="Logo watermark" hidden><strong id="swWatermarkTextPreview">DI BALIK PINTU RUMAH</strong></div>
+          </div></div><p class="hint">Tarik tulisan atau logo untuk mengubah posisinya.</p>
         </div>
         <p id="swWatermarkStatus" class="hint" aria-live="polite">Pilih jenis watermark, lalu atur tampilannya di preview.</p>
       </div>
