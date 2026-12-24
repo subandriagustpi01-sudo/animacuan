@@ -4598,7 +4598,8 @@ async function generateEpisodeBlob(episode) {
   if (!episode.script) throw new Error(`Naskah episode ${episode.episode} kosong.`);
   const durationSeconds = Math.max(60, Number(episode.duration) || 180);
   const spokenWords = countWords(episode.script);
-  const minimumWords = Math.floor((durationSeconds / 60) * 120 * 0.9);
+  const targetMinimumWords = Math.round((durationSeconds / 60) * 120);
+  const minimumWords = Math.max(1, targetMinimumWords - Math.max(10, Math.ceil(targetMinimumWords * 0.03)));
   if (spokenWords < minimumWords) {
     throw new Error(`Naskah Episode ${episode.episode} hanya ${spokenWords} kata. Untuk durasi ${formatDuration(durationSeconds)}, minimal ${minimumWords} kata agar audio tidak jauh lebih pendek. Kembali ke tahap Naskah dan susun ulang dalam mode NARATOR.`);
   }
