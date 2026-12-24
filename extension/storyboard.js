@@ -858,14 +858,69 @@ function initializeStoryboard() {
   $("#videoNarrasiButton")?.addEventListener("click", () => setStoryboardMode("narration"));
   $("#videoAnimasiButton")?.addEventListener("click", () => setStoryboardMode("animation"));
   $("#analyzeNarrationScenesButton")?.addEventListener("click", analyzeNarrationScenes);
+  function storyboardSetCanvasConnection(state, message) {
+    const dot = $("#canvasConnectionDot");
+    const label = $("#canvasConnectionText");
+    if (dot) dot.className = "canvas-connection-dot " + state;
+    if (label) label.textContent = message;
+  }
+  function storyboardCheckCanvasConnection() {
+    return new Promise((resolve, reject) => {
+      chrome.runtime.sendMessage({ target: "ANIMACUAN_IMAGE_ENGINE", action: "CHECK_GEMINI_IMAGE_SESSION" }, response => {
+        const error = chrome.runtime.lastError;
+        if (error) return reject(new Error(error.message));
+        if (!response || response.ok === false) return reject(new Error(response?.message || "Canvas belum terhubung."));
+        resolve(response);
+      });
+    });
+  }
   $("#openAnimacuanCanvasButton")?.addEventListener("click", async () => {
+    const button = $("#openAnimacuanCanvasButton");
     try {
+      if (button) button.disabled = true;
+      storyboardSetCanvasConnection("connecting", "Menghubungkan ke Canvas...");
       await storyboardPublishCanvasGallery();
       await storyboardOpenGeminiCanvasWithWorkspace(false);
-      setStatus($("#sceneStatus"), "Gemini Canvas ANIMACUAN milik Anda dibuka. Workspace dan antrean gambar berjalan di tab latar.");
+      const status = await storyboardCheckCanvasConnection();
+      if (status.ready) {
+        storyboardSetCanvasConnection("connected", "Canvas terhubung");
+        setStatus($("#sceneStatus"), "Canvas Gemini siap menerima prompt dan membuat gambar.");
+      } else {
+        storyboardSetCanvasConnection("disconnected", "Belum terhubung");
+        setStatus($("#sceneStatus"), status.message || "Canvas terbuka, tetapi aplikasi belum siap. Pastikan Canvas selesai dimuat dan akun Google sudah login.");
+      }
     } catch (error) {
-      setStatus($("#sceneStatus"), "Tidak dapat membuka ANIMACUAN Canvas: " + error.message);
+      storyboardSetCanvasConnection("disconnected", "Belum terhubung");
+      setStatus($("#sceneStatus"), "Koneksi Canvas gagal: " + error.message);
+    } finally {
+      if (button) button.disabled = false;
     }
+  });
+  chrome.runtime.onMessage.addListener((message) => {
+    if (!message || message.target !== "ANIMACUAN_STORYBOARD_UI") return false;
+    if (message.action === "IMAGE_READY") {
+      const groupIndex = storyboardEpisodeGroups.findIndex(group => group.key === message.groupKey);
+      if (groupIndex >= 0) {
+        const scene = storyboardGetGroupScene(groupIndex, Number(message.sceneIndex));
+        if (scene) {
+          scene.imageKey = message.imageKey || scene.imageKey;
+          scene.generated = true;
+          scene.statusText = "Gambar berhasil dibuat.";
+          saveStoryboardScenes();
+          renderStoryboardScenes();
+        }
+      }
+    } else if (message.action === "IMAGE_STATUS") {
+      const groupIndex = storyboardEpisodeGroups.findIndex(group => group.key === message.groupKey);
+      if (groupIndex >= 0) {
+        const scene = storyboardGetGroupScene(groupIndex, Number(message.sceneIndex));
+        if (scene) {
+          scene.statusText = String(message.statusText || "Sedang membuat gambar...");
+          setStatus($("#sceneStatus"), "Scene " + (Number(message.sceneIndex) + 1) + ": " + scene.statusText);
+        }
+      }
+    }
+    return false;
   });
   document.querySelectorAll('input[name="format"]').forEach(input => input.addEventListener("change", renderStoryboardScenes));
   $("#sceneLoadAudioButton")?.addEventListener("click", () => $("#sceneAudioFileInput")?.click());
