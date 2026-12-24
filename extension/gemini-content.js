@@ -12,10 +12,19 @@
   let cancelled = false;
 
   const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
-  const isSupportedCanvasHost = () =>
-    location.hostname === "gemini.google.com" ||
-    location.hostname === "share.gemini.google" ||
-    location.hostname.endsWith(".scf.usercontent.goog");
+  const isSupportedCanvasHost = () => {
+    const url = location.href;
+
+    return (
+      location.hostname === "gemini.google.com" ||
+      location.hostname === "share.gemini.google" ||
+      location.hostname.endsWith(".scf.usercontent.goog") ||
+      (
+        url.startsWith("blob:https://") &&
+        url.includes(".scf.usercontent.goog/")
+      )
+    );
+  };
 
   function makeId() {
     return "animacuan-ext-" + Date.now() + "-" + Math.random().toString(36).slice(2, 9);
