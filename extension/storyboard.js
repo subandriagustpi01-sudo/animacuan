@@ -847,6 +847,7 @@ async function loadStoryboardSavedGroups() {
 
 function setStoryboardMode(mode) {
   const narration = mode === "narration";
+  window.__ANIMACUAN_VIDEO_MODE = narration ? "narration" : "animation";
   const narrationButton = $("#videoNarrasiButton");
   const animationButton = $("#videoAnimasiButton");
   const narrationPanel = $("#videoNarrasiPanel");
