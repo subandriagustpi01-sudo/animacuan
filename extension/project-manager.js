@@ -216,9 +216,9 @@
     bar.id = 'projectWorkspaceBar';
     bar.innerHTML = `
       <div class="pm-workspace-actions">
+        <button id="pmBackToTop" type="button">↑ KEMBALI KE ATAS</button>
         <button id="pmBackHome" type="button">← BERANDA</button>
         <button id="pmMarkComplete" type="button">TANDAI SELESAI</button>
-        <button id="pmBackToTop" type="button">↑ KEMBALI KE ATAS</button>
       </div>
       <div class="pm-workspace-meta">
         <div class="pm-workspace-title" id="pmWorkspaceTitle">Project</div>
