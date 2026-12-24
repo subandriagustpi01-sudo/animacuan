@@ -53,9 +53,12 @@ let generatedVoiceFilename = 'animacuan-voiceover.wav';
 
 const $ = selector => document.querySelector(selector);
 
-const familySelect = $('#familySelect');
-const styleSelect = $('#styleSelect');
-const styleNote = $('#styleNote');
+const narrationFamilySelect = $('#narrationFamilySelect');
+const narrationStyleSelect = $('#narrationStyleSelect');
+const narrationStyleNote = $('#narrationStyleNote');
+const animationFamilySelect = $('#animationFamilySelect');
+const animationStyleSelect = $('#animationStyleSelect');
+const animationStyleNote = $('#animationStyleNote');
 const statusEl = $('#engineStatus');
 
 const GENRES = [
@@ -698,46 +701,32 @@ async function loadLibrary() {
     throw new Error('Struktur katalog gaya tidak valid.');
   }
 
-  if (!familySelect || !styleSelect) return;
-
-  familySelect.innerHTML = library.families.map(family => `
-    <option value="${escapeHTML(family.id)}">
-      ${escapeHTML(family.name)}
-    </option>
-  `).join('');
-
-  renderStyles();
+  window.__animacuanStyleLibrary = library;
+  [narrationFamilySelect, animationFamilySelect].forEach(select => {
+    if (!select) return;
+    select.innerHTML = library.families.map(family => `
+      <option value="${escapeHTML(family.id)}">${escapeHTML(family.name)}</option>
+    `).join('');
+  });
+  renderStyles(narrationFamilySelect, narrationStyleSelect, narrationStyleNote);
+  renderStyles(animationFamilySelect, animationStyleSelect, animationStyleNote);
 }
 
-function renderStyles() {
-  if (!library || !familySelect || !styleSelect) return;
-
-  const family = library.families.find(
-    item => item.id === familySelect.value
-  );
-
+function renderStyles(familyElement, styleElement, noteElement) {
+  if (!library || !familyElement || !styleElement) return;
+  const family = library.families.find(item => item.id === familyElement.value);
   if (!family) return;
-
   const styles = Array.isArray(family.styles) && family.styles.length
     ? family.styles
     : [{ id: 'default', name: 'Gaya dasar' }];
-
-  styleSelect.innerHTML = styles.map(style => {
-    const label = style.id === 'default'
-      ? style.name
-      : `${style.id} · ${style.name}`;
-
-    return `
-      <option value="${escapeHTML(style.id)}">
-        ${escapeHTML(label)}
-      </option>
-    `;
+  styleElement.innerHTML = styles.map(style => {
+    const label = style.id === 'default' ? style.name : `${style.id} · ${style.name}`;
+    return `<option value="${escapeHTML(style.id)}">${escapeHTML(label)}</option>`;
   }).join('');
-
-  if (styleNote) {
-    styleNote.textContent = family.id === 'stickman'
+  if (noteElement) {
+    noteElement.textContent = family.id === 'stickman'
       ? `${styles.length} pilihan gaya Stickman tersedia.`
-      : 'Keluarga gaya dipilih. Paket visual lengkap akan ditambahkan bertahap.';
+      : 'Pilih paket gaya visual untuk sub-alur ini.';
   }
 }
 
@@ -748,17 +737,11 @@ function selectedVisualFormat() {
 }
 
 function selectedStyle() {
-  if (!library || !familySelect || !styleSelect) return 'Gaya bebas';
-
-  const family = library.families.find(
-    item => item.id === familySelect.value
-  );
-
+  if (!library || !narrationFamilySelect || !narrationStyleSelect) return 'Gaya bebas';
+  const family = library.families.find(item => item.id === narrationFamilySelect.value);
   if (!family) return 'Gaya bebas';
-
   const styles = Array.isArray(family.styles) ? family.styles : [];
-  const style = styles.find(item => item.id === styleSelect.value);
-
+  const style = styles.find(item => item.id === narrationStyleSelect.value);
   return `${family.name}${style ? ` — ${style.name}` : ''}`;
 }
 
@@ -1301,7 +1284,7 @@ async function improveSingleSerialEpisode(index, textarea, button) {
     idea: selectedIdea ? buildSelectedIdeaPrompt(selectedIdea) : ($('#idea')?.value || serialStoryTitle),
     genre: selectedGenre() || 'Tidak ditentukan',
     storyDirection: selectedStoryDirection(),
-    style: selectedStyle(),
+
     format: selectedVisualFormat(),
     duration,
     storyFormat: 'single',
@@ -2264,7 +2247,7 @@ async function generate(task) {
       // Metadata genre hanya menjadi konteks opsional saat memperbaiki naskah.
       genre: selectedGenre() || 'Tidak ditentukan',
       storyDirection: selectedStoryDirection(),
-      style: selectedStyle(),
+
       format: selectedVisualFormat(),
       duration: storyStructure.totalDuration,
       storyFormat: storyStructure.type,
@@ -3727,7 +3710,12 @@ $('#duration')?.addEventListener('input', updateStoryDuration);
 // EVENT PILIHAN GAYA
 // ==========================================
 
-familySelect?.addEventListener('change', renderStyles);
+narrationFamilySelect?.addEventListener('change', () =>
+  renderStyles(narrationFamilySelect, narrationStyleSelect, narrationStyleNote)
+);
+animationFamilySelect?.addEventListener('change', () =>
+  renderStyles(animationFamilySelect, animationStyleSelect, animationStyleNote)
+);
 
 // ==========================================
 // EVENT API KEY GEMINI
@@ -3880,7 +3868,7 @@ async function initializeApp() {
   try {
     await loadLibrary();
   } catch (error) {
-    setStatus(styleNote, `Katalog gaya gagal dimuat: ${error.message}`);
+    setStatus(narrationStyleNote, `Katalog gaya gagal dimuat: ${error.message}`);
   }
 
   updateStoryFormatUI();
@@ -4660,7 +4648,7 @@ async function initializeApp() {
   initializeStoryboard();
   initializeGeminiAccountManager();
   try { await loadLibrary(); }
-  catch (error) { setStatus(styleNote, `Katalog gaya gagal dimuat: ${error.message}`); }
+  catch (error) { setStatus(narrationStyleNote, `Katalog gaya gagal dimuat: ${error.message}`); }
   updateStoryFormatUI();
   updateCharacterGuideStatus();
   $('#characterGuide')?.addEventListener('input', updateCharacterGuideStatus);
