@@ -604,6 +604,8 @@
     try {
       generatedVoiceBlob = null;
       if (generatedVoiceUrl) { URL.revokeObjectURL(generatedVoiceUrl); generatedVoiceUrl = null; }
+      const voicePlayer = $pm('#voiceOverPlayer'); if (voicePlayer) { voicePlayer.removeAttribute('src'); voicePlayer.hidden = true; }
+      const voiceDownload = $pm('#downloadVoiceOverButton'); if (voiceDownload) voiceDownload.disabled = true;
       storyboardImportedAudioBlob = null;
       if (storyboardImportedAudioUrl) { URL.revokeObjectURL(storyboardImportedAudioUrl); storyboardImportedAudioUrl = null; }
       if (typeof seriesVoiceAudioResults !== 'undefined') {
@@ -624,13 +626,13 @@
         images.push({key:item.key,dataUrl});
       }catch(error){console.warn('Gambar project tidak dapat dipulihkan:',item.assetName,error);}
     }
-    if(images.length) await replaceStoryboardImageEntries(images);
+    await replaceStoryboardImageEntries(images);
 
     if(assets.generatedVoice){
       try{
-        generatedVoiceBlob=dataUrlToBlob(await downloadAsset(assets.generatedVoice));
-        if(generatedVoiceUrl) URL.revokeObjectURL(generatedVoiceUrl);
-        generatedVoiceUrl=URL.createObjectURL(generatedVoiceBlob);
+        const restoredVoiceBlob=dataUrlToBlob(await downloadAsset(assets.generatedVoice));
+        if (typeof setGeneratedAudio === 'function') setGeneratedAudio(restoredVoiceBlob, generatedVoiceFilename || 'animacuan-voiceover.wav');
+        else { generatedVoiceBlob=restoredVoiceBlob; generatedVoiceUrl=URL.createObjectURL(generatedVoiceBlob); }
       }catch(error){console.warn('Audio VO project tidak dapat dipulihkan:',error);}
     }
     if(assets.storyboardImportedAudio){
@@ -638,6 +640,7 @@
         storyboardImportedAudioBlob=dataUrlToBlob(await downloadAsset(assets.storyboardImportedAudio));
         if(storyboardImportedAudioUrl) URL.revokeObjectURL(storyboardImportedAudioUrl);
         storyboardImportedAudioUrl=URL.createObjectURL(storyboardImportedAudioBlob);
+        if (typeof updateStoryboardSourceUI === 'function') updateStoryboardSourceUI();
       }catch(error){console.warn('Audio storyboard project tidak dapat dipulihkan:',error);}
     }
     try{
@@ -694,7 +697,7 @@
     try { if (typeof renderIdeas === 'function') renderIdeas(); } catch {}
     try { if (typeof renderSerialEpisodes === 'function') renderSerialEpisodes(); } catch {}
     try { if (typeof renderStoryboardScenes === 'function') renderStoryboardScenes(); } catch {}
-    try { if (typeof setStoryboardMode === 'function') setStoryboardMode('narration'); } catch {}
+    try { if (typeof setStoryboardMode === 'function') setStoryboardMode(activeProject?.videoType === 'Video Animasi' ? 'animation' : 'narration'); } catch {}
   }
 
   async function restoreSnapshot(snapshot={}) {
