@@ -524,7 +524,15 @@ async function ensureGeminiImageTab() {
   const tabs = await chrome.tabs.query({ url: "https://gemini.google.com/*" });
   let tab = tabs.find(item => String(item.url || "").startsWith(GEMINI_IMAGE_URL));
   if (!tab) {
-    tab = await chrome.tabs.create({ url: GEMINI_IMAGE_URL, active: false });
+    // Buka TuyulKonten langsung di depan agar pengguna melihat alamat
+    // gemini.google.com/share/... dan proses generate berlangsung di sana.
+    tab = await chrome.tabs.create({ url: GEMINI_IMAGE_URL, active: true });
+  } else {
+    // Jika tab TuyulKonten sudah ada, pindah langsung ke tab tersebut.
+    tab = await chrome.tabs.update(tab.id, { active: true });
+  }
+  if (tab.windowId != null) {
+    await chrome.windows.update(tab.windowId, { focused: true }).catch(() => {});
   }
   await waitForGeminiTab(tab.id);
   if (String(tab.url || "").startsWith("https://accounts.google.com/")) {
