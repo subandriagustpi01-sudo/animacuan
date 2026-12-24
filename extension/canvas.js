@@ -140,7 +140,9 @@
       if (cancelRequested) break;
       if (!payload.scenes[i].generated) break;
     }
-    if (!cancelRequested) setStatus("ANTREAN SCENE SELESAI", "done");
+    if (cancelRequested) setStatus("ANTREAN DIBATALKAN", "error");
+    else if (payload.scenes.every(scene => scene.generated)) setStatus("ANTREAN SCENE SELESAI", "done");
+    else setStatus("ANTREAN TERHENTI — periksa scene yang gagal, lalu lanjutkan.", "error");
   }
   async function cancel() {
     cancelRequested = true;
@@ -179,6 +181,12 @@
   $("uploadButton").addEventListener("click", () => $("uploadInput").click());
   $("uploadInput").addEventListener("change", async e => { try { await upload(e.target.files?.[0]); } catch (error) { showError(error); } finally { e.target.value = ""; } });
   $("copyButton").addEventListener("click", async () => { try { await navigator.clipboard.writeText($("promptEditor").value); setStatus("PROMPT BERHASIL DISALIN", "done"); } catch (error) { showError(error); } });
+  chrome.runtime.onMessage.addListener(message => {
+    if (message?.target === "ANIMACUAN_CANVAS_UI" && message.action === "CANCEL_REQUESTED") {
+      cancelRequested = true;
+      setStatus("PERMINTAAN BATAL DITERIMA", "error");
+    }
+  });
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === "local" && changes[KEY] && !generating) { payload = changes[KEY].newValue; render().catch(showError); }
   });
