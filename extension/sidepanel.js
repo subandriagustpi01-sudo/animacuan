@@ -2128,7 +2128,7 @@ function setBusy(button, state, label) {
 
 function getCharacterGenerationIdea() {
   if (selectedIdea) return buildSelectedIdeaPrompt(selectedIdea);
-  return $('#idea')?.value.trim() || '';
+  return selectedStoryDirection();
 }
 
 async function generateCharacterDetails() {
@@ -2155,7 +2155,7 @@ async function generateCharacterDetails() {
       $('#storyBibleStatus'),
       'Pilih ide cerita atau tuliskan gambaran cerita terlebih dahulu.'
     );
-    $('#idea')?.focus();
+    $('#storyDirection')?.focus();
     return;
   }
 
@@ -2255,7 +2255,7 @@ async function generate(task) {
   const status = task === 'ideas' ? $('#ideaStatus') : $('#scriptStatus');
   if (!await requireAvailableAI(status)) return;
 
-  const originalIdea = $('#idea')?.value.trim() || '';
+  const originalIdea = selectedStoryDirection();
   const selectedFormatIsSerial = selectedStoryFormat() === 'serial';
   const hasSerialEpisodes = serialEpisodes.length > 0;
 
@@ -2263,14 +2263,14 @@ async function generate(task) {
     if (!validateGenre()) return;
 
     if (!originalIdea) {
-      setStatus(status, 'Tulis gambaran ide cerita terlebih dahulu.');
+      setStatus(status, 'Isi kotak Ide & Arahan Cerita terlebih dahulu.');
       $('#idea')?.focus();
       return;
     }
   }
 
   if (task === 'script' && !selectedIdea && !originalIdea) {
-    setStatus(status, 'Pilih salah satu ide atau tulis ide cerita terlebih dahulu.');
+    setStatus(status, 'Pilih salah satu ide atau isi Ide & Arahan Cerita terlebih dahulu.');
     return;
   }
 
@@ -2384,10 +2384,7 @@ async function generate(task) {
     };
 
     if (task === 'ideas') {
-      payload.storyDirection = [
-        originalIdea,
-        selectedStoryDirection()
-      ].filter(Boolean).join('\n\nArahan tambahan:\n');
+      payload.storyDirection = selectedStoryDirection();
     }
 
     if (task === 'improve-script') {
