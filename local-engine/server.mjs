@@ -1083,10 +1083,10 @@ async function repairSerialEpisodeDurations(episodes, body) {
 
     for (
       let attempt = 1;
-      (words < minimumWords || words > maximumWords) && attempt <= MAX_REPAIR_ATTEMPTS;
+      (words < acceptedMinimumWords || words > maximumWords) && attempt <= MAX_REPAIR_ATTEMPTS;
       attempt++
     ) {
-      const isShort = words < minimumWords;
+      const isShort = words < acceptedMinimumWords;
       const difference = targetWords - words;
       // Saat kurang, minta tambahan dengan cadangan 25 kata. Ini mengatasi
       // kecenderungan model menambah terlalu sedikit pada perbaikan sebelumnya.
