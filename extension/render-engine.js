@@ -219,13 +219,24 @@ async function startRender() {
     const style = { ...sw, ratio, cues: window.ANIMACUAN_SUBTITLE_WATERMARK?.getCues?.() || [] };
     if (sw.logoEnabled && sw.watermarkEnabled) setStatus("Logo watermark belum dapat dibakar ke video pada versi renderer awal; teks watermark dan subtitle akan diproses.");
     else setStatus("Menyiapkan render " + scenes.length + " scene, " + Math.round(audioBuffer.duration) + " detik...");
-    await renderMp4({
+    const renderedBlob = await renderMp4({
       scenes, audioBuffer, style, fileHandle, width, height, fps: 24,
       onProgress: p => setStatus("Merender video... " + Math.round(p * 100) + "%"),
       onStatus: setStatus
     });
-    if (!fileHandle) setStatus("Render selesai, tetapi browser tidak menyediakan pemilih file. Coba gunakan Chrome terbaru untuk penyimpanan streaming.");
-    else setStatus("Render MP4 selesai. File sudah disimpan.");
+    if (fileHandle) {
+      setStatus("Render MP4 selesai. File sudah disimpan.");
+    } else if (renderedBlob) {
+      const url = URL.createObjectURL(renderedBlob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "ANIMACUAN-" + new Date().toISOString().slice(0, 10) + ".mp4";
+      document.body.appendChild(link); link.click(); link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      setStatus("Render selesai. Unduhan MP4 sudah dimulai melalui browser.");
+    } else {
+      throw new Error("Browser tidak mengembalikan file MP4.");
+    }
   } catch (error) {
     if (message) message.textContent = "Render gagal: " + (error?.message || error);
     console.error("[ANIMACUAN RENDER]", error);
