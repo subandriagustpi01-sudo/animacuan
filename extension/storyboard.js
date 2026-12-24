@@ -450,7 +450,7 @@ function renderStoryboardScenes() {
   if (!groups.length) { host.innerHTML = ""; return; }
   host.innerHTML = groups.map((group, groupIndex) =>
     '<section class="storyboard-episode-group" data-storyboard-episode="' + escapeHTML(group.key) + '">' +
-    '<div class="storyboard-episode-heading"><strong>' + escapeHTML(group.title) + '</strong><button type="button" class="primary" data-generate-episode="' + groupIndex + '">GENERATE OTOMATIS</button></div>' +
+    '<div class="storyboard-episode-heading"><strong>' + escapeHTML(group.title) + '</strong><button type="button" class="primary" data-generate-episode="' + groupIndex + '">SIAPKAN PROMPT EPISODE</button></div>' +
     '<div class="storyboard-episode-scenes">' + group.scenes.map((scene, index) => {
       const globalIndex = groupIndex + ":" + index, imageKey = scene.imageKey || storyboardImageKey(group.key, scene.sceneNumber);
       const imageMarkup = '<div class="storyboard-image-placeholder" data-scene-image="' + escapeHTML(imageKey) + '">GAMBAR SCENE BELUM DIBUAT</div>';
@@ -461,8 +461,8 @@ function renderStoryboardScenes() {
         '<label for="storyboardJson' + groupIndex + '_' + index + '">JSON PROMPT SCENE</label>' +
         '<textarea id="storyboardJson' + groupIndex + '_' + index + '" class="storyboard-json-editor" data-group-index="' + groupIndex + '" data-scene-index="' + index + '" spellcheck="false">' + escapeHTML(JSON.stringify(scene.promptJson, null, 2)) + '</textarea>' +
         '<p class="storyboard-scene-generation-status" data-scene-status="' + globalIndex + '">' + escapeHTML(scene.statusText || "Siap dibuat.") + '</p>' +
-        '<div class="storyboard-scene-actions"><button type="button" class="primary" data-generate-scene="' + globalIndex + '">GENERATE</button>' +
-        '<button type="button" class="secondary" data-cancel-scene="' + globalIndex + '">BATAL</button>' +
+        '<div class="storyboard-scene-actions"><button type="button" class="primary" data-generate-scene="' + globalIndex + '">BUKA CANVAS</button>' +
+        '' +
         '<button type="button" class="secondary" data-copy-scene-json="' + globalIndex + '">SALIN</button></div></article>';
     }).join("") + '</div></section>').join("");
   host.querySelectorAll(".storyboard-json-editor").forEach(editor => editor.addEventListener("change", () => {
@@ -477,7 +477,6 @@ function renderStoryboardScenes() {
   host.querySelectorAll("[data-generate-scene]").forEach(button => button.addEventListener("click", () => {
     const [g, i] = button.dataset.generateScene.split(":").map(Number); generateStoryboardScene(g, i);
   }));
-  host.querySelectorAll("[data-cancel-scene]").forEach(button => button.addEventListener("click", () => cancelStoryboardGeneration(button.dataset.cancelScene)));
   host.querySelectorAll("[data-generate-episode]").forEach(button => button.addEventListener("click", () => generateStoryboardEpisode(Number(button.dataset.generateEpisode))));
   storyboardRestoreImages();
 }
@@ -540,13 +539,19 @@ async function storyboardOpenCanvasForScenes(groupIndex, sceneIndices) {
       activeIndex: 0
     }
   });
-  await chrome.windows.create({
-    url: chrome.runtime.getURL("canvas.html"),
-    type: "popup",
-    width: 1320,
-    height: 900,
-    focused: true
-  });
+  const canvasUrl = chrome.runtime.getURL("canvas.html");
+  const existing = await chrome.tabs.query({ url: canvasUrl });
+  if (existing.length) {
+    await chrome.windows.update(existing[0].windowId, { focused: true });
+  } else {
+    await chrome.windows.create({
+      url: canvasUrl,
+      type: "popup",
+      width: 1320,
+      height: 900,
+      focused: true
+    });
+  }
   saveStoryboardScenes();
   renderStoryboardScenes();
   return scenes.length;
@@ -562,7 +567,7 @@ async function generateStoryboardScene(groupIndex, sceneIndex) {
   storyboardCanvasCancel = false;
   try {
     setStatus($("#sceneStatus"), "Menghasilkan " + storyboardEpisodeGroups[groupIndex].title + " — Scene " + (sceneIndex + 1) + "...");
-    await storyboardGenerateOne(groupIndex, sceneIndex); setStatus($("#sceneStatus"), "Gambar scene berhasil dibuat.");
+    await storyboardGenerateOne(groupIndex, sceneIndex); setStatus($("#sceneStatus"), "Jendela Canvas dibuka. Salin prompt, generate di Gemini, lalu impor gambar ke Canvas.");
   } catch (error) {
     const scene = storyboardGetGroupScene(groupIndex, sceneIndex);
     if (scene) { scene.statusText = error.message; saveStoryboardScenes(); }
@@ -741,7 +746,10 @@ function initializeStoryboard() {
   $("#analyzeNarrationScenesButton")?.addEventListener("click", analyzeNarrationScenes);
   $("#openAnimacuanCanvasButton")?.addEventListener("click", async () => {
     try {
-      await chrome.windows.create({ url: chrome.runtime.getURL("canvas.html"), type: "popup", width: 1320, height: 900, focused: true });
+      const canvasUrl = chrome.runtime.getURL("canvas.html");
+      const existing = await chrome.tabs.query({ url: canvasUrl });
+      if (existing.length) await chrome.windows.update(existing[0].windowId, { focused: true });
+      else await chrome.windows.create({ url: canvasUrl, type: "popup", width: 1320, height: 900, focused: true });
       setStatus($("#sceneStatus"), "Jendela Canvas ANIMACUAN dibuka. Pilih scene untuk mengelola prompt dan gambar.");
     } catch (error) {
       setStatus($("#sceneStatus"), "Tidak dapat membuka ANIMACUAN Canvas: " + error.message);
