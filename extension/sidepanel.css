@@ -1431,7 +1431,7 @@ select,textarea,.connection input,.step input[type="text"],.step input[type="pas
 .sw-editor-group{display:grid;gap:8px}
 .sw-editor-group h4{margin:0;color:var(--gold-light);font-size:12px;letter-spacing:.06em}
 .sw-font-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
-.sw-font-choices button{min-height:42px;padding:7px;border:1px solid var(--border);border-radius:9px;background:var(--surface-soft);color:var(--text);font-size:15px;text-align:center}
+.sw-font-choices button{display:flex;min-height:66px;padding:8px 6px;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:1px solid var(--border);border-radius:9px;background:var(--surface-soft);color:var(--text);text-align:center}.sw-font-choices .sw-font-sample{font-size:22px;line-height:1.1;white-space:nowrap}.sw-font-choices .sw-font-name{font-family:Arial,sans-serif;font-size:10px;line-height:1.2;opacity:.85}
 .sw-font-choices button.active{border:2px solid var(--gold);background:rgba(211,169,82,.13);color:var(--gold-light)}
 .sw-settings-grid{align-items:start}
 .sw-settings-grid label{position:relative;align-content:start}
