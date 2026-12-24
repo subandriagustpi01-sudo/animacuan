@@ -109,6 +109,15 @@
     scene.imageKey = key; scene.generated = true; scene.statusText = "Gambar berhasil dibuat di Canvas ANIMACUAN.";
     syncGroupToStoryboard(scene);
     await chrome.storage.local.set({ [KEY]: payload });
+    const sceneIndex = payload.scenes.indexOf(scene);
+    chrome.runtime.sendMessage({
+      target: "ANIMACUAN_STORYBOARD_UI",
+      action: "IMAGE_READY",
+      groupKey: scene.groupKey,
+      sceneIndex,
+      sceneNumber: scene.sceneNumber,
+      imageKey: key
+    }, () => void chrome.runtime.lastError);
   }
   async function generateCurrent() {
     if (generating) return;
