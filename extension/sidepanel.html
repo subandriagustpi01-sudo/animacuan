@@ -615,17 +615,17 @@ Pilih gaya visual terlebih dahulu, lalu susun detail karakter yang akan menjadi 
         <label class="audio-main-check"><input id="audioMusicEnabled" type="checkbox"> AKTIFKAN MUSIK</label>
         <p class="hint">Musik tidak wajib selalu ada. Analisis naskah dan VO; musik hanya masuk saat emosi cerita membutuhkannya. Bagian biasa tetap tanpa musik.</p>
         <button id="audioMusicAnalyze" class="primary" type="button" disabled>MUSIC OTOMATIS</button>
-        <div id="audioMusicResults" class="audio-results"><p class="hint">Rekomendasi musik akan tampil di sini setelah integrasi AI tersedia.</p></div>
-        <div class="audio-library-tools"><h3>LIBRARY MUSIK</h3><p class="hint">Koleksi lokal diperiksa terlebih dahulu. File baru yang diperoleh secara legal disimpan di sini.</p><input id="audioMusicImport" type="file" accept="audio/*,.wav,.mp3,.ogg,.m4a,.flac"><div id="audioMusicLibrary" class="audio-library-list"></div></div>
+        <div id="audioMusicResults" class="audio-results"><p class="hint">Centang Aktifkan Musik, lalu tekan MUSIC OTOMATIS untuk menganalisis naskah dan koleksi offline.</p></div>
+        <div id="audioMusicLibraryStatus" class="audio-library-status hint">ANIMACUAN akan memeriksa koleksi musik lokal secara otomatis.</div>
       </div>
       <div class="audio-workflow-card">
         <label class="audio-main-check"><input id="audioSfxEnabled" type="checkbox"> AKTIFKAN SFX</label>
         <p class="hint">AI memilih efek suara sesuai tindakan dan kejadian yang benar-benar terjadi.</p>
         <button id="audioSfxAnalyze" class="primary" type="button" disabled>SFX OTOMATIS</button>
-        <div id="audioSfxResults" class="audio-results"><p class="hint">Rekomendasi SFX akan tampil di sini setelah integrasi AI tersedia.</p></div>
-        <div class="audio-library-tools"><h3>LIBRARY SFX</h3><p class="hint">Koleksi efek suara disimpan terpisah dari Library Musik.</p><input id="audioSfxImport" type="file" accept="audio/*,.wav,.mp3,.ogg,.m4a,.flac"><div id="audioSfxLibrary" class="audio-library-list"></div></div>
+        <div id="audioSfxResults" class="audio-results"><p class="hint">Centang Aktifkan SFX, lalu tekan SFX OTOMATIS untuk menganalisis kejadian dan koleksi offline.</p></div>
+        <div id="audioSfxLibraryStatus" class="audio-library-status hint">ANIMACUAN akan memeriksa koleksi SFX lokal secara otomatis.</div>
       </div>
-      <p id="audioStatus" class="hint" aria-live="polite">Library lokal siap. Analisis AI dan pencarian online belum diaktifkan.</p>
+      <p id="audioStatus" class="hint" aria-live="polite">Siap memeriksa Library lokal dan menganalisis kebutuhan audio.</p>
     </section>
 
     <!-- 10. SUBTITLE DAN WATERMARK -->
