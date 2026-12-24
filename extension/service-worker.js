@@ -644,8 +644,38 @@ async function ensureGeminiImageTab() {
 }
 
 async function openGeminiImageCanvas() {
-  const { tab, frameId, status } = await ensureGeminiImageTab();
-  return { ok: true, ready: Boolean(status.ready), loggedIn: Boolean(status.loggedIn), tabId: tab.id, frameId, message: "Canvas ANIMACUAN terhubung." };
+  // Tindakan BUKA hanya membuka tautan Canvas dan memfokuskan tab.
+  // Jangan gagalkan pembukaan hanya karena bridge aplikasi belum siap:
+  // Gemini dapat mengalihkan share URL ke gemini.google.com/share/... dan
+  // aplikasi/bridge mungkin baru tersedia setelah halaman selesai dirender.
+  const tabs = await chrome.tabs.query({ url: GEMINI_IMAGE_URL_MATCHES });
+  let tab = tabs.find(item =>
+    String(item.url || "").startsWith("https://share.gemini.google/1p05SGetOek8") ||
+    String(item.url || "").startsWith("https://gemini.google.com/share/")
+  ) || null;
+
+  if (!tab) {
+    tab = await chrome.tabs.create({ url: GEMINI_IMAGE_URL, active: true });
+  } else {
+    tab = await chrome.tabs.update(tab.id, { active: true });
+  }
+  if (tab.windowId != null) {
+    await chrome.windows.update(tab.windowId, { focused: true }).catch(() => {});
+  }
+
+  const loaded = await waitForGeminiTab(tab.id);
+  const url = String(loaded.url || "");
+  if (url.startsWith("https://accounts.google.com/")) {
+    return {
+      ok: true, ready: false, loggedIn: false, tabId: tab.id,
+      message: "Halaman login Google terbuka. Login terlebih dahulu, lalu buka Canvas lagi."
+    };
+  }
+
+  return {
+    ok: true, ready: false, loggedIn: true, tabId: tab.id,
+    message: "Tab Gemini Canvas berhasil dibuka. Tunggu aplikasi ANIMACUAN Image Generator selesai dimuat; pemeriksaan koneksi dilakukan saat proses generate."
+  };
 }
 async function checkGeminiImageSession() {
   const { tab, frameId, status } = await ensureGeminiImageTab();
