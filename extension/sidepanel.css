@@ -1139,15 +1139,17 @@ footer span:last-child { color: var(--gold-light); }
 
 
 /* ANIMACUAN STORYBOARD — editor dan hasil gambar lebih ringkas */
+/* Thumbnail storyboard diperbesar agar hasil gambar tiap scene mudah diperiksa. */
 .storyboard-image-frame{
-  min-height:112px;
-  max-height:250px;
-  padding:8px;
+  min-height:270px;
+  max-height:440px;
+  padding:10px;
 }
 .storyboard-generated-image{
-  width:auto;
-  max-width:min(100%,340px);
-  max-height:230px;
+  display:block;
+  width:100%;
+  max-width:100%;
+  max-height:420px;
   object-fit:contain;
   border-radius:8px;
 }
@@ -1202,8 +1204,8 @@ footer span:last-child { color: var(--gold-light); }
 .storyboard-two-scenes-row .storyboard-scene-card{min-width:0;padding:8px}
 .storyboard-two-scenes-row .storyboard-scene-time{font-size:9px}
 .storyboard-two-scenes-row .storyboard-narration{max-height:110px;overflow:auto;font-size:10px;padding:7px}
-.storyboard-two-scenes-row .storyboard-image-frame{min-height:88px;max-height:150px;margin:6px 0;padding:4px}
-.storyboard-two-scenes-row .storyboard-generated-image{max-width:100%;max-height:138px}
+.storyboard-two-scenes-row .storyboard-image-frame{min-height:210px;max-height:280px;margin:8px 0;padding:6px}
+.storyboard-two-scenes-row .storyboard-generated-image{width:100%;max-width:100%;max-height:260px}
 .storyboard-two-scenes-row .storyboard-scene-card textarea.storyboard-json-editor{height:82px;min-height:72px;max-height:110px;font-size:9px;padding:6px}
 .storyboard-scene-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
 .storyboard-scene-actions button{min-height:34px;padding:7px 4px;font-size:10px}
@@ -1259,3 +1261,8 @@ footer span:last-child { color: var(--gold-light); }
   border-color:rgba(245,158,11,.55)!important;
 }
 .canvas-open-button:disabled{opacity:.75;cursor:wait}
+
+
+/* Diagnostik koneksi Canvas: tampilkan alasan gagal secara langsung di bawah tombol. */
+.canvas-connection-details{margin:6px 0 10px;padding:8px 10px;border:1px solid rgba(239,68,68,.35);border-radius:8px;background:#172840;color:#fecaca;font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+.canvas-open-button .canvas-connection-text{max-width:100%;overflow-wrap:anywhere;text-align:left}
