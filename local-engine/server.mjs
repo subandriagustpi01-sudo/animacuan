@@ -1900,14 +1900,21 @@ async function analyzeAudio(body) {
     'JSON WAJIB: {"items":[{"title":"jenis/karakter musik","placement":"bagian cerita/posisi yang spesifik","emotion":"emosi cerita","reason":"alasan musik dibutuhkan dan karakter musik yang cocok","libraryFile":"nama persis atau null","onlineSearch":true,"searchTerms":"kata kunci pencarian audio yang spesifik","volumeDb":-24,"fadeInSeconds":2,"fadeOutSeconds":2}]}',
     'Output maksimal 8 item. Jangan menambahkan teks di luar JSON.'
   ].join('\n') : [
-    'TUGAS: identifikasi efek suara yang relevan dengan tindakan/kejadian nyata dalam cerita.',
-    '- SFX ditempatkan pada momen aksi, bukan otomatis di setiap scene.',
-    '- Jangan membuat efek yang tidak didukung isi naskah.',
-    '- libraryFile hanya boleh nama persis dari daftar offline; jika tidak cocok null dan onlineSearch=true dengan searchTerms.',
-    '- Jangan mengklaim file tersedia jika tidak ada di daftar.',
-    'JSON: {"items":[{"title":"...","scene":"scene/bagian cerita","action":"kejadian pemicu SFX","reason":"...","libraryFile":"nama persis atau null","onlineSearch":true,"searchTerms":"...","volumeDb":-18}]}',
-    'Maksimal 20 rekomendasi. Jika tidak ada aksi yang membutuhkan SFX, items kosong.'
-  ].join('\n');
+    'TUGAS: bertindak sebagai sound designer film untuk video storytelling. Baca SELURUH naskah dan VO, petakan urutan scene, lokasi, waktu, tindakan, perubahan suasana, serta momen emosional sebelum menyusun rekomendasi SFX.',
+    '- Jangan hanya mencari kata-kata yang secara eksplisit menyebut bunyi. Kenali juga petunjuk visual/aksi dan konteks yang secara wajar memiliki bunyi alami, misalnya berjalan, membuka/menutup pintu, mengetuk, memasak, meletakkan benda, kendaraan melintas, hujan, angin, suasana kampung, malam, ruang keluarga, dapur, atau keramaian.',
+    '- Buat dua lapisan bila memang didukung cerita: (A) ambience/atmosfer lokasi yang berlangsung beberapa saat, dan (B) spot SFX untuk tindakan atau kejadian tertentu. Ambience boleh meliputi beberapa scene berurutan selama lokasi/waktunya sama.',
+    '- Untuk drama keluarga/narasi, pertimbangkan detail kecil yang memperkuat imersi: room tone rumah, kipas angin, jam dinding, peralatan dapur, langkah kaki, kain/gesekan pakaian, kursi, pintu, kendaraan jauh, hujan, serangga malam, burung pagi, atau suasana lingkungan. Pilih hanya yang masuk akal berdasarkan lokasi, waktu, dan aktivitas yang diceritakan.',
+    '- Peristiwa emosional dapat memakai detail audio yang halus bila relevan, misalnya tarikan napas, helaan napas, isak tertahan, atau jeda hening. Jangan menambahkan suara tangis/teriakan jika naskah tidak mendukungnya.',
+    '- Jangan menambahkan dialog, suara tokoh, kejadian, benda, lokasi, atau cuaca baru yang bertentangan dengan naskah. Untuk ambience yang merupakan inferensi wajar, jelaskan bahwa itu atmosfer latar yang disarankan, bukan kejadian eksplisit.',
+    '- Hindari SFX dekoratif berlebihan. Jangan memberi efek pada setiap kalimat/scene; gabungkan rekomendasi berulang menjadi satu rentang penempatan yang jelas. Maksimal 30 rekomendasi untuk seluruh naskah.',
+    '- Prioritaskan bunyi yang membantu penonton memahami lokasi/aksi, memperkuat suasana, atau menandai peristiwa penting. Beri alasan singkat mengapa bunyi tersebut cocok.',
+    '- Jangan mengembalikan items kosong hanya karena tidak ada kata onomatope atau kata "suara" di naskah. Items kosong hanya jika cerita benar-benar abstrak/tanpa lokasi, tindakan, suasana, atau petunjuk audio yang masuk akal.',
+    '- Setiap item wajib menyebut scene/bagian cerita spesifik, apakah ambience atau spot effect, pemicu/landasan dari naskah, alasan, dan karakter suara yang dicari.',
+    '- libraryFile hanya boleh nama persis dari daftar offline; jika tidak cocok gunakan null dan isi onlineSearch=true serta searchTerms yang spesifik.',
+    '- Jangan mengklaim file tersedia jika tidak ada di daftar. Jangan mengunduh efek yang lisensinya tidak jelas.',
+    'JSON WAJIB: {"items":[{"title":"...","scene":"scene/bagian cerita dan rentang penempatan","action":"ambience atau spot SFX; pemicu/landasan dari cerita","reason":"alasan dan karakter suara yang disarankan","libraryFile":"nama persis atau null","onlineSearch":true,"searchTerms":"kata kunci pencarian audio yang spesifik","volumeDb":-20}]}',
+    'Output maksimal 30 item. Jangan menambahkan teks di luar JSON.'
+  ].join('\\n');
   const analysis = await callAIJson('Anda adalah sound designer film profesional. Jawab hanya JSON valid.\n'+rules+'\n'+common,{...body,provider:'gemini'},{maxOutputTokens:6000,timeout:AI_TIMEOUT});
   const items = Array.isArray(analysis?.items) ? analysis.items.slice(0,type==='music'?8:20) : [];
   const validNames = new Set(library.map(x=>x.fileName));
