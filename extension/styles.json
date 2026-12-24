@@ -1,35 +1,114 @@
 {
+  "version": 2,
   "families": [
-    {"id":"stickman","name":"Stickman","description":"20 gaya visual dari katalog Stickman Video Director.","styles":[
-      {"id":"A1","name":"Classic Black & White","engine":"model"},
-      {"id":"A2","name":"Modern Pop","engine":"model"},
-      {"id":"A3","name":"Prehistoric Cave","engine":"model"},
-      {"id":"A4","name":"Cozy Storytelling","engine":"model"},
-      {"id":"A5","name":"Historical Cartoon","engine":"model"},
-      {"id":"A6","name":"Amber Noir","engine":"model"},
-      {"id":"A7","name":"Rubber Hose Animation","engine":"model"},
-      {"id":"A8","name":"Studio Ghibli Style","engine":"model"},
-      {"id":"A9","name":"Voxel Sandbox","engine":"model"},
-      {"id":"A10","name":"Paper Stop Motion","engine":"model"},
-      {"id":"B1","name":"Minimal Line Art","engine":"code"},
-      {"id":"B2","name":"Colorful Hand-Drawn","engine":"code"},
-      {"id":"B3","name":"Retro TV","engine":"code"},
-      {"id":"B4","name":"Survival Thriller","engine":"code"},
-      {"id":"B5","name":"Avatar Explainer","engine":"code-special"},
-      {"id":"B6","name":"Meme Story Animation","engine":"code-special"},
-      {"id":"B7","name":"Pixel Theater","engine":"code-special"},
-      {"id":"B8","name":"Greek Mythology","engine":"python-special"},
-      {"id":"B9","name":"Whiteboard Animation","engine":"python-special"},
-      {"id":"B10","name":"Slice of Life","engine":"code-special"}
-    ]},
-    {"id":"hand-painted","name":"Hand-Painted","styles":[]},
-    {"id":"papercut","name":"Papercut Light Box","styles":[]},
-    {"id":"doodle","name":"Doodle Man","styles":[]},
-    {"id":"roblox","name":"Roblox","styles":[]}
+    {
+      "id": "hand-painted",
+      "name": "Hand-Painted",
+      "mode": "narration",
+      "description": "Ilustrasi 2D lukis tangan untuk cerita emosional dan naratif.",
+      "styles": [
+        {
+          "id": "HP01",
+          "name": "Hand-Painted Storybook",
+          "description": "Ilustrasi 2D lukis tangan, tekstur kertas dan sapuan kuas halus, garis tinta organik tegas, warna hangat bumi dengan aksen biru malam dan emas lembut, bayangan cel lembut, latar kaya detail namun tidak ramai.",
+          "prompt": "hand-painted 2D storybook illustration, organic confident ink outlines, visible fine paper grain and delicate brush texture, layered watercolor and gouache surfaces, warm earthy palette, muted terracotta, ochre, deep indigo and soft teal accents, gentle cel shading, cinematic composition, expressive storytelling through body posture and environmental details, vertical 9:16, no text, no watermark"
+        },
+        {
+          "id": "HP02",
+          "name": "Watercolor & Gouache",
+          "description": "Cat air dan gouache berlapis, tekstur pigmen, suasana lembut dan puitis.",
+          "prompt": "hand-painted watercolor and gouache illustration, translucent layered pigments, visible paper texture, soft imperfect brush edges, warm natural palette, atmospheric backgrounds, restrained contrast, cinematic story illustration, vertical 9:16, no text, no watermark"
+        },
+        {
+          "id": "HP03",
+          "name": "Ink & Crosshatch",
+          "description": "Tinta gambar tangan dengan arsiran silang dan warna datar sinematik.",
+          "prompt": "hand-inked 2D illustration, confident varied line weight, fine cross-hatching on fabric and objects, limited saturated color blocks, textured shadows, graphic-novel composition, cinematic lighting, vertical 9:16, no text, no watermark"
+        }
+      ]
+    },
+    {
+      "id": "2.5d-cinematic",
+      "name": "2.5D Cinematic",
+      "mode": "narration",
+      "description": "Karakter grafis sederhana di lingkungan 3D sinematik; disesuaikan tanpa mata.",
+      "styles": [
+        {
+          "id": "C25-01",
+          "name": "Flat Character, Rich 3D World",
+          "description": "Sosok grafis sederhana tanpa detail mata, lingkungan 3D kaya material dan pencahayaan.",
+          "prompt": "2.5D cinematic story scene, simplified flat illustrated human forms with smooth blank eye areas and no facial eye marks, bold clean silhouettes, placed in richly detailed cinematic 3D environments, realistic stone wood fabric and metal materials, warm volumetric lighting, depth of field, soft painterly textures, vertical 9:16, no text, no watermark"
+        },
+        {
+          "id": "C25-02",
+          "name": "Symbolic 2.5D Story",
+          "description": "Komposisi simbolis dengan siluet, benda penting, dan latar 3D berlapis.",
+          "prompt": "symbolic 2.5D illustrated story frame, carefully layered flat shapes and dimensional cinematic environment, partial human silhouettes or cropped body details only when needed, rich atmospheric depth, tactile materials, controlled warm and cool palette, soft volumetric light, vertical 9:16, no text, no watermark"
+        }
+      ]
+    },
+    {
+      "id": "cinematic-illustration",
+      "name": "Cinematic Illustration",
+      "mode": "narration",
+      "description": "Gaya film ilustratif untuk kisah keluarga, sejarah, dan drama.",
+      "styles": [
+        {
+          "id": "CI01",
+          "name": "Muted Microfilm",
+          "description": "Palet redup, cahaya lembut, komposisi simbolis, tekstur film.",
+          "prompt": "cinematic illustrated film still, muted desaturated palette, overcast soft light, symbolic composition, deliberate negative space, subtle 35mm film grain, intimate arthouse atmosphere, painterly environmental detail, vertical 9:16, no text, no watermark"
+        },
+        {
+          "id": "CI02",
+          "name": "Warm Story Cinema",
+          "description": "Pencahayaan hangat, warna alami, suasana intim dan emosional.",
+          "prompt": "cinematic narrative illustration, warm natural practical lighting, rich but restrained natural colors, detailed lived-in environment, gentle atmospheric haze, layered depth, emotional visual storytelling through objects, posture and framing, subtle film grain, vertical 9:16, no text, no watermark"
+        }
+      ]
+    },
+    {
+      "id": "stylized-3d",
+      "name": "Stylized 3D",
+      "mode": "narration",
+      "description": "Ilustrasi 3D bergaya film dengan tekstur lembut; karakter tetap tunduk aturan tanpa mata.",
+      "styles": [
+        {
+          "id": "S3D01",
+          "name": "Soft Cinematic 3D",
+          "description": "3D stylized, pencahayaan lembut, tekstur kain dan lingkungan terperinci.",
+          "prompt": "stylized 3D animated film still, simplified non-photoreal materials, soft global illumination, warm practical lights, detailed fabric and environmental textures, cinematic soft lighting, shallow depth of field, natural color palette, vertical 9:16, no text, no watermark"
+        },
+        {
+          "id": "S3D02",
+          "name": "Clean Realistic 3D Environment",
+          "description": "Lingkungan 3D realistis bersih, cocok untuk benda, tempat, dan cutaway.",
+          "prompt": "clean realistic 3D render, detailed environment and object materials, soft studio or natural lighting, gentle shadows, crisp readable forms, shallow depth of field, cinematic vertical composition, vertical 9:16, no text, no watermark"
+        }
+      ]
+    },
+    {
+      "id": "animation-reserved",
+      "name": "Gaya Video Animasi",
+      "mode": "animation",
+      "description": "Katalog khusus Video Animasi; akan diisi saat alur animasi dikembangkan.",
+      "styles": [
+        {
+          "id": "ANIM-RESERVED",
+          "name": "Menunggu tahap Video Animasi",
+          "description": "Pilihan gaya animasi akan ditambahkan pada tahap pengembangan Video Animasi.",
+          "prompt": "Style reserved for the separate Video Animasi workflow."
+        }
+      ]
+    }
   ],
   "globalVisualRules": {
     "noVisibleEyes": true,
-    "faceRule": "Area mata wajib polos, rata, tanpa mata, bola mata, pupil, iris, kelopak, bulu mata, rongga, garis, titik, bayangan, atau tanda menyerupai mata.",
-    "priority": "Aturan tanpa mata berlaku untuk semua keluarga gaya, semua varian, semua karakter, semua prompt, dan semua paket gaya impor."
+    "faceRule": "Area mata harus polos, rata, dan menyatu dengan material wajah. Dilarang menampilkan mata dalam bentuk apa pun: bola mata, pupil, iris, sklera, kelopak, bulu mata, rongga mata, garis mata, titik, highlight, bayangan, lubang, atau tanda yang dapat dibaca sebagai mata. Kacamata hanya bingkai solid tanpa mata atau bentuk mata di belakangnya.",
+    "characterSource": "Detail Karakter dari tahap Karakter adalah sumber tunggal dan terkunci. Jangan menciptakan ulang, mengubah, menambah, mengurangi, menafsirkan ulang, atau mengganti identitas, bentuk wajah, rambut, penutup kepala, pakaian, warna, proporsi, usia visual, dan ciri khas karakter. Setiap scene wajib membawa referensi karakter yang sama persis; hanya pose, gestur, ekspresi non-mata, aktivitas, sudut kamera, pencahayaan, dan latar boleh berubah.",
+    "composition": "Utamakan lingkungan, benda penting, detail tangan, objek, sudut belakang/samping, siluet, atau potongan tubuh. Jangan menampilkan seluruh makhluk hidup secara utuh jika adegan dapat diceritakan melalui komposisi alternatif.",
+    "expression": "Ekspresi hanya melalui bentuk alis, mulut, arah kepala, bahu, tangan, gestur, dan bahasa tubuh. Jangan menggambar tanda apa pun di area mata.",
+    "storyFidelity": "Jangan menambah tokoh, benda penting, lokasi, peristiwa, tindakan, atau detail cerita yang tidak didukung naskah dan Character Guide.",
+    "stylePriority": "Aturan keras ANIMACUAN dan Character Guide selalu mengalahkan style reference. Style hanya mengatur medium, tekstur, palet, pencahayaan, komposisi, dan bahasa kamera."
   }
 }
