@@ -632,19 +632,54 @@ Pilih gaya visual terlebih dahulu, lalu susun detail karakter yang akan menjadi 
     <section id="subtitleSection" class="step">
       <div class="step-title">
         <span class="step-icon">10</span>
-        <div>
-          <h2>Subtitle dan watermark</h2>
-          <p>Atur teks dan identitas videomu.</p>
-        </div>
+        <div><h2>Subtitle &amp; Watermark</h2><p>Atur keterbacaan teks dan identitas brand video.</p></div>
       </div>
 
-      <p class="hint">
-        Subtitle dapat diaktifkan atau dimatikan dan diedit secara terpisah dari watermark.
-      </p>
+      <div class="sw-panel">
+        <div class="sw-panel-head"><div><h3>SUBTITLE VIDEO</h3><p class="hint">Buat subtitle dari naskah Voice Over, lalu rapikan teks dan waktunya.</p></div><label class="sw-toggle"><input id="swSubtitleEnabled" type="checkbox"><span>AKTIF</span></label></div>
+        <div class="sw-toolbar">
+          <button id="swGenerateSubtitles" class="primary" type="button">BUAT DARI NASKAH VO</button>
+          <button id="swImportSrtButton" class="secondary" type="button">IMPOR SRT</button>
+          <button id="swExportSrt" class="secondary" type="button">EKSPOR SRT</button>
+          <input id="swImportSrtFile" type="file" accept=".srt,text/plain" hidden>
+        </div>
+        <p id="swSubtitleSource" class="hint">Sumber: naskah Voice Over aktif.</p>
+        <div class="sw-settings-grid">
+          <label>FONT<select id="swFont"><option>Arial</option><option>Roboto</option><option>Verdana</option><option>Georgia</option><option>Tahoma</option></select></label>
+          <label>UKURAN <output id="swFontSizeValue">42 px</output><input id="swFontSize" type="range" min="18" max="72" value="42"></label>
+          <label>WARNA TEKS<input id="swTextColor" type="color" value="#ffffff"></label>
+          <label>OUTLINE<input id="swOutlineColor" type="color" value="#000000"></label>
+          <label>POSISI<select id="swSubtitlePosition"><option value="bottom">Bawah</option><option value="center">Tengah</option><option value="top">Atas</option></select></label>
+          <label>LATAR<select id="swSubtitleBackground"><option value="none">Tanpa latar</option><option value="soft">Hitam transparan</option><option value="solid">Hitam pekat</option></select></label>
+        </div>
+        <div class="sw-preview-wrap"><span class="sw-preview-label">CONTOH TAMPILAN</span><div id="swSubtitlePreview" class="sw-subtitle-preview">Contoh subtitle akan tampil di sini</div></div>
+        <div class="sw-list-heading"><strong>BARIS SUBTITLE</strong><span id="swCueCount" class="hint">0 baris</span></div>
+        <div id="swSubtitleList" class="sw-cue-list"><p class="hint">Belum ada subtitle. Tekan BUAT DARI NASKAH VO.</p></div>
+        <p id="swSubtitleStatus" class="hint" aria-live="polite"></p>
+      </div>
 
-      <p id="subtitleStatus" class="hint">
-        Menunggu implementasi subtitle dan watermark.
-      </p>
+      <div class="sw-panel">
+        <div class="sw-panel-head"><div><h3>WATERMARK / IDENTITAS BRAND</h3><p class="hint">Gunakan logo, tulisan, atau keduanya secara bersamaan.</p></div><label class="sw-toggle"><input id="swWatermarkEnabled" type="checkbox"><span>AKTIF</span></label></div>
+        <div class="sw-watermark-types">
+          <label><input id="swLogoEnabled" type="checkbox" checked> LOGO GAMBAR</label>
+          <label><input id="swTextEnabled" type="checkbox"> TULISAN</label>
+        </div>
+        <label class="sw-file-label" for="swLogoFile">PILIH LOGO (PNG / JPG / WEBP)</label>
+        <input id="swLogoFile" type="file" accept="image/png,image/jpeg,image/webp">
+        <div class="sw-watermark-text-fields">
+          <label for="swWatermarkText">TEKS WATERMARK</label>
+          <input id="swWatermarkText" type="text" maxlength="60" placeholder="Contoh: DI BALIK PINTU RUMAH">
+        </div>
+        <div class="sw-settings-grid">
+          <label>UKURAN <output id="swWatermarkSizeValue">14%</output><input id="swWatermarkSize" type="range" min="5" max="35" value="14"></label>
+          <label>TRANSPARANSI <output id="swWatermarkOpacityValue">70%</output><input id="swWatermarkOpacity" type="range" min="10" max="100" value="70"></label>
+          <label>POSISI<select id="swWatermarkPosition"><option value="bottom-right">Kanan bawah</option><option value="bottom-left">Kiri bawah</option><option value="top-right">Kanan atas</option><option value="top-left">Kiri atas</option><option value="center">Tengah</option></select></label>
+          <label>WARNA TULISAN<input id="swWatermarkColor" type="color" value="#ffffff"></label>
+        </div>
+        <div class="sw-watermark-preview"><span id="swWatermarkLogoPreview" hidden></span><strong id="swWatermarkTextPreview">PREVIEW WATERMARK</strong></div>
+        <p id="swWatermarkStatus" class="hint" aria-live="polite">Pengaturan watermark disimpan di project ini pada perangkat.</p>
+      </div>
+      <p class="sw-note">Catatan: editor, pengaturan, dan ekspor SRT sudah tersedia. Penyatuan subtitle dan watermark ke hasil MP4 akan diaktifkan saat mesin Preview/Export terhubung.</p>
     </section>
 
     <!-- 11. PREVIEW -->
@@ -702,6 +737,7 @@ Pilih gaya visual terlebih dahulu, lalu susun detail karakter yang akan menjadi 
   <script src="storyboard.js"></script>
   <script src="sidepanel.js"></script>
   <script src="audio-manager.js"></script>
+  <script src="subtitle-watermark.js"></script>
   <script src="project-manager.js"></script>
 </body>
 </html>
