@@ -524,7 +524,11 @@
       scheduleSave();
     }, true);
     observer = new MutationObserver(mutations => {
-      if (mutations.some(mutation => !mutation.target.closest?.('#projectWorkspaceBar'))) scheduleSave();
+      const appChanged = mutations.some(mutation => {
+        const target = mutation.target.nodeType === 1 ? mutation.target : mutation.target.parentElement;
+        return !target?.closest('#projectWorkspaceBar');
+      });
+      if (appChanged) scheduleSave();
     });
     observer.observe(main, { subtree:true, childList:true, characterData:true });
     window.addEventListener('pagehide', () => { if (activeProject) saveNow(); });
