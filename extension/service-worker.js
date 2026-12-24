@@ -541,83 +541,81 @@ async function ensureGeminiAppFrame(tabId) {
     throw new Error("API scripting tidak tersedia. Periksa izin ekstensi lalu muat ulang ANIMACUAN.");
   }
 
-  // Gemini menjalankan Canvas sebagai dokumen blob: di dalam iframe scf.usercontent.goog.
-  // getAllFrames() di Opera tidak selalu melaporkan iframe tersebut, sedangkan
-  // executeScript(allFrames) dapat menemukannya dan mengembalikan frameId yang benar.
+  // Jangan mengandalkan judul tab/frame atau URL blob saja. Pada beberapa
+  // sesi Gemini, Canvas berada di frame halaman share.gemini.google atau
+  // gemini.google.com/share/... dengan judul halaman Gemini biasa.
   let inspectedFrames = [];
   try {
     inspectedFrames = await chrome.scripting.executeScript({
       target: { tabId, allFrames: true },
-      func: () => ({
-        title: document.title || "",
-        url: location.href || ""
-      })
+      func: () => ({ title: document.title || "", url: location.href || "" })
     });
   } catch (error) {
     throw new Error("Tidak dapat memeriksa frame Canvas Gemini: " + error.message);
   }
 
-  const appFrame = inspectedFrames.find(item => {
-    const title = String(item.result?.title || "").trim();
+  const candidates = inspectedFrames.filter(item => {
     const url = String(item.result?.url || "");
-    return title === "ANIMACUAN Image Generator" &&
-      (url.startsWith("blob:https://") && url.includes(".scf.usercontent.goog/") ||
-       url.includes(".scf.usercontent.goog/"));
+    return url.startsWith("https://gemini.google.com/") ||
+      url.startsWith("https://share.gemini.google/") ||
+      url.includes(".scf.usercontent.goog/") ||
+      (url.startsWith("blob:https://") && url.includes(".scf.usercontent.goog/"));
   });
 
-  if (!appFrame || !Number.isInteger(appFrame.frameId)) {
-    const found = inspectedFrames
-      .map(item => ({
-        frameId: item.frameId,
-        title: item.result?.title || "",
-        url: item.result?.url || ""
-      }))
-      .filter(item => item.title || item.url.includes("scf.usercontent.goog"));
-    throw new Error(
-      found.length
-        ? "Frame Canvas terdeteksi, tetapi identitas aplikasi tidak cocok. Hasil pemeriksaan: " + JSON.stringify(found)
-        : "Frame ANIMACUAN Image Generator belum ditemukan. Pastikan pratinjau Canvas sudah tampil dan selesai dimuat."
-    );
-  }
+  const diagnostics = [];
+  for (const candidate of candidates) {
+    const frameId = candidate.frameId;
+    if (!Number.isInteger(frameId)) continue;
+    const frameInfo = {
+      frameId,
+      title: String(candidate.result?.title || ""),
+      url: String(candidate.result?.url || "")
+    };
 
-  const frameId = appFrame.frameId;
-  let status = null;
+    // Content script dari manifest mungkin sudah aktif pada frame ini.
+    let status = null;
+    try {
+      status = await sendGeminiTabMessage(tabId, "PING", {}, frameId);
+    } catch {}
 
-  // Coba bridge yang sudah aktif terlebih dahulu.
-  try {
-    status = await sendGeminiTabMessage(tabId, "PING", {}, frameId);
-  } catch {}
+    if (status?.ok && status?.app === "ANIMACUAN Image Generator" && status?.ready === true) {
+      return { frameId, status };
+    }
 
-  // Jika content script belum terpasang pada dokumen blob, injeksikan langsung
-  // ke frame yang telah ditemukan berdasarkan judul aplikasi.
-  if (!status?.ok || status?.app !== "ANIMACUAN Image Generator" || status?.ready !== true) {
+    // Jika bridge belum ada, pasang pada frame kandidat. Injeksi aman:
+    // gemini-content.js memiliki guard agar tidak membuat listener ganda.
     try {
       await chrome.scripting.executeScript({
         target: { tabId, frameIds: [frameId] },
         files: ["gemini-content.js"]
       });
     } catch (error) {
-      throw new Error("Frame Canvas ditemukan (frameId " + frameId +
-        "), tetapi bridge tidak dapat dipasang: " + error.message);
+      diagnostics.push({ ...frameInfo, bridge: "injeksi gagal: " + error.message });
+      continue;
     }
 
-    for (let attempt = 0; attempt < 24; attempt++) {
-      await delay(500);
+    for (let attempt = 0; attempt < 12; attempt++) {
+      await delay(350);
       try {
         status = await sendGeminiTabMessage(tabId, "PING", {}, frameId);
-        if (status?.ok && status?.app === "ANIMACUAN Image Generator" && status?.ready === true) break;
+        if (status?.ok && status?.app === "ANIMACUAN Image Generator" && status?.ready === true) {
+          return { frameId, status };
+        }
       } catch {}
     }
+
+    diagnostics.push({
+      ...frameInfo,
+      bridge: status?.app || "belum merespons",
+      ready: status?.ready === true
+    });
   }
 
-  if (!status?.ok || status?.app !== "ANIMACUAN Image Generator" || status?.ready !== true) {
-    throw new Error(
-      "Frame ANIMACUAN Image Generator ditemukan (frameId " + frameId +
-      "), tetapi bridge belum siap. Muat ulang halaman Canvas, tunggu pratinjau tampil, lalu coba lagi."
-    );
-  }
-
-  return { frameId, status };
+  throw new Error(
+    candidates.length
+      ? "Halaman Gemini terdeteksi, tetapi aplikasi ANIMACUAN Image Generator belum memberikan identitas/READY. Buka tautan Canvas ANIMACUAN yang benar, tunggu aplikasinya tampil, lalu coba lagi. Hasil pemeriksaan: " + JSON.stringify(diagnostics)
+      : "Frame Gemini/Canvas tidak ditemukan. Pastikan tab Canvas ANIMACUAN sudah terbuka dan selesai dimuat."
+  );
 }
 
 async function ensureGeminiImageTab() {
