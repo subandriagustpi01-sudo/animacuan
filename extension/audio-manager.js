@@ -47,14 +47,17 @@ async function importMixkitFile(type,index){
  fileInput.onchange=async()=>{
   const file=fileInput.files?.[0];if(!file)return;
   if(file.size>40*1024*1024){setStatus('File melebihi batas 40 MB.',true);return;}
-  if(!confirm('Pastikan file ini diunduh dari Mixkit dan itemnya menggunakan Free License untuk '+(type==='music'?'Stock Music':'Sound Effects')+'. Lanjutkan impor?'))return;
+  const itemPageUrl=prompt('Tempel URL halaman aset Mixkit yang kamu unduh (bukan URL file).',MIXKIT_URLS[type]);
+  if(itemPageUrl===null)return;
+  if(!/^https:\/\/mixkit\.co\//i.test(itemPageUrl.trim())){setStatus('URL sumber harus berasal dari mixkit.co.',true);return;}
+  if(!confirm('Pastikan item ini memakai Free License untuk '+(type==='music'?'Stock Music':'Sound Effects')+'. Lanjutkan impor?'))return;
   setStatus('Mengimpor '+file.name+' ke Library lokal...');
   try{
    const dataUrl=await new Promise((resolve,reject)=>{
     const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=()=>reject(new Error('File tidak dapat dibaca.'));reader.readAsDataURL(file);
    });
    const dataBase64=dataUrl.split(',')[1]||'';
-   const sourceUrl=MIXKIT_URLS[type];
+   const sourceUrl=itemPageUrl.trim();
    const response=await fetch(API+'/audio/import-mixkit',{
     method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({type,fileName:file.name,title:item.title||file.name,artist:item.attribution||'',sourceUrl,licenseConfirmed:true,dataBase64}),
