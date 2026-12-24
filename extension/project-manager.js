@@ -751,6 +751,13 @@
       updateWorkspaceBar();
       scheduleSave();
     });
+    document.addEventListener('animacuan:video-mode-changed', event => {
+      const videoType = event.detail?.videoType;
+      if (!activeProject || !['Video Narasi', 'Video Animasi'].includes(videoType)) return;
+      activeProject.videoType = videoType;
+      updateWorkspaceBar();
+      if (!restoring) scheduleSave();
+    });
     const pending=localStorage.getItem(OPEN_AFTER_RELOAD_KEY);
     if(pending){
       localStorage.removeItem(OPEN_AFTER_RELOAD_KEY);
