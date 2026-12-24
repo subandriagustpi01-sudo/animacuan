@@ -623,7 +623,7 @@ async function ensureGeminiAppFrame(tabId) {
 async function ensureGeminiImageTab() {
   const tabs = await chrome.tabs.query({ url: GEMINI_IMAGE_URL_MATCHES });
   let tab = tabs.find(item =>
-    String(item.url || "").startsWith("https://gemini.google.com/share/8ce6f56ebe10500bd85c00de43b20032")
+    String(item.url || "").startsWith("https://share.gemini.google/1p05SGetOek8")
   ) || null;
 
   if (!tab) {
