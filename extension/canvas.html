@@ -1,1 +1,36 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ANIMACUAN — Galeri Gambar</title><link rel="stylesheet" href="canvas.css"></head><body><main id="gallery" aria-label="Gambar storyboard ANIMACUAN"><p class="empty">Belum ada gambar storyboard.</p></main><script src="canvas.js"></script></body></html>
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ANIMACUAN — Canvas</title>
+  <link rel="stylesheet" href="canvas.css">
+</head>
+<body>
+  <header class="topbar">
+    <div><p class="eyebrow">WORKSPACE VISUAL</p><h1>ANIMACUAN CANVAS</h1><p id="projectTitle">Storyboard project</p></div>
+    <div id="engineBadge" class="engine-badge">GEMINI WEB ENGINE</div>
+  </header>
+  <div class="layout">
+    <aside class="scene-sidebar">
+      <div class="section-heading"><strong>DAFTAR SCENE</strong><span id="sceneCount">0 SCENE</span></div>
+      <div id="sceneList"></div>
+    </aside>
+    <main class="workspace">
+      <div class="scene-heading"><div><span id="sceneNumber" class="scene-number">SCENE 01</span><h2 id="sceneNarration">Pilih scene storyboard</h2><p id="sceneTiming"></p></div><span id="sceneStatus" class="status">MENUNGGU</span></div>
+      <div class="preview" id="preview"><div class="preview-empty"><strong>GAMBAR BELUM ADA</strong><span>Tekan GENERATE untuk membuat gambar scene ini.</span></div></div>
+      <div class="action-row">
+        <button id="generateButton" class="primary">GENERATE</button>
+        <button id="cancelButton" class="danger" disabled>BATAL</button>
+        <button id="uploadButton" class="secondary">UPLOAD</button>
+        <button id="copyButton" class="secondary">SALIN</button>
+        <input id="uploadInput" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+      </div>
+      <label class="prompt-label" for="promptEditor">PROMPT GAMBAR SCENE</label>
+      <textarea id="promptEditor" spellcheck="false"></textarea>
+      <p id="engineNote" class="engine-note">Canvas menjalankan generate melalui sesi Gemini Web. Tidak menggunakan Gemini Image API berbayar.</p>
+    </main>
+  </div>
+  <script src="canvas.js"></script>
+</body>
+</html>
