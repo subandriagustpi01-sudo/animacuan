@@ -1073,7 +1073,7 @@ async function repairSerialEpisodeDurations(episodes, body) {
     const acceptedMinimumWords = Math.max(1, minimumWords - Math.max(10, Math.ceil(minimumWords * 0.03)));
     // Arahkan hasil perbaikan ke dekat batas atas rentang agar ada jarak aman
     // dari batas minimum, tanpa melewati durasi maksimal.
-    const targetWords = maximumWords - 5;
+    const targetWords = Math.max(minimumWords + 20, maximumWords - 20);
     const title = getText(episode.title, 300) || `Episode ${index + 1}`;
     let script = cleanNarrativeReadAloud(episode.script || '');
     let words = countSpokenWords(script);
@@ -1123,6 +1123,11 @@ CARA MENGEMBANGKAN JIKA NASKAH TERLALU PENDEK:
 - Kembangkan ketegangan secara bertahap, bukan dengan kejadian baru yang mengubah plot.
 - Pertahankan ritme tutur yang enak dibacakan.
 - Jangan mengulang informasi, memakai kalimat berputar, atau menambahkan basa-basi.
+- KHUSUS JIKA TERLALU PANJANG: lakukan pemadatan nyata, bukan sekadar mengganti kata.
+- Hapus pengulangan emosi, penjelasan yang sudah tersampaikan, basa-basi, dan dialog yang mengulang maksud sama.
+- Padatkan dialog dan monolog batin; gabungkan kalimat pendek yang menyampaikan satu gagasan.
+- Pertahankan hook, pemicu konflik, keputusan tokoh, perubahan penting, klimaks, dan penutup. Detail pengulangan boleh dipangkas.
+- Jangan mempertahankan panjang naskah lama. Jumlah kata hasil wajib turun sampai rentang target.
 
 ATURAN KONTINUITAS:
 - Pertahankan inti cerita, karakter, hubungan, konflik, urutan kejadian, kesinambungan, sudut pandang, dan akhir episode.
@@ -1152,6 +1157,9 @@ Keluarkan hanya JSON valid:
 
       const repairedText = repaired?.script ||
         repaired?.fullScript ||
+        repaired?.episode?.script ||
+        repaired?.result?.script ||
+        repaired?.data?.script ||
         repaired?.text ||
         repaired?.episodes?.[index]?.script ||
         repaired?.episodes?.[0]?.script ||
@@ -2244,7 +2252,7 @@ const server = http.createServer(async (req, res) => {
 
       } else if (task === 'script') {
         result = await cachedResult(
-          'script-v6-serial-duration-repair',
+          'script-v7-serial-duration-compression',
           body,
           () => generateScript({
             ...body,
