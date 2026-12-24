@@ -4026,6 +4026,27 @@ async function initializeApp() {
 const seriesVoiceAudioResults = new Map();
 let seriesVoiceAnalysisApplied = false;
 
+// Public read-only bridge for the isolated MP4 renderer. Audio blobs remain owned
+// by the Voice Over workspace; the renderer never mutates the VO result map.
+window.ANIMACUAN_RENDER_SOURCE = function getAnimacuanRenderSource() {
+  const source = getVoiceOverSource();
+  if (source.type === "serial") {
+    const selector = document.querySelector("#sceneEpisodeSelect");
+    const selectedId = selector?.value || "";
+    const index = source.episodes.findIndex((episode, i) =>
+      (episode.episodeId || "episode_" + String(episode.episode || i + 1).padStart(2, "0")) === selectedId
+    );
+    const episodeIndex = index >= 0 ? index : 0;
+    const episode = source.episodes[episodeIndex];
+    if (!episode) return null;
+    const key = episode.episodeId || "episode_" + String(episode.episode || episodeIndex + 1).padStart(2, "0");
+    const audio = seriesVoiceAudioResults.get(key);
+    return { type: "serial", key, title: episode.title || "Episode " + (episode.episode || episodeIndex + 1), audioBlob: audio?.blob || null };
+  }
+  const audio = seriesVoiceAudioResults.get("single");
+  return { type: "single", key: "single", title: source.title || "Video Narasi", audioBlob: audio?.blob || generatedVoiceBlob || null };
+};
+
 function voEscape(value) {
   return String(value ?? '').replace(/[&<>"']/g, ch => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
