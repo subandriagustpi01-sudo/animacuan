@@ -553,7 +553,7 @@ function renderStoryboardScenes() {
   host.querySelectorAll("[data-copy-scene-prompt]").forEach(button => button.addEventListener("click", () => {
     const [g, i] = button.dataset.copyScenePrompt.split(":").map(Number); storyboardCopyScenePrompt(g, i);
   }));
-  host.querySelectorAll("[data-generate-episode]").forEach(button => button.addEventListener("click", () => generateStoryboardEpisode(Number(button.dataset.generateEpisode))));
+  // Tombol episode ditangani satu kali melalui event delegation di #sceneResults.
   storyboardRestoreImages();
 }
 async function storyboardRestoreImages() {
@@ -671,8 +671,12 @@ async function generateStoryboardScene(groupIndex, sceneIndex) {
 }
 async function generateStoryboardEpisode(groupIndex) {
   const group = storyboardEpisodeGroups[groupIndex];
-  if (!group) return;
+  if (!group) {
+    setStatus($("#sceneStatus"), "Generate otomatis tidak dapat dimulai: data episode tidak ditemukan.");
+    return;
+  }
   storyboardCanvasCancel = false;
+  setStatus($("#sceneStatus"), "Tombol GENERATE OTOMATIS diterima. Menyiapkan " + group.scenes.length + " scene...");
   try {
     const count = await storyboardOpenCanvasForScenes(groupIndex, group.scenes.map((_, index) => index), { autoStart: true, queueAll: true });
     setStatus($("#sceneStatus"), "Selesai memproses " + count + " scene secara berurutan.");
@@ -861,6 +865,23 @@ function selectedStoryboardVisualStyle() {
 }
 
 function initializeStoryboard() {
+  // Event delegation tetap aktif walaupun daftar scene dirender ulang.
+  const episodeHost = $("#sceneResults");
+  if (episodeHost && episodeHost.dataset.episodeGenerateBound !== "true") {
+    episodeHost.dataset.episodeGenerateBound = "true";
+    episodeHost.addEventListener("click", event => {
+      const button = event.target.closest("[data-generate-episode]");
+      if (!button || !episodeHost.contains(button)) return;
+      event.preventDefault();
+      const groupIndex = Number(button.dataset.generateEpisode);
+      if (!Number.isInteger(groupIndex) || groupIndex < 0) {
+        setStatus($("#sceneStatus"), "Nomor episode untuk generate otomatis tidak valid.");
+        return;
+      }
+      setStatus($("#sceneStatus"), "Klik GENERATE OTOMATIS terdeteksi. Memulai antrean episode...");
+      generateStoryboardEpisode(groupIndex);
+    });
+  }
   $("#goToNarrationStyleButton")?.addEventListener("click", () => $("#narrationStyleGallery")?.scrollIntoView({ behavior: "smooth", block: "center" }));
   $("#videoNarrasiButton")?.addEventListener("click", () => setStoryboardMode("narration"));
   $("#videoAnimasiButton")?.addEventListener("click", () => setStoryboardMode("animation"));
