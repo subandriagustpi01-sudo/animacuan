@@ -27,6 +27,9 @@ function safeAssetName(value) {
 
 function cleanVideoType(value) {
   const type = String(value || '').trim();
+  // Project baru boleh belum memilih mode produksi. Metadata akan
+  // diperbarui saat pengguna memilih Video Narasi atau Video Animasi.
+  if (!type || type === 'Belum dipilih') return 'Belum dipilih';
   if (!['Video Narasi', 'Video Animasi'].includes(type)) {
     throw new Error('Jenis video harus Video Narasi atau Video Animasi.');
   }
