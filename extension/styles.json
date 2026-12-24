@@ -100,6 +100,230 @@
           "prompt": "Style reserved for the separate Video Animasi workflow."
         }
       ]
+    },
+    {
+      "id": "tuyul-konten-narration",
+      "name": "Tuyul Konten — Gaya Narasi",
+      "mode": "narration",
+      "description": "Katalog 36 gaya visual hasil adaptasi dari ekstensi Tuyul Konten untuk Video Narasi ANIMACUAN. Semua prompt sudah disesuaikan dengan aturan visual tanpa mata dan Character Guide terkunci.",
+      "styles": [
+        {
+          "id": "TY-CAVEMAN",
+          "name": "Doodle Manusia Gua",
+          "description": "2D Doodle • Ilustrasi doodle tangan, garis hitam tebal, warna hangat datar, lanskap prasejarah, tekstur kertas.",
+          "prompt": "hand-drawn 2D doodle cartoon illustration, thick confident black outlines, flat warm colors, prehistoric grasslands, caves, rocks and campfires, subtle paper texture, simple readable shapes, no gradients, no photorealism, vertical 9:16, no text, no watermark. ANIMACUAN hard rule: absolutely no eyes or eye-like marks, no eyeballs, pupils, irises, sclera, eyelids, eyelashes, eye sockets, eye lines, dots, highlights or eye-shaped shadows; eye area must remain smooth, plain and continuous with face material. Expressions only through eyebrows, mouth, head direction, shoulders, hands, gestures and body language. Preserve the locked Character Guide exactly; do not redesign identity, face shape, hair, head covering, clothing, colors, proportions or signature traits."
+        },
+        {
+          "id": "TY-STICKMAN",
+          "name": "Stickman Putih",
+          "description": "2D Doodle • Figur stickman putih minimalis dengan garis tegas dan aksen warna.",
+          "prompt": "minimal hand-drawn white stick-figure illustration, bold black linework, round plain blank heads with absolutely no eye marks, blue yellow and orange accent props, clean light background, generous negative space, vertical 9:16, no text, no watermark. ANIMACUAN hard rule: absolutely no eyes or eye-like marks, no eyeballs, pupils, irises, sclera, eyelids, eyelashes, eye sockets, eye lines, dots, highlights or eye-shaped shadows; eye area must remain smooth, plain and continuous with face material. Expressions only through eyebrows, mouth, head direction, shoulders, hands, gestures and body language. Preserve the locked Character Guide exactly; do not redesign identity, face shape, hair, head covering, clothing, colors, proportions or signature traits."
+        },
+        {
+          "id": "TY-BIBLE3D",
+          "name": "Kisah Kitab 3D",
+          "description": "3D • Film animasi 3D sinematik berlatar peradaban kuno dan cahaya obor keemasan.",
+          "prompt": "cinematic stylized 3D historical animation still, ancient Middle Eastern and Egyptian architecture, warm golden torchlight, rich woven fabrics, monumental composition, soft subsurface materials, shallow depth of field, respectful historical atmosphere, vertical 9:16, no text, no watermark. ANIMACUAN hard rule: absolutely no eyes or eye-like marks, no eyeballs, pupils, irises, sclera, eyelids, eyelashes, eye sockets, eye lines, dots, highlights or eye-shaped shadows; eye area must remain smooth, plain and continuous with face material. Expressions only through eyebrows, mouth, head direction, shoulders, hands, gestures and body language. Preserve the locked Character Guide exactly; do not redesign identity, face shape, hair, head covering, clothing, colors, proportions or signature traits."
+        },
+        {
+          "id": "TY-HISTORYMAP",
+          "name": "Sejarah Kartun Flat",
+          "description": "2D Ilustrasi • Ilustrasi vektor sejarah dengan perkamen, peta lama, dan panah penjelas.",
+          "prompt": "flat 2D vector illustration for an animated history documentary, muted vintage palette, parchment texture, simplified figures without facial features, old maps, route arrows and historical objects, clear educational composition, vertical 9:16, no text, no watermark. ANIMACUAN hard rule: absolutely no eyes or eye-like marks, no eyeballs, pupils, irises, sclera, eyelids, eyelashes, eye sockets, eye lines, dots, highlights or eye-shaped shadows; eye area must remain smooth, plain and continuous with face material. Expressions only through eyebrows, mouth, head direction, shoulders, hands, gestures and body language. Preserve the locked Character Guide exactly; do not redesign identity, face shape, hair, head covering, clothing, colors, proportions or signature traits."
+        },
+        {
+          "id": "TY-KIDS",
+          "name": "Kartun Anak Ceria",
+          "description": "Anak • Buku cerita anak 2D dengan bentuk membulat, garis lembut, dan warna ceria.",
+          "prompt": "bright 2D children's storybook cartoon, rounded friendly shapes, thick soft outlines, cheerful saturated colors, simple expressive poses and body language, friendly uncluttered backgrounds, vertical 9:16, no text, no watermark. ANIMACUAN hard rule: absolutely no eyes or eye-like marks, no eyeballs, pupils, irises, sclera, eyelids, eyelashes, eye sockets, eye lines, dots, highlights or eye-shaped shadows; eye area must remain smooth, plain and continuous with face material. Expressions only through eyebrows, mouth, head direction, shoulders, hands, gestures and body language. Preserve the locked Character Guide exactly; do not redesign identity, face shape, hair, head covering, clothing, colors, proportions or signature traits."
+        },
+        {
+          "id": "TY-HORROR",
+          "name": "Misteri Gelap",
+          "description": "Misteri • Ilustrasi novel grafis gelap, bayangan pekat, biru malam, hitam, dan merah redup.",
+          "prompt": "dark moody 2D graphic-novel illustration, heavy atmospheric shadows, deep navy black and restrained dark-red palette, subtle grain, cinematic suspense framing, ominous environment, no gore, vertical 9:16, no text, no watermark. ANIMACUAN hard rule: absolutely no eyes or eye-like marks, no eyeballs, pupils, irises, sclera, eyelids, eyelashes, eye sockets, eye lines, dots, highlights or eye-shaped shadows; eye area must remain smooth, plain and continuous with face material. Expressions only through eyebrows, mouth, head direction, shoulders, hands, gestures and body language. Preserve the locked Character Guide exactly; do not redesign identity, face shape, hair, head covering, clothing, colors, proportions or signature traits."
+        },
+        {
+          "id": "TY-SPACEINFO",
+          "name": "Sains Flat Neon",
+          "description": "2D Ilustrasi • Vektor sains berwarna neon dengan bentuk geometris dan latar navy.",
+          "prompt": "vibrant flat vector science explainer illustration, bold saturated colors on deep navy background, controlled soft gradients, rounded geometric forms, planets, diagrams and simple scientific objects, crisp clean educational composition, vertical 9:16, no text, no watermark. ANIMACUAN hard rule: absolutely no eyes or eye-like marks, no eyeballs, pupils, irises, sclera, eyelids, eyelashes, eye sockets, eye lines, dots, highlights or eye-shaped shadows; eye area must remain smooth, plain and continuous with face material. Expressions only through eyebrows, mouth, head direction, shoulders, hands, gestures and body language. Preserve the locked Character Guide exactly; do not redesign identity, face shape, hair, head covering, clothing, colors, proportions or signature traits."
+        },
+        {
+          "id": "TY-ANIMEPAINT",
+          "name": "Anime Lukis Lembut",
+          "description": "Anime • Ilustrasi anime lukis tangan dengan latar cat air, cahaya alami, dan suasana nostalgia.",
+          "prompt": "hand-painted anime-inspired story illustration, soft watercolor scenery, warm natural light, lush detailed landscapes, gentle character poses and body language, nostalgic peaceful mood, cinematic framing, vertical 9:16, no text, no watermark. ANIMACUAN hard rule: absolutely no eyes or eye-like marks, no eyeballs, pupils, irises, sclera, eyelids, eyelashes, eye sockets, eye lines, dots, highlights or eye-shaped shadows; eye area must remain smooth, plain and continuous with face material. Expressions only through eyebrows, mouth, head direction, shoulders, hands, gestures and body language. Preserve the locked Character Guide exactly; do not redesign identity, face shape, hair, head covering, clothing, colors, proportions or signature traits."
+        },
+        {
+          "id": "TY-ANIMEDARK",
+          "name": "Anime Sinematik Aksi",
+          "description": "Anime • Anime sinematik dengan garis tajam, kontras tinggi, dan rim light dramatis.",
+          "prompt": "dramatic cinematic anime-inspired illustration, sharp clean line art, high-contrast lighting, dynamic camera angles, expressive poses and gestures, detailed costumes, glowing rim light, epic atmosphere, vertical 9:16, no text, no watermark. ANIMACUAN hard rule: absolutely no eyes or eye-like marks, no eyeballs, pupils, irises, sclera, eyelids, eyelashes, eye sockets, eye lines, dots, highlights or eye-shaped shadows; eye area must remain smooth, plain and continuous with face material. Expressions only through eyebrows, mouth, head direction, shoulders, hands, gestures and body language. Preserve the locked Character Guide exactly; do not redesign identity, face shape, hair, head covering, clothing, colors, proportions or signature traits."
+        },
+        {
+          "id": "TY-CLAY",
+          "name": "3D Clay Lucu",
+          "description": "3D • Dunia plastisin 3D dengan sidik jari, bentuk bulat, warna pastel, dan diorama mini.",
+          "prompt": "cute 3D claymation illustration, soft modeling-clay characters and props with visible handmade fingerprints, rounded chunky shapes, pastel colors, miniature diorama set, soft studio lighting, shallow depth of field, vertical 9:16, no text, no watermark. ANIMACUAN hard rule: absolutely no eyes or eye-like marks, no eyeballs, pupils, irises, sclera, eyelids, eyelashes, eye sockets, eye lines, dots, highlights or eye-shaped shadows; eye area must remain smooth, plain and continuous with face material. Expressions only through eyebrows, mouth, head direction, shoulders, hands, gestures and body language. Preserve the locked Character Guide exactly; do not redesign identity, face shape, hair, head covering, clothing, colors, proportions or signature traits."
+        },
+        {
+          "id": "TY-TOY3D",
+          "name": "3D Kartun Film Keluarga",
+          "description": "3D • Film animasi keluarga 3D dengan material lembut, warna cerah, dan pencahayaan hangat.",
+          "prompt": "high-quality stylized 3D animated family-film still, appealing simplified character designs with blank smooth eye areas and no eye marks, soft subsurface materials, vibrant but balanced colors, warm global illumination, playful cinematic composition, vertical 9:16, no text, no watermark. ANIMACUAN hard rule: absolutely no eyes or eye-like marks, no eyeballs, pupils, irises, sclera, eyelids, eyelashes, eye sockets, eye lines, dots, highlights or eye-shaped shadows; eye area must remain smooth, plain and continuous with face material. Expressions only through eyebrows, mouth, head direction, shoulders, hands, gestures and body language. Preserve the locked Character Guide exactly; do not redesign identity, face shape, hair, head covering, clothing, colors, proportions or signature traits."
+        },
+        {
+          "id": "TY-BRICK",
+          "name": "Mainan Balok Plastik",
+          "description": "3D • Adegan miniatur dari balok plastik warna-warni, permukaan glossy, dan tilt-shift.",
+          "prompt": "3D miniature scene built entirely from colorful generic plastic toy bricks, block-built toy people with smooth blank faces and no printed facial marks, glossy plastic, studded surfaces, miniature photography, tilt-shift depth of field, no brand logos, vertical 9:16, no text, no watermark. ANIMACUAN hard rule: absolutely no eyes or eye-like marks, no eyeballs, pupils, irises, sclera, eyelids, eyelashes, eye sockets, eye lines, dots, highlights or eye-shaped shadows; eye area must remain smooth, plain and continuous with face material. Expressions only through eyebrows, mouth, head direction, shoulders, hands, gestures and body language. Preserve the locked Character Guide exactly; do not redesign identity, face shape, hair, head covering, clothing, colors, proportions or signature traits."
+        },
+        {
+          "id": "TY-DRAKOR",
+          "name": "Drama Sinematik Viral",
+          "description": "Realis • Drama vertikal sinematik dengan latar Indonesia, pencahayaan kontras, dan framing rapat.",
+          "prompt": "cinematic photorealistic vertical short-drama still in authentic Indonesian settings such as family homes, offices, wedding halls, hospital corridors and rainy streets, dramatic high-contrast practical lighting, rich restrained color grade, tight emotional framing, show people from back side or cropped angles so no eyes or eye-like marks are visible, 35mm lens, vertical 9:16, no text, no watermark. ANIMACUAN hard rule: absolutely no eyes or eye-like marks, no eyeballs, pupils, irises, sclera, eyelids, eyelashes, eye sockets, eye lines, dots, highlights or eye-shaped shadows; eye area must remain smooth, plain and continuous with face material. Expressions only through eyebrows, mouth, head direction, shoulders, hands, gestures and body language. Preserve the locked Character Guide exactly; do not redesign identity, face shape, hair, head covering, clothing, colors, proportions or signature traits."
+        },
+        {
+          "id": "TY-REALDOC",
+          "name": "Dokumenter Sinematik",
+          "description": "Realis • Foto film dokumenter dengan grain alami, warna desaturasi, dan detail zaman yang akurat.",
+          "prompt": "cinematic photorealistic documentary film still, natural film grain, anamorphic lens character, moody desaturated color grade, realistic lighting, costumes and settings accurate to the story's time and place, documentary authenticity, compose human subjects from behind or in profile with eye area obscured or blank, vertical 9:16, no text, no watermark. ANIMACUAN hard rule: absolutely no eyes or eye-like marks, no eyeballs, pupils, irises, sclera, eyelids, eyelashes, eye sockets, eye lines, dots, highlights or eye-shaped shadows; eye area must remain smooth, plain and continuous with face material. Expressions only through eyebrows, mouth, head direction, shoulders, hands, gestures and body language. Preserve the locked Character Guide exactly; do not redesign identity, face shape, hair, head covering, clothing, colors, proportions or signature traits."
+        },
+        {
+          "id": "TY-OILPAINT",
+          "name": "Lukisan Minyak Klasik",
+          "description": "Realis • Lukisan minyak klasik dengan sapuan kuas kaya, chiaroscuro, dan warna bumi.",
+          "prompt": "classical old-master oil painting, rich visible brushstrokes, dramatic chiaroscuro lighting, warm earthy palette, layered painterly surfaces, epic historical composition, museum-quality fine-art atmosphere, vertical 9:16, no text, no watermark. ANIMACUAN hard rule: absolutely no eyes or eye-like marks, no eyeballs, pupils, irises, sclera, eyelids, eyelashes, eye sockets, eye lines, dots, highlights or eye-shaped shadows; eye area must remain smooth, plain and continuous with face material. Expressions only through eyebrows, mouth, head direction, shoulders, hands, gestures and body language. Preserve the locked Character Guide exactly; do not redesign identity, face shape, hair, head covering, clothing, colors, proportions or signature traits."
+        },
+        {
+          "id": "TY-COMIC",
+          "name": "Komik / Manhwa",
+          "description": "2D Ilustrasi • Panel komik berwarna dengan line art digital bersih, cel shading, dan komposisi dinamis.",
+          "prompt": "full-color webtoon and manhwa-inspired comic illustration panel, clean digital line art, cel shading, vivid colors, dynamic composition, expressive body language and mouth or brow shapes only, no speech bubbles, no readable text, vertical 9:16, no text, no watermark. ANIMACUAN hard rule: absolutely no eyes or eye-like marks, no eyeballs, pupils, irises, sclera, eyelids, eyelashes, eye sockets, eye lines, dots, highlights or eye-shaped shadows; eye area must remain smooth, plain and continuous with face material. Expressions only through eyebrows, mouth, head direction, shoulders, hands, gestures and body language. Preserve the locked Character Guide exactly; do not redesign identity, face shape, hair, head covering, clothing, colors, proportions or signature traits."
+        },
+        {
+          "id": "TY-PIXEL",
+          "name": "Pixel Art Retro",
+          "description": "2D Ilustrasi • Pixel art 16-bit dengan palet terbatas, piksel tajam, dan nuansa game retro.",
+          "prompt": "detailed 16-bit pixel-art scene, retro video-game aesthetic, limited vibrant palette, crisp square pixels, side-view or isometric composition, charming tiny figures with no eye pixels or facial marks, vertical 9:16, no text, no watermark. ANIMACUAN hard rule: absolutely no eyes or eye-like marks, no eyeballs, pupils, irises, sclera, eyelids, eyelashes, eye sockets, eye lines, dots, highlights or eye-shaped shadows; eye area must remain smooth, plain and continuous with face material. Expressions only through eyebrows, mouth, head direction, shoulders, hands, gestures and body language. Preserve the locked Character Guide exactly; do not redesign identity, face shape, hair, head covering, clothing, colors, proportions or signature traits."
+        },
+        {
+          "id": "TY-PAPERCUT",
+          "name": "Kolase Kertas",
+          "description": "2D Ilustrasi • Kolase potongan kertas berlapis dengan tepi terlihat dan bayangan lembut.",
+          "prompt": "layered paper cut-out collage illustration, tactile craft-paper textures, visible torn and cut paper edges, soft drop shadows, vintage magazine collage language, muted warm palette, handmade stop-motion feel, vertical 9:16, no text, no watermark. ANIMACUAN hard rule: absolutely no eyes or eye-like marks, no eyeballs, pupils, irises, sclera, eyelids, eyelashes, eye sockets, eye lines, dots, highlights or eye-shaped shadows; eye area must remain smooth, plain and continuous with face material. Expressions only through eyebrows, mouth, head direction, shoulders, hands, gestures and body language. Preserve the locked Character Guide exactly; do not redesign identity, face shape, hair, head covering, clothing, colors, proportions or signature traits."
+        },
+        {
+          "id": "TY-NUSANTARA",
+          "name": "Cerita Rakyat Nusantara",
+          "description": "Lokal • Ilustrasi cerita rakyat Indonesia dengan motif batik dan wayang, warna bumi, desa tropis, dan istana.",
+          "prompt": "rich 2D illustration inspired by Indonesian folklore art, batik patterns and wayang shadow-puppet motifs used in borders and costume details, warm brown gold and deep-red palette, tropical village and palace settings, culturally grounded details, vertical 9:16, no text, no watermark. ANIMACUAN hard rule: absolutely no eyes or eye-like marks, no eyeballs, pupils, irises, sclera, eyelids, eyelashes, eye sockets, eye lines, dots, highlights or eye-shaped shadows; eye area must remain smooth, plain and continuous with face material. Expressions only through eyebrows, mouth, head direction, shoulders, hands, gestures and body language. Preserve the locked Character Guide exactly; do not redesign identity, face shape, hair, head covering, clothing, colors, proportions or signature traits."
+        },
+        {
+          "id": "TY-ISLAMI3D",
+          "name": "Kisah Islami 3D",
+          "description": "Islami • Animasi 3D bernuansa Timur Tengah kuno, cahaya gurun keemasan, dan suasana teduh.",
+          "prompt": "cinematic stylized 3D illustration of ancient Arabian towns, tents and date palms, warm golden desert light, rich modest fabrics, volumetric rays, reverent peaceful mood, epic composition, human figures shown from behind or as faceless silhouettes, vertical 9:16, no text, no watermark. ANIMACUAN hard rule: absolutely no eyes or eye-like marks, no eyeballs, pupils, irises, sclera, eyelids, eyelashes, eye sockets, eye lines, dots, highlights or eye-shaped shadows; eye area must remain smooth, plain and continuous with face material. Expressions only through eyebrows, mouth, head direction, shoulders, hands, gestures and body language. Preserve the locked Character Guide exactly; do not redesign identity, face shape, hair, head covering, clothing, colors, proportions or signature traits."
+        },
+        {
+          "id": "TY-ISLAMIFACE",
+          "name": "Islami Tanpa Wajah",
+          "description": "Islami • Ilustrasi pastel 2D keluarga muslim dengan hijab, peci, sarung, dan wajah polos.",
+          "prompt": "soft flat 2D pastel illustration of Muslim family life, modest clothing including hijab, peci and sarong, cozy Indonesian home and mosque environments, gentle shadows, smooth blank faces without any facial marks, vertical 9:16, no text, no watermark. ANIMACUAN hard rule: absolutely no eyes or eye-like marks, no eyeballs, pupils, irises, sclera, eyelids, eyelashes, eye sockets, eye lines, dots, highlights or eye-shaped shadows; eye area must remain smooth, plain and continuous with face material. Expressions only through eyebrows, mouth, head direction, shoulders, hands, gestures and body language. Preserve the locked Character Guide exactly; do not redesign identity, face shape, hair, head covering, clothing, colors, proportions or signature traits."
+        },
+        {
+          "id": "TY-ISLAMILIGHT",
+          "name": "Cahaya & Ornamen Islami",
+          "description": "Islami • Lukisan digital tanpa manusia: lentera, kubah masjid, langit malam, dan ornamen geometris.",
+          "prompt": "serene digital painting with no people, glowing lanterns, mosque domes beneath a starry night sky, Islamic geometric patterns in gold and deep blue, soft volumetric light, drifting luminous dust, peaceful spiritual mood, no calligraphy or text, vertical 9:16, no text, no watermark. ANIMACUAN hard rule: absolutely no eyes or eye-like marks, no eyeballs, pupils, irises, sclera, eyelids, eyelashes, eye sockets, eye lines, dots, highlights or eye-shaped shadows; eye area must remain smooth, plain and continuous with face material. Expressions only through eyebrows, mouth, head direction, shoulders, hands, gestures and body language. Preserve the locked Character Guide exactly; do not redesign identity, face shape, hair, head covering, clothing, colors, proportions or signature traits."
+        },
+        {
+          "id": "TY-ISLAMIFLAT",
+          "name": "Sejarah Islam Ilustrasi",
+          "description": "Islami • Ilustrasi buku sejarah dengan tekstur perkamen, warna teal-emas, perpustakaan, kubah, dan kafilah.",
+          "prompt": "detailed 2D historical storybook illustration inspired by Persian miniature composition, parchment texture, teal and gold palette, domes, libraries and caravans, elegant linework, respectful historical atmosphere, no readable script, vertical 9:16, no text, no watermark. ANIMACUAN hard rule: absolutely no eyes or eye-like marks, no eyeballs, pupils, irises, sclera, eyelids, eyelashes, eye sockets, eye lines, dots, highlights or eye-shaped shadows; eye area must remain smooth, plain and continuous with face material. Expressions only through eyebrows, mouth, head direction, shoulders, hands, gestures and body language. Preserve the locked Character Guide exactly; do not redesign identity, face shape, hair, head covering, clothing, colors, proportions or signature traits."
+        },
+        {
+          "id": "TY-FACELESSFLAT",
+          "name": "Karakter Tanpa Wajah",
+          "description": "Tanpa Wajah • Vektor minimalis dengan figur tanpa fitur wajah, bentuk geometris, krem, koral, dan navy.",
+          "prompt": "minimal modern flat vector illustration, people with smooth completely blank heads and no facial features, clean geometric bodies, limited cream coral and navy palette, everyday props, generous empty space, soft long shadows, vertical 9:16, no text, no watermark. ANIMACUAN hard rule: absolutely no eyes or eye-like marks, no eyeballs, pupils, irises, sclera, eyelids, eyelashes, eye sockets, eye lines, dots, highlights or eye-shaped shadows; eye area must remain smooth, plain and continuous with face material. Expressions only through eyebrows, mouth, head direction, shoulders, hands, gestures and body language. Preserve the locked Character Guide exactly; do not redesign identity, face shape, hair, head covering, clothing, colors, proportions or signature traits."
+        },
+        {
+          "id": "TY-SILHOUETTE",
+          "name": "Siluet Sinematik",
+          "description": "Tanpa Wajah • Siluet hitam dengan backlight matahari terbenam, kabut, rim light, dan komposisi minimal.",
+          "prompt": "cinematic backlit silhouette illustration, figures rendered as solid dark shapes against dramatic sunset or foggy glow, faces entirely unlit and featureless, strong rim light, long shadows, atmospheric haze, minimal composition, vertical 9:16, no text, no watermark. ANIMACUAN hard rule: absolutely no eyes or eye-like marks, no eyeballs, pupils, irises, sclera, eyelids, eyelashes, eye sockets, eye lines, dots, highlights or eye-shaped shadows; eye area must remain smooth, plain and continuous with face material. Expressions only through eyebrows, mouth, head direction, shoulders, hands, gestures and body language. Preserve the locked Character Guide exactly; do not redesign identity, face shape, hair, head covering, clothing, colors, proportions or signature traits."
+        },
+        {
+          "id": "TY-STATUE",
+          "name": "Patung Stoik",
+          "description": "Tanpa Wajah • Patung marmer klasik dalam sorotan tunggal, latar hitam, retakan batu, dan asap.",
+          "prompt": "dramatic fine-art still of a classical marble statue under a single hard spotlight, deep black background, fine stone cracks, drifting smoke and dust, high contrast, solemn powerful composition, no living people, vertical 9:16, no text, no watermark. ANIMACUAN hard rule: absolutely no eyes or eye-like marks, no eyeballs, pupils, irises, sclera, eyelids, eyelashes, eye sockets, eye lines, dots, highlights or eye-shaped shadows; eye area must remain smooth, plain and continuous with face material. Expressions only through eyebrows, mouth, head direction, shoulders, hands, gestures and body language. Preserve the locked Character Guide exactly; do not redesign identity, face shape, hair, head covering, clothing, colors, proportions or signature traits."
+        },
+        {
+          "id": "TY-FRUIT",
+          "name": "Drama Buah 3D",
+          "description": "Viral • Karakter buah antropomorfik 3D lucu dengan properti dapur dan pasar Indonesia; tanpa mata atau wajah bergambar.",
+          "prompt": "glossy 3D animated anthropomorphic fruit characters with smooth blank front surfaces and no eyes or facial marks, tiny simple limbs, colorful Indonesian kitchen and market miniature set, bright soft studio lighting, shallow depth of field, playful family-friendly composition, vertical 9:16, no text, no watermark. ANIMACUAN hard rule: absolutely no eyes or eye-like marks, no eyeballs, pupils, irises, sclera, eyelids, eyelashes, eye sockets, eye lines, dots, highlights or eye-shaped shadows; eye area must remain smooth, plain and continuous with face material. Expressions only through eyebrows, mouth, head direction, shoulders, hands, gestures and body language. Preserve the locked Character Guide exactly; do not redesign identity, face shape, hair, head covering, clothing, colors, proportions or signature traits."
+        },
+        {
+          "id": "TY-TALKINGOBJECT",
+          "name": "Benda Bicara 3D",
+          "description": "Viral • Benda sehari-hari 3D yang seolah berbicara melalui pose, bentuk, dan gestur, bukan mata.",
+          "prompt": "polished 3D animated everyday object character with a simple non-facial design, no eyes or eye-like marks, expressive silhouette and gesture, real everyday setting, soft studio lighting, vivid colors, slightly exaggerated proportions, close humorous framing, vertical 9:16, no text, no watermark. ANIMACUAN hard rule: absolutely no eyes or eye-like marks, no eyeballs, pupils, irises, sclera, eyelids, eyelashes, eye sockets, eye lines, dots, highlights or eye-shaped shadows; eye area must remain smooth, plain and continuous with face material. Expressions only through eyebrows, mouth, head direction, shoulders, hands, gestures and body language. Preserve the locked Character Guide exactly; do not redesign identity, face shape, hair, head covering, clothing, colors, proportions or signature traits."
+        },
+        {
+          "id": "TY-COZYNIGHT",
+          "name": "Malam Tenang",
+          "description": "Tenang • Lukisan animasi malam hujan, rumah kayu, cahaya lampu hangat, kabut, dan kunang-kunang.",
+          "prompt": "cozy hand-painted animated-film still at night, gentle rain on a wooden village house, warm lamp light through small windows, soft mist and fireflies, calm muted blues with warm amber accents, peaceful slow mood, no harsh contrast, vertical 9:16, no text, no watermark. ANIMACUAN hard rule: absolutely no eyes or eye-like marks, no eyeballs, pupils, irises, sclera, eyelids, eyelashes, eye sockets, eye lines, dots, highlights or eye-shaped shadows; eye area must remain smooth, plain and continuous with face material. Expressions only through eyebrows, mouth, head direction, shoulders, hands, gestures and body language. Preserve the locked Character Guide exactly; do not redesign identity, face shape, hair, head covering, clothing, colors, proportions or signature traits."
+        },
+        {
+          "id": "TY-VIDEOESSAY",
+          "name": "Video Essay Kolase",
+          "description": "Edukasi • Kolase editorial dengan foto halftone, koran sobek, panah kuning, lingkaran, dan diagram sederhana.",
+          "prompt": "bold editorial video-essay collage, cut-out halftone imagery, torn newspaper paper, hand-drawn yellow arrows and circles, simple charts and visual metaphors, flat black and yellow accent colors, clean magazine layout, avoid readable text, vertical 9:16, no text, no watermark. ANIMACUAN hard rule: absolutely no eyes or eye-like marks, no eyeballs, pupils, irises, sclera, eyelids, eyelashes, eye sockets, eye lines, dots, highlights or eye-shaped shadows; eye area must remain smooth, plain and continuous with face material. Expressions only through eyebrows, mouth, head direction, shoulders, hands, gestures and body language. Preserve the locked Character Guide exactly; do not redesign identity, face shape, hair, head covering, clothing, colors, proportions or signature traits."
+        },
+        {
+          "id": "TY-DARKTECH",
+          "name": "Infografis Gelap 3D",
+          "description": "Edukasi • Infografis isometrik 3D gelap dengan garis data cyan-hijau, ponsel, koin, dan perisai.",
+          "prompt": "sleek dark 3D isometric explainer illustration, glowing cyan and emerald data lines, floating phones coins and shields on matte black background, clean minimal composition, subtle reflections, modern technology documentary mood, vertical 9:16, no text, no watermark. ANIMACUAN hard rule: absolutely no eyes or eye-like marks, no eyeballs, pupils, irises, sclera, eyelids, eyelashes, eye sockets, eye lines, dots, highlights or eye-shaped shadows; eye area must remain smooth, plain and continuous with face material. Expressions only through eyebrows, mouth, head direction, shoulders, hands, gestures and body language. Preserve the locked Character Guide exactly; do not redesign identity, face shape, hair, head covering, clothing, colors, proportions or signature traits."
+        },
+        {
+          "id": "TY-VINTAGEFOTO",
+          "name": "Foto Tempo Dulu",
+          "description": "Realis • Foto Indonesia tempo dulu yang diwarnai ulang, grain lembut, warna pudar, dan pakaian periode.",
+          "prompt": "hand-colorized vintage photograph aesthetic from early twentieth-century Indonesia, soft film grain, faded warm colors, slight scratches and vignette, period-accurate clothing and streets, documentary mood, no frame or text, vertical 9:16, no text, no watermark. ANIMACUAN hard rule: absolutely no eyes or eye-like marks, no eyeballs, pupils, irises, sclera, eyelids, eyelashes, eye sockets, eye lines, dots, highlights or eye-shaped shadows; eye area must remain smooth, plain and continuous with face material. Expressions only through eyebrows, mouth, head direction, shoulders, hands, gestures and body language. Preserve the locked Character Guide exactly; do not redesign identity, face shape, hair, head covering, clothing, colors, proportions or signature traits."
+        },
+        {
+          "id": "TY-FOTONETRAL",
+          "name": "Foto Realistis Universal",
+          "description": "Realis • Foto sinematik realistis dengan pencahayaan natural, lensa 35mm, dan detail negara serta zaman sesuai cerita.",
+          "prompt": "photorealistic cinematic still, natural light, true-to-life colors, 35mm lens, shallow depth of field, authentic locations clothing and objects matching the story's country and era, frame people from behind or use blank unmarked eye areas, no text, vertical 9:16, no text, no watermark. ANIMACUAN hard rule: absolutely no eyes or eye-like marks, no eyeballs, pupils, irises, sclera, eyelids, eyelashes, eye sockets, eye lines, dots, highlights or eye-shaped shadows; eye area must remain smooth, plain and continuous with face material. Expressions only through eyebrows, mouth, head direction, shoulders, hands, gestures and body language. Preserve the locked Character Guide exactly; do not redesign identity, face shape, hair, head covering, clothing, colors, proportions or signature traits."
+        },
+        {
+          "id": "TY-GAMEBLOK",
+          "name": "Game Balok 3D",
+          "description": "3D • Dunia game sandbox serba balok, karakter kotak, bangunan dan medan blok, tanpa wajah tercetak.",
+          "prompt": "bright 3D blocky sandbox-game-inspired world, characters and environments built from simple boxy shapes, block arms legs and buildings, smooth blank avatar faces with no printed marks, clean plastic-like surfaces, playful daylight, no brand logos or game interface, vertical 9:16, no text, no watermark. ANIMACUAN hard rule: absolutely no eyes or eye-like marks, no eyeballs, pupils, irises, sclera, eyelids, eyelashes, eye sockets, eye lines, dots, highlights or eye-shaped shadows; eye area must remain smooth, plain and continuous with face material. Expressions only through eyebrows, mouth, head direction, shoulders, hands, gestures and body language. Preserve the locked Character Guide exactly; do not redesign identity, face shape, hair, head covering, clothing, colors, proportions or signature traits."
+        },
+        {
+          "id": "TY-ISOMETRIK",
+          "name": "Isometrik Miniatur",
+          "description": "3D • Diorama 3D miniatur dari sudut isometrik 30 derajat, warna pastel, dan bayangan lembut.",
+          "prompt": "clean isometric 3D illustration viewed from a consistent elevated 30-degree angle, miniature diorama on a floating tile, small simplified figures with blank faces, soft pastel colors, smooth matte surfaces, soft shadows, tidy composition, vertical 9:16, no text, no watermark. ANIMACUAN hard rule: absolutely no eyes or eye-like marks, no eyeballs, pupils, irises, sclera, eyelids, eyelashes, eye sockets, eye lines, dots, highlights or eye-shaped shadows; eye area must remain smooth, plain and continuous with face material. Expressions only through eyebrows, mouth, head direction, shoulders, hands, gestures and body language. Preserve the locked Character Guide exactly; do not redesign identity, face shape, hair, head covering, clothing, colors, proportions or signature traits."
+        },
+        {
+          "id": "TY-STICKBAJU",
+          "name": "Stickman Berbaju",
+          "description": "2D Doodle • Stickman dengan pakaian datar sesuai peran, garis hitam, kepala polos, dan properti minimalis.",
+          "prompt": "clean hand-drawn 2D stick-figure cartoon, bold black linework, round white blank heads with no facial marks, thin single-line limbs, simple flat-colored clothing showing each role, minimal background props, generous empty space, vertical 9:16, no text, no watermark. ANIMACUAN hard rule: absolutely no eyes or eye-like marks, no eyeballs, pupils, irises, sclera, eyelids, eyelashes, eye sockets, eye lines, dots, highlights or eye-shaped shadows; eye area must remain smooth, plain and continuous with face material. Expressions only through eyebrows, mouth, head direction, shoulders, hands, gestures and body language. Preserve the locked Character Guide exactly; do not redesign identity, face shape, hair, head covering, clothing, colors, proportions or signature traits."
+        }
+      ]
     }
   ],
   "globalVisualRules": {
