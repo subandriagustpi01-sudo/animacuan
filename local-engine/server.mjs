@@ -2165,6 +2165,26 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  // Local audio file delivery, restricted to the two ANIMACUAN audio Library folders.
+  if (req.method === 'GET' && path === '/audio/file') {
+    try {
+      const type = getText(url.searchParams.get('type'),10).toLowerCase();
+      const name = getText(url.searchParams.get('name'),240);
+      if (!['music','sfx'].includes(type) || !name || pathModule.basename(name) !== name) throw new Error('Permintaan file audio tidak valid.');
+      const ext = pathModule.extname(name).toLowerCase();
+      if (!AUDIO_EXTENSIONS.has(ext)) throw new Error('Format file audio tidak diizinkan.');
+      const folder = pathModule.resolve(AUDIO_LIBRARY_ROOT,type);
+      const filePath = pathModule.resolve(folder,name);
+      if (!filePath.startsWith(folder + pathModule.sep)) throw new Error('Lokasi file audio tidak diizinkan.');
+      const info = await fs.stat(filePath);
+      if (!info.isFile() || info.size > 40*1024*1024) throw new Error('File audio tidak tersedia atau melebihi batas 40 MB.');
+      const mime = ({'.mp3':'audio/mpeg','.wav':'audio/wav','.ogg':'audio/ogg','.oga':'audio/ogg','.m4a':'audio/mp4','.aac':'audio/aac','.flac':'audio/flac','.opus':'audio/opus'})[ext] || 'application/octet-stream';
+      res.writeHead(200,{'Content-Type':mime,'Content-Length':info.size,'Cache-Control':'no-store','Access-Control-Allow-Origin':'*'});
+      createReadStream(filePath).pipe(res);
+    } catch(error) { handleError(res,error,404); }
+    return;
+  }
+
   if (req.method === 'POST' && path === '/audio/analyze') {
     try {
       const body = await readBody(req);
