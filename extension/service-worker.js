@@ -494,7 +494,7 @@ async function sendPromptToChatGPT(prompt, options = {}) {
 // GEMINI WEB IMAGE BRIDGE — TANPA IMAGE API BERBAYAR
 // ==========================================
 // URL aplikasi Canvas ANIMACUAN milik pengguna yang sudah pernah diuji berhasil.
-const GEMINI_IMAGE_URL = "https://gemini.google.com/share/8ce6f56ebe10500bd85c00de43b20032?skid=ccfc4374-1e38-4d7a-98f2-cdca0b0fba6d";
+const GEMINI_IMAGE_URL = "https://share.gemini.google/1p05SGetOek8";
 const GEMINI_IMAGE_URL_MATCHES = [
   "https://gemini.google.com/*",
   "https://share.gemini.google/*"
