@@ -1915,6 +1915,31 @@ async function findAndDownloadFreeAudio(type, searchTerms) {
   if(lastError) throw new Error('Tidak berhasil mencari/mengunduh audio: '+lastError.message);
   return null;
 }
+async function downloadAudioForApply(body) {
+  const type=getText(body.type,10).toLowerCase();
+  if(!['music','sfx'].includes(type)) throw new Error('Jenis audio tidak valid.');
+  const items=Array.isArray(body.items)?body.items.slice(0,type==='music'?8:30):[];
+  if(!items.length) throw new Error('Tidak ada rekomendasi audio untuk diunduh.');
+  const library=await scanAudioLibrary(type);
+  const known=new Set(library.map(x=>x.fileName));
+  const results=[];
+  for(let i=0;i<items.length;i++){
+    const item=items[i]||{};
+    const existing=getText(item.libraryFile,240);
+    if(existing&&known.has(existing)){results.push({id:item.id||null,fileName:existing,downloaded:false,ok:true});continue;}
+    const terms=getText(item.searchTerms||[item.title,item.emotion,item.reason,item.action].filter(Boolean).join(' '),240);
+    if(!terms){results.push({id:item.id||null,ok:false,error:'Kata kunci pencarian audio kosong.'});continue;}
+    try{
+      const file=await findAndDownloadFreeAudio(type,terms);
+      if(!file) throw new Error('Tidak ditemukan audio legal yang cocok. Coba kata kunci yang lebih spesifik.');
+      const verify=await scanAudioLibrary(type);
+      if(!verify.some(x=>x.fileName===file.fileName)) throw new Error('File selesai diunduh tetapi belum terverifikasi di Library.');
+      known.add(file.fileName);
+      results.push({id:item.id||null,fileName:file.fileName,downloaded:true,ok:true,license:file.license,sourceUrl:file.sourceUrl,attribution:file.attribution});
+    }catch(error){results.push({id:item.id||null,ok:false,error:error.message||'Unduhan gagal.'});}
+  }
+  return {ok:results.every(x=>x.ok),type,results,library:await scanAudioLibrary(type)};
+}
 async function analyzeAudio(body) {
   const type = getText(body.type,10).toLowerCase();
   if (!['music','sfx'].includes(type)) throw new Error('Jenis analisis harus music atau sfx.');
@@ -1974,14 +1999,8 @@ async function analyzeAudio(body) {
       }
       if(best&&(bestScore>=2||(bestScore===1&&words.some(w=>w.length>=8&&best.fileName.toLowerCase().includes(w)))))file=best;
     }
-    if (!file && searchTerms) {
-      try { file = await findAndDownloadFreeAudio(type,searchTerms); }
-      catch(error) {
-        downloadError=error.message;
-        console.warn('[ANIMACUAN AUDIO DOWNLOAD]',downloadError);
-      }
-      if(!file&&!downloadError)downloadError='Tidak ditemukan file audio yang cocok dengan lisensi CC BY/CC BY-SA, CC0, atau Public Domain.';
-    }
+    // Unduhan online sengaja ditunda sampai pengguna menekan TERAPKAN.
+    if (!file && searchTerms) downloadError='Belum diunduh. Tekan TERAPKAN untuk menyimpan file ke Library lokal.';
     finalItems.push({
       id:String(item.id||type+'_'+(index+1)),
       ...item,
@@ -2240,6 +2259,15 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200,{'Content-Type':mime,'Content-Length':info.size,'Cache-Control':'no-store','Access-Control-Allow-Origin':'*'});
       createReadStream(filePath).pipe(res);
     } catch(error) { handleError(res,error,404); }
+    return;
+  }
+
+  if (req.method === 'POST' && path === '/audio/download') {
+    try {
+      const body=await readBody(req);
+      const result=await downloadAudioForApply(body);
+      jsonResponse(res,result.ok?200:207,result);
+    } catch(error) { handleError(res,error,400); }
     return;
   }
 
