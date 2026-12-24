@@ -120,7 +120,7 @@
         body: JSON.stringify({ title: 'Project Baru', videoType: 'Belum dipilih' })
       });
       localStorage.removeItem(OPEN_AFTER_RELOAD_KEY);
-      await openProject(result.project.id);
+      await openProject(result.project.id, { startAtTop: true });
       if (activeProject?.id !== result.project.id) {
         throw new Error('Project sudah dibuat, tetapi halaman utama gagal dibuka. Silakan coba dari Riwayat Project.');
       }
@@ -696,7 +696,7 @@
     }
   }
 
-  async function openProject(id) {
+  async function openProject(id, options = {}) {
     try{
       showStatus('Membuka project...');
       const result=await api('/projects/'+encodeURIComponent(id));
@@ -706,12 +706,24 @@
       await restoreSnapshot(result.snapshot||{});
       const titleInput = $pm('#storyTitle');
       if (titleInput && !String(titleInput.value || '').trim()) titleInput.value = activeProject.title || '';
-      const stage=activeProject.currentStage;
-      if(stage){
-        setTimeout(()=>{
-          const target=$pm('#'+CSS.escape(stage));
-          if(target) target.scrollIntoView({behavior:'smooth',block:'start'});
-        },250);
+      if (options.startAtTop) {
+        activeProject.currentStage = 'aiProviderSection';
+        setTimeout(() => {
+          const main = $pm('#workspaceMain') || document.querySelector('main');
+          window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+          if (document.scrollingElement) document.scrollingElement.scrollTop = 0;
+          if (main) main.scrollTop = 0;
+          const firstStage = $pm('#aiProviderSection') || main?.querySelector('.step');
+          if (firstStage) firstStage.scrollIntoView({ behavior: 'instant', block: 'start' });
+        }, 80);
+      } else {
+        const stage=activeProject.currentStage;
+        if(stage){
+          setTimeout(()=>{
+            const target=$pm('#'+CSS.escape(stage));
+            if(target) target.scrollIntoView({behavior:'smooth',block:'start'});
+          },250);
+        }
       }
       bindAutosave();
       showStatus('Project berhasil dibuka. Data sebelumnya dipulihkan tanpa menjalankan ulang AI.');
