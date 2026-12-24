@@ -1941,7 +1941,7 @@ async function findAndDownloadOpenverseAudio(type, searchTerms) {
   const baseTerms = translated === normalized ? rawTerms : translated;
   const queries = [...new Set([
     baseTerms,
-    baseTerms.replace(/and|dan/g,' ').replace(/\\s+/g,' ').trim(),
+    baseTerms.replace(/and|dan/g,' ').replace(/\s+/g,' ').trim(),
     type === 'music' ? 'cinematic '+baseTerms : baseTerms+' sound effect',
     type === 'music' ? 'instrumental background music '+baseTerms : baseTerms
   ].filter(Boolean))];
@@ -1971,12 +1971,12 @@ async function findAndDownloadOpenverseAudio(type, searchTerms) {
       const license=String(item.license||'').toLowerCase();
       if(!['cc0','by','by-sa'].includes(license)) continue;
       const fileUrl=String(item.url||'').trim();
-      if(!/^https?:\\/\\//i.test(fileUrl)) continue;
+      if(!/^https?:\/\//i.test(fileUrl)) continue;
 
       // Openverse sering memberi URL tanpa ekstensi (mis. endpoint unduh Jamendo).
-      let ext=String(item.filetype||'').toLowerCase().replace(/^\\./,'');
+      let ext=String(item.filetype||'').toLowerCase().replace(/^\./,'');
       if(!ext || !AUDIO_EXTENSIONS.has('.'+ext)){
-        try { ext=pathModule.extname(new URL(fileUrl).pathname).toLowerCase().replace(/^\\./,''); } catch { ext=''; }
+        try { ext=pathModule.extname(new URL(fileUrl).pathname).toLowerCase().replace(/^\./,''); } catch { ext=''; }
       }
       if(!ext || !AUDIO_EXTENSIONS.has('.'+ext)) continue;
       if(Number(item.filesize)>40*1024*1024) continue;
@@ -1994,7 +1994,7 @@ async function findAndDownloadOpenverseAudio(type, searchTerms) {
       const contentType=String(audioResponse.headers.get('content-type')||'').toLowerCase();
       if(contentType&&!contentType.startsWith('audio/')&&!contentType.includes('octet-stream')&&!contentType.includes('application/ogg')) continue;
 
-      const safeTitle=String(item.title||'audio').replace(/\\.[^.]+$/,'')
+      const safeTitle=String(item.title||'audio').replace(/\.[^.]+$/,'')
         .normalize('NFKD').replace(/[^a-zA-Z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,70)||'audio';
       const fileName=safeTitle+'-'+Date.now().toString(36)+'.'+ext;
       const filePath=pathModule.join(folder,fileName);
