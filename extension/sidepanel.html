@@ -262,28 +262,9 @@
       </div>
 
       <p class="hint">
-        AI dapat membantu menyusun detail karakter berdasarkan ide dan naskah cerita. Kamu juga bisa menambahkan serta mengubah karakter secara manual.
+        Penetapan DETAIL KARAKTER dilakukan setelah gaya visual Video Narasi dipilih, agar acuan desain tokoh disusun sesuai gaya visual yang akan dipakai.
       </p>
-
-      <div id="storyBibleContent">
-        <div class="character-action-row">
-          <button id="generateCharacterDetailsButton" class="primary" type="button">✨ DETAIL OTOMATIS</button>
-          <button id="addCharacterButton" class="secondary" type="button">+ TAMBAH KARAKTER</button>
-        </div>
-
-        <label for="characterGuide">DETAIL KARAKTER</label>
-        <textarea id="characterGuide" rows="9" maxlength="30000" placeholder="Detail karakter akan ditampilkan di sini.
-
-Kamu dapat menggunakan DETAIL OTOMATIS untuk meminta AI membangun karakter berdasarkan cerita.
-
-Kamu juga dapat menambahkan karakter sendiri menggunakan tombol TAMBAH KARAKTER."></textarea>
-
-        <p class="hint">
-          Semua detail karakter menjadi acuan konsistensi saat penyusunan naskah dan pembuatan setiap scene.
-        </p>
-      </div>
-
-      <p id="storyBibleStatus" class="hint" aria-live="polite"></p>
+      <button id="goToNarrationStyleButton" class="secondary" type="button">PILIH GAYA VISUAL TERLEBIH DAHULU</button>
     </section>
 
     <!-- 05. PENYUSUNAN NASKAH -->
@@ -585,6 +566,18 @@ Kamu tetap bisa mengedit naskah sebelum menghasilkan audio."
           </div>
           <div id="narrationStyleGallery" class="narration-style-gallery" role="group" aria-label="Galeri gaya visual video narasi"></div>
           <p id="narrationStyleNote" class="hint" aria-live="polite"></p>
+        </div>
+        <div id="storyBibleContent" class="character-after-style-card">
+          <div class="character-action-row">
+            <button id="generateCharacterDetailsButton" class="primary" type="button">✨ DETAIL OTOMATIS</button>
+            <button id="addCharacterButton" class="secondary" type="button">+ TAMBAH KARAKTER</button>
+          </div>
+          <label for="characterGuide">DETAIL KARAKTER — ACUAN KONSISTENSI</label>
+          <textarea id="characterGuide" rows="6" maxlength="30000" placeholder="Detail karakter akan ditampilkan di sini.
+
+Pilih gaya visual terlebih dahulu, lalu susun detail karakter yang akan menjadi acuan tetap untuk semua scene."></textarea>
+          <p class="hint">Detail identitas, bentuk, pakaian, warna, dan ciri khas karakter dikunci sebagai referensi untuk seluruh scene. Hanya pose, ekspresi, gestur, aktivitas, kamera, pencahayaan, dan latar yang boleh berubah.</p>
+          <p id="storyBibleStatus" class="hint" aria-live="polite"></p>
         </div>
         <div class="storyboard-source-card">
           <label for="sceneEpisodeSelect">SUMBER NASKAH VO</label>
