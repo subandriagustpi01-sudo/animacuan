@@ -12,6 +12,10 @@
   let cancelled = false;
 
   const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+  const isSupportedCanvasHost = () =>
+    location.hostname === "gemini.google.com" ||
+    location.hostname === "share.gemini.google" ||
+    location.hostname.endsWith(".scf.usercontent.goog");
 
   function makeId() {
     return "animacuan-ext-" + Date.now() + "-" + Math.random().toString(36).slice(2, 9);
@@ -73,8 +77,7 @@
   }
 
   async function status() {
-    const isGeminiPage = location.hostname === "gemini.google.com" ||
-      location.hostname === "share.gemini.google";
+    const isGeminiPage = isSupportedCanvasHost();
     if (!isGeminiPage) {
       return { ok: true, ready: false, loggedIn: false, app: "Bukan halaman Gemini", url: location.href };
     }
@@ -93,8 +96,7 @@
 
   async function generate(message) {
     if (pending.size > 0) throw new Error("Masih ada scene yang sedang dikirim ke Canvas.");
-    if (location.hostname !== "gemini.google.com" &&
-        location.hostname !== "share.gemini.google") {
+    if (!isSupportedCanvasHost()) {
       throw new Error("Tab yang aktif bukan halaman Gemini.");
     }
     if (!await probeApp()) {
