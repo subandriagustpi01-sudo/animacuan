@@ -7,7 +7,6 @@ let storyboardScenes = [];
 let storyboardEpisodeGroups = [];
 let storyboardCanvasCancel = false;
 let storyboardCanvasActive = null;
-const STORYBOARD_CANVAS_URL = "https://gemini.google.com/share/cabb5ff54a9bbbb074b438c7447f1482";
 const STORYBOARD_IMAGE_DB = "animacuan_storyboard_images_v1";
 let storyboardImportedAudioBlob = null;
 let storyboardImportedAudioUrl = "";
@@ -507,61 +506,56 @@ async function copyStoryboardSceneJson(index, groupIndex = 0) {
   try { JSON.parse(editor.value); await navigator.clipboard.writeText(editor.value); setStatus($("#sceneStatus"), "JSON scene berhasil disalin."); }
   catch (error) { setStatus($("#sceneStatus"), "Tidak dapat menyalin JSON: " + error.message); }
 }
-async function storyboardFindCanvasWorker() {
-  const tabs = await chrome.tabs.query({ url: ["https://gemini.google.com/*", "https://share.gemini.google/*"] });
-  for (const tab of tabs) try {
-    await chrome.scripting.executeScript({ target: { tabId: tab.id, allFrames: true }, files: ["canvas-bridge.js"] });
-    const frames = await chrome.scripting.executeScript({ target: { tabId: tab.id, allFrames: true }, func: () => !!document.querySelector('[data-tk="prompt"]') });
-    const frame = frames.find(item => item.result === true);
-    if (frame) return { tabId: tab.id, frameId: frame.frameId };
-  } catch (error) { console.debug("Canvas belum siap:", error); }
-  return null;
-}
-async function storyboardWaitForCanvas() {
-  let worker = await storyboardFindCanvasWorker(); if (worker) return worker;
-  setStatus($("#sceneStatus"), "Membuka ANIMACUAN Canvas. Menunggu ruang kerja siap...");
-  await chrome.tabs.create({ url: STORYBOARD_CANVAS_URL, active: false });
-  const deadline = Date.now() + 90000;
-  while (Date.now() < deadline && !storyboardCanvasCancel) {
-    await new Promise(resolve => setTimeout(resolve, 1500));
-    worker = await storyboardFindCanvasWorker(); if (worker) return worker;
+async function storyboardOpenCanvasForScenes(groupIndex, sceneIndices) {
+  const group = storyboardEpisodeGroups[groupIndex];
+  if (!group) throw new Error("Project storyboard tidak ditemukan.");
+  const scenes = [];
+  for (const sceneIndex of sceneIndices) {
+    const scene = storyboardGetGroupScene(groupIndex, sceneIndex);
+    if (!scene) continue;
+    saveStoryboardSceneJson(sceneIndex, groupIndex);
+    const imageKey = scene.imageKey || storyboardImageKey(group.key, scene.sceneNumber);
+    scenes.push({
+      sceneNumber: scene.sceneNumber,
+      narration: scene.narration || "",
+      promptJson: scene.promptJson,
+      prompt: storyboardPromptFromJson(scene.promptJson),
+      imageKey,
+      groupKey: group.key,
+      groupTitle: group.title,
+      storageKey: storyboardStorageKey(group.key),
+      statusText: scene.statusText || ""
+    });
+    scene.statusText = "Prompt siap. Buka Canvas ANIMACUAN untuk menyalin prompt dan mengimpor hasil gambar.";
   }
-  throw new Error("Gemini ANIMACUAN Canvas belum siap. Buka tab Canvas dan pastikan ruang kerja sudah termuat, lalu ulangi Generate.");
-}
-function storyboardCanvasMessage(worker, message) {
-  return new Promise((resolve, reject) => chrome.tabs.sendMessage(worker.tabId, message, { frameId: worker.frameId }, reply => {
-    const error = chrome.runtime.lastError;
-    if (error) reject(new Error(error.message)); else if (!reply || !reply.ok) reject(new Error(reply?.error || "Canvas tidak merespons.")); else resolve(reply);
-  }));
+  if (!scenes.length) throw new Error("Tidak ada scene yang dapat disiapkan.");
+  const projectTitle = document.querySelector("#pmWorkspaceTitle")?.textContent || "Project ANIMACUAN";
+  await chrome.storage.local.set({
+    animacuan_canvas_pending_scene_v1: {
+      version: 1,
+      projectTitle,
+      videoType: "Video Narasi",
+      createdAt: new Date().toISOString(),
+      scenes,
+      activeIndex: 0
+    }
+  });
+  await chrome.windows.create({
+    url: chrome.runtime.getURL("canvas.html"),
+    type: "popup",
+    width: 1320,
+    height: 900,
+    focused: true
+  });
+  saveStoryboardScenes();
+  renderStoryboardScenes();
+  return scenes.length;
 }
 function storyboardPromptFromJson(json) {
-  return "Buat SATU gambar storyboard berdasarkan JSON scene berikut. Ikuti detail karakter dan aturan visual secara ketat. Jangan menambahkan teks, subtitle, watermark, panel, kolase, atau gambar tambahan. Komposisi vertikal 9:16. Hasil berupa satu frame sinematik.\n\nJSON SCENE:\n" + JSON.stringify(json, null, 2);
+  return "Buat SATU gambar storyboard berdasarkan JSON scene berikut. Ikuti detail karakter dan aturan visual secara ketat. Jangan menambahkan teks, subtitle, watermark, panel, kolase, atau gambar tambahan. Komposisi vertikal 9:16. Hasil berupa satu frame sinematik.\\n\\nJSON SCENE:\\n" + JSON.stringify(json, null, 2);
 }
 async function storyboardGenerateOne(groupIndex, sceneIndex) {
-  const scene = storyboardGetGroupScene(groupIndex, sceneIndex), group = storyboardEpisodeGroups[groupIndex];
-  if (!scene || !group) throw new Error("Scene tidak ditemukan.");
-  saveStoryboardSceneJson(sceneIndex, groupIndex);
-  const worker = await storyboardWaitForCanvas();
-  const submitted = await storyboardCanvasMessage(worker, { tkCanvas: "submit", prompt: storyboardPromptFromJson(scene.promptJson), ratio: "9:16" });
-  storyboardCanvasActive = { groupIndex, sceneIndex, worker, jobKey: submitted.jobKey };
-  scene.statusText = "Gemini Canvas sedang membuat gambar...";
-  const statusNode = document.querySelector('[data-scene-status="' + groupIndex + ":" + sceneIndex + '"]');
-  if (statusNode) statusNode.textContent = scene.statusText;
-  const deadline = Date.now() + 240000;
-  while (Date.now() < deadline) {
-    if (storyboardCanvasCancel) throw new Error("Antrean dibatalkan. Proses yang sudah terkirim mungkin tetap berjalan di Gemini.");
-    await new Promise(resolve => setTimeout(resolve, 1800));
-    const result = await storyboardCanvasMessage(worker, { tkCanvas: "poll", jobKey: submitted.jobKey });
-    if (result.status === "failed") throw new Error(result.error || "Gemini Canvas gagal membuat gambar.");
-    if (result.status === "missing") throw new Error("Kartu hasil tidak ditemukan. Periksa tab Gemini Canvas.");
-    if (result.status === "done" && result.dataUrl) {
-      const imageKey = storyboardImageKey(group.key, scene.sceneNumber);
-      await storyboardSaveImage(imageKey, result.dataUrl);
-      scene.imageKey = imageKey; scene.generated = true; scene.statusText = "Gambar berhasil dibuat dan disimpan.";
-      saveStoryboardScenes(); renderStoryboardScenes(); return true;
-    }
-  }
-  throw new Error("Waktu tunggu gambar habis. Periksa tab Gemini Canvas lalu coba lagi.");
+  return await storyboardOpenCanvasForScenes(groupIndex, [sceneIndex]);
 }
 async function generateStoryboardScene(groupIndex, sceneIndex) {
   if (storyboardCanvasActive) { setStatus($("#sceneStatus"), "Masih ada proses generate berjalan. Batalkan dahulu."); return; }
@@ -576,18 +570,12 @@ async function generateStoryboardScene(groupIndex, sceneIndex) {
   } finally { storyboardCanvasActive = null; }
 }
 async function generateStoryboardEpisode(groupIndex) {
-  if (storyboardCanvasActive) { setStatus($("#sceneStatus"), "Masih ada proses generate berjalan. Batalkan dahulu."); return; }
+  if (storyboardCanvasActive) { setStatus($("#sceneStatus"), "Canvas sedang menyiapkan permintaan lain."); return; }
   const group = storyboardEpisodeGroups[groupIndex]; if (!group) return;
-  storyboardCanvasCancel = false;
   try {
-    for (let i = 0; i < group.scenes.length; i++) {
-      if (storyboardCanvasCancel) break;
-      setStatus($("#sceneStatus"), "Generate otomatis " + group.title + ": scene " + (i + 1) + "/" + group.scenes.length + ".");
-      await storyboardGenerateOne(groupIndex, i); storyboardCanvasActive = null;
-    }
-    setStatus($("#sceneStatus"), storyboardCanvasCancel ? "Antrean dihentikan. Gambar yang sudah selesai tetap tersimpan." : "Selesai: semua scene " + group.title + " berhasil dibuat.");
-  } catch (error) { setStatus($("#sceneStatus"), error.message); }
-  finally { storyboardCanvasActive = null; renderStoryboardScenes(); }
+    const count = await storyboardOpenCanvasForScenes(groupIndex, group.scenes.map((_, index) => index));
+    setStatus($("#sceneStatus"), count + " prompt scene sudah dikirim ke Canvas ANIMACUAN. Pilih scene di jendela Canvas, lalu impor gambar setelah dibuat di Gemini.");
+  } catch (error) { setStatus($("#sceneStatus"), "Canvas gagal dibuka: " + error.message); }
 }
 function cancelStoryboardGeneration() {
   if (!storyboardCanvasActive) { setStatus($("#sceneStatus"), "Tidak ada proses aktif. Jika antrean sedang menyiapkan Canvas, permintaan batal akan menghentikannya."); }
@@ -753,8 +741,8 @@ function initializeStoryboard() {
   $("#analyzeNarrationScenesButton")?.addEventListener("click", analyzeNarrationScenes);
   $("#openAnimacuanCanvasButton")?.addEventListener("click", async () => {
     try {
-      await chrome.tabs.create({ url: STORYBOARD_CANVAS_URL, active: true });
-      setStatus($("#sceneStatus"), "ANIMACUAN Canvas dibuka di tab baru. Skin navy-emas akan diterapkan otomatis.");
+      await chrome.windows.create({ url: chrome.runtime.getURL("canvas.html"), type: "popup", width: 1320, height: 900, focused: true });
+      setStatus($("#sceneStatus"), "Jendela Canvas ANIMACUAN dibuka. Pilih scene untuk mengelola prompt dan gambar.");
     } catch (error) {
       setStatus($("#sceneStatus"), "Tidak dapat membuka ANIMACUAN Canvas: " + error.message);
     }
@@ -791,6 +779,12 @@ function initializeStoryboard() {
   $("#voiceOverSource")?.addEventListener("change", () => {
     clearStoryboardImportedAudio();
     updateStoryboardSourceUI();
+  });
+  window.addEventListener("storage", event => {
+    if (event.key && event.key.startsWith("animacuan_storyboard_v2_")) {
+      loadStoryboardSavedGroups();
+      setStatus($("#sceneStatus"), "Gambar dari Canvas ANIMACUAN berhasil disinkronkan ke storyboard.");
+    }
   });
   updateStoryboardSourceUI();
   loadStoryboardSavedGroups();
