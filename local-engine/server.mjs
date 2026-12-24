@@ -58,7 +58,7 @@ const HOST = '127.0.0.1';
 const PORT = 8765;
 
 const GEMINI_MODEL = 'gemini-3.5-flash-lite';
-const VERSION = '0.18.6';
+const VERSION = '0.18.7';
 const EXTENSION_ID = 'iheagobdobifmmhnkidfhhpcelaegebm';
 
 const MAX_BODY = 500_000;
@@ -2239,7 +2239,7 @@ const server = http.createServer(async (req, res) => {
 
       } else if (task === 'script') {
         result = await cachedResult(
-          'script-v5-serial-duration-guard',
+          'script-v6-serial-duration-repair',
           body,
           () => generateScript({
             ...body,
