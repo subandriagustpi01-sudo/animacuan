@@ -493,7 +493,11 @@ async function sendPromptToChatGPT(prompt, options = {}) {
 // ==========================================
 // GEMINI WEB IMAGE BRIDGE — TANPA IMAGE API BERBAYAR
 // ==========================================
-const GEMINI_IMAGE_URL = "https://gemini.google.com/share/cabb5ff54a9bbbb074b438c7447f1482";
+const GEMINI_IMAGE_URL = "https://share.gemini.google/1p05SGetOek8";
+const GEMINI_IMAGE_URL_MATCHES = [
+  "https://share.gemini.google/*",
+  "https://gemini.google.com/share/*"
+];
 const GEMINI_CONTENT_TARGET = "ANIMACUAN_GEMINI_CONTENT";
 let activeGeminiImageTabId = null;
 let geminiImageBusy = false;
@@ -513,7 +517,7 @@ async function waitForGeminiTab(tabId, timeout = 45000) {
     const tab = await chrome.tabs.get(tabId).catch(() => null);
     if (!tab) throw new Error("Tab Gemini tidak ditemukan.");
     const url = String(tab.url || "");
-    if (tab.status === "complete" && (url.startsWith("https://gemini.google.com/") || url.startsWith("https://accounts.google.com/"))) return tab;
+    if (tab.status === "complete" && (url.startsWith("https://share.gemini.google/") || url.startsWith("https://gemini.google.com/share/") || url.startsWith("https://accounts.google.com/"))) return tab;
     await delay(400);
   }
   throw new Error("Gemini belum selesai dimuat. Coba lagi sebentar.");
@@ -521,8 +525,8 @@ async function waitForGeminiTab(tabId, timeout = 45000) {
 async function ensureGeminiImageTab() {
   // Selalu arahkan bridge ke aplikasi TuyulKonten yang dipakai pengguna,
   // bukan halaman chat Gemini umum (/app).
-  const tabs = await chrome.tabs.query({ url: "https://gemini.google.com/*" });
-  let tab = tabs.find(item => String(item.url || "").startsWith(GEMINI_IMAGE_URL));
+  const tabs = await chrome.tabs.query({ url: GEMINI_IMAGE_URL_MATCHES });
+  let tab = tabs.find(item => String(item.url || "").includes("1p05SGetOek8"));
   if (!tab) {
     // Buka TuyulKonten langsung di depan agar pengguna melihat alamat
     // gemini.google.com/share/... dan proses generate berlangsung di sana.
@@ -540,24 +544,24 @@ async function ensureGeminiImageTab() {
   }
   try {
     const ping = await sendGeminiTabMessage(tab.id, "PING");
-    if (ping && ping.ok && ping.app === "TuyulKonten" && ping.ready === true) return { tab, status: ping };
+    if (ping && ping.ok && ping.app === "ANIMACUAN Image Generator" && ping.ready === true) return { tab, status: ping };
   } catch {}
   await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["gemini-content.js"] });
   for (let i = 0; i < 20; i++) {
     await delay(500);
     try {
       const ping = await sendGeminiTabMessage(tab.id, "PING");
-      if (ping && ping.ok && ping.app === "TuyulKonten") return { tab, status: ping };
+      if (ping && ping.ok && ping.app === "ANIMACUAN Image Generator") return { tab, status: ping };
     } catch {}
   }
-  throw new Error("Aplikasi Gemini TuyulKonten belum siap. Pastikan halaman share terbuka dan selesai dimuat.");
+  throw new Error("Canvas ANIMACUAN Image Generator belum siap. Pastikan link Canvas Anda terbuka dan aplikasinya selesai dimuat.");
 }
 async function checkGeminiImageSession() {
   const { tab, status } = await ensureGeminiImageTab();
   return {
     ok: true, ready: Boolean(status.ready), loggedIn: Boolean(status.loggedIn),
     message: status.loggedIn ? "Akun Gemini siap untuk membuat gambar." :
-      "Akun Gemini belum login. Tab Gemini dibuka di latar belakang; login satu kali, lalu kembali ke Canvas ANIMACUAN.",
+      "Akun Google belum siap pada Canvas ANIMACUAN. Pastikan Anda sudah login di browser.",
     tabId: tab.id
   };
 }
@@ -569,7 +573,7 @@ async function generateStoryboardImage(prompt) {
     const { tab, status } = await ensureGeminiImageTab();
     activeGeminiImageTabId = tab.id;
     if (!status.loggedIn || !status.ready) {
-      throw new Error("Akun Gemini belum login. Tab Gemini sudah dibuka di latar belakang. Login satu kali di tab tersebut, kembali ke Canvas ANIMACUAN, lalu tekan GENERATE lagi.");
+      throw new Error("Akun Gemini belum login. Canvas ANIMACUAN sudah dibuka. Pastikan akun Google sudah login, lalu tekan GENERATE lagi.");
     }
     const result = await sendGeminiTabMessage(tab.id, "GENERATE_IMAGE", { prompt: String(prompt).trim() });
     if (!result || result.ok !== true || !result.dataUrl) {
