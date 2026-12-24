@@ -94,7 +94,7 @@
     const main = $pm('#workspaceMain') || document.querySelector('main');
     main?.parentNode?.insertBefore(home, main);
     if (main) main.hidden = true;
-    $pm('#pmNewProject', home).addEventListener('click', showNewProjectForm);
+    $pm('#pmNewProject', home).addEventListener('click', createNewProject);
     $pm('#pmShowHistory', home).addEventListener('click', () => {
       const history = $pm('#pmHistorySection');
       history.hidden = !history.hidden;
@@ -110,42 +110,27 @@
     }
   }
 
-  function showNewProjectForm() {
-    const host = $pm('#pmNewProjectFormHost');
-    if (!host) return;
-    host.innerHTML = `
-      <form class="pm-form" id="pmNewProjectForm">
-        <strong>BUAT PROJECT BARU</strong>
-        <p>Project akan langsung dibuka. Judul otomatis mengikuti ide cerita yang nanti kamu pilih. Jenis video akan mengikuti alur produksi yang digunakan.</p>
-        <div class="pm-form-actions">
-          <button class="pm-primary" type="submit">BUAT & BUKA</button>
-          <button id="pmCancelNewProject" type="button">BATAL</button>
-        </div>
-      </form>
-    `;
-    $pm('#pmCancelNewProject').addEventListener('click', () => { host.innerHTML = ''; });
-    $pm('#pmNewProjectForm').addEventListener('submit', async event => {
-      event.preventDefault();
-      const submit = event.currentTarget.querySelector('[type="submit"]');
-      submit.disabled = true;
-      submit.textContent = 'MENYIAPKAN...';
-      try {
-        const result = await api('/projects', {
-          method: 'POST',
-          body: JSON.stringify({ title: 'Project Baru', videoType: 'Video Narasi' })
-        });
-        localStorage.removeItem(OPEN_AFTER_RELOAD_KEY);
-        host.innerHTML = '';
-        await openProject(result.project.id);
-        if (activeProject?.id !== result.project.id) {
-          throw new Error('Project sudah dibuat, tetapi halaman alur utama gagal dibuka. Silakan buka dari Riwayat Project.');
-        }
-      } catch (error) {
-        showStatus('Project gagal dibuat: ' + error.message, true);
-        submit.disabled = false;
-        submit.textContent = 'BUAT & BUKA';
+  async function createNewProject() {
+    const button = $pm('#pmNewProject');
+    if (!button || button.disabled) return;
+    button.disabled = true;
+    button.textContent = 'MENYIAPKAN...';
+    try {
+      const result = await api('/projects', {
+        method: 'POST',
+        body: JSON.stringify({ title: 'Project Baru', videoType: 'Belum dipilih' })
+      });
+      localStorage.removeItem(OPEN_AFTER_RELOAD_KEY);
+      await openProject(result.project.id);
+      if (activeProject?.id !== result.project.id) {
+        throw new Error('Project sudah dibuat, tetapi halaman utama gagal dibuka. Silakan coba dari Riwayat Project.');
       }
-    });
+    } catch (error) {
+      showStatus('Project gagal dibuka: ' + error.message, true);
+    } finally {
+      button.disabled = false;
+      button.textContent = '＋ PROJECT BARU';
+    }
   }
 
   function formatDate(value) {
@@ -168,7 +153,7 @@
         <div class="pm-card-top">
           <div>
             <div class="pm-title">${esc(project.title || 'Tanpa Judul')}</div>
-            <span class="pm-type">${esc(String(project.videoType || 'Video Narasi').toUpperCase())}</span>
+            <span class="pm-type">${esc(String(project.videoType || 'Belum dipilih').toUpperCase())}</span>
             <div class="pm-meta">${project.status === 'completed' ? 'Selesai' : 'Belum selesai'} · Terakhir dibuka: ${esc(formatDate(project.lastOpenedAt || project.updatedAt))}</div>
           </div>
         </div>
@@ -336,7 +321,7 @@
 
   function detectVideoType() {
     const animation = $pm('#videoAnimasiButton')?.getAttribute('aria-pressed') === 'true';
-    return animation ? 'Video Animasi' : 'Video Narasi';
+    return activeProject?.videoType || (animation ? 'Video Animasi' : 'Belum dipilih');
   }
 
   function dataUrlToBlob(dataUrl) {
@@ -460,7 +445,7 @@
       const snapshot = await captureSnapshot();
       const meta = {
         title: activeProject.title,
-        videoType: detectVideoType(),
+        videoType: activeProject.videoType || detectVideoType(),
         status: activeProject.status || 'in_progress',
         currentStage: activeProject.currentStage || 'idea',
         snapshot
@@ -501,15 +486,11 @@
     main.addEventListener('change', event => {
       const section = event.target.closest('.step');
       if (section?.id) activeProject.currentStage = section.id;
-      if (event.target.id === 'videoAnimasiButton') activeProject.videoType = 'Video Animasi';
-      if (event.target.id === 'videoNarrasiButton') activeProject.videoType = 'Video Narasi';
       scheduleSave();
     }, true);
     main.addEventListener('click', event => {
       const section = event.target.closest('.step');
       if (section?.id && !event.target.closest('#projectWorkspaceBar')) activeProject.currentStage = section.id;
-      if (event.target.closest('#videoAnimasiButton')) activeProject.videoType = 'Video Animasi';
-      if (event.target.closest('#videoNarrasiButton')) activeProject.videoType = 'Video Narasi';
       scheduleSave();
     }, true);
     observer = new MutationObserver(mutations => {
