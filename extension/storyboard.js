@@ -859,8 +859,14 @@ function initializeStoryboard() {
     const button = $("#openAnimacuanCanvasButton");
     const dot = $("#canvasConnectionDot");
     const label = $("#canvasConnectionText");
+    const details = $("#canvasConnectionDetails");
     if (dot) dot.className = "canvas-connection-dot " + state;
     if (label) label.textContent = message;
+    if (details) {
+      details.textContent = message;
+      details.style.borderColor = state === "connected" ? "rgba(34,197,94,.45)" : state === "connecting" ? "rgba(245,158,11,.45)" : "rgba(239,68,68,.35)";
+      details.style.color = state === "connected" ? "#bbf7d0" : state === "connecting" ? "#fde68a" : "#fecaca";
+    }
     if (button) {
       button.classList.toggle("is-connected", state === "connected");
       button.classList.toggle("is-connecting", state === "connecting");
