@@ -201,6 +201,10 @@ async function startRender() {
   if (!button || button.dataset.busy === "1") return;
   let fileHandle = null;
   try {
+    if (window.__ANIMACUAN_VIDEO_MODE === "animation") {
+      if (message) message.textContent = "Renderer Video Animasi belum dipasang. Mesin ini khusus Video Narasi.";
+      return;
+    }
     if (window.showSaveFilePicker) {
       fileHandle = await window.showSaveFilePicker({
         suggestedName: "ANIMACUAN-" + new Date().toISOString().slice(0, 10) + ".mp4",
@@ -217,8 +221,14 @@ async function startRender() {
     const width = ratio === "16:9" ? 1280 : 720;
     const height = ratio === "16:9" ? 720 : 1280;
     const style = { ...sw, ratio, cues: window.ANIMACUAN_SUBTITLE_WATERMARK?.getCues?.() || [] };
-    if (sw.logoEnabled && sw.watermarkEnabled) setStatus("Logo watermark belum dapat dibakar ke video pada versi renderer awal; teks watermark dan subtitle akan diproses.");
-    else setStatus("Menyiapkan render " + scenes.length + " scene, " + Math.round(audioBuffer.duration) + " detik...");
+    const audioPlan = window.ANIMACUAN_AUDIO?.getPlan?.() || { music: [], sfx: [] };
+    const hasMusic = (audioPlan.music || []).some(item => item.applied && item.libraryFile);
+    const hasSfx = (audioPlan.sfx || []).some(item => item.applied && item.libraryFile);
+    const notices = [];
+    if (sw.logoEnabled && sw.watermarkEnabled) notices.push("logo watermark belum ikut dirender");
+    if (hasMusic || hasSfx) notices.push("musik/SFX Library belum ikut dicampur");
+    setStatus((notices.length ? "Catatan: " + notices.join("; ") + ". " : "") +
+      "Menyiapkan render " + scenes.length + " scene, " + Math.round(audioBuffer.duration) + " detik...");
     const renderedBlob = await renderMp4({
       scenes, audioBuffer, style, fileHandle, width, height, fps: 24,
       onProgress: p => setStatus("Merender video... " + Math.round(p * 100) + "%"),
