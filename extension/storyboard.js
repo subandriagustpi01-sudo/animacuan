@@ -526,7 +526,7 @@ function renderStoryboardScenes() {
         '<p class="storyboard-scene-generation-status" data-scene-status="' + globalIndex + '">' + escapeHTML(scene.statusText || "Siap dibuat.") + '</p>' +
         '<input type="file" accept="image/png,image/jpeg,image/webp" hidden data-upload-scene="' + globalIndex + '">' +
         '<div class="storyboard-scene-actions">' +
-          '<button type="button" class="primary" data-generate-scene="' + globalIndex + '">GENERATE</button>' +
+          '<button type="button" class="primary" data-generate-scene="' + globalIndex + '">' + (scene.generated ? 'GENERATE ULANG' : 'GENERATE') + '</button>' +
           '<button type="button" class="secondary" data-cancel-scene="' + globalIndex + '">BATAL</button>' +
           '<button type="button" class="secondary" data-open-upload="' + globalIndex + '">UPLOAD</button>' +
           '<button type="button" class="secondary" data-copy-scene-prompt="' + globalIndex + '">SALIN</button>' +
@@ -612,7 +612,7 @@ async function storyboardOpenCanvasForScenes(groupIndex, sceneIndices, options =
 
   if (options.autoStart) {
     for (const { scene } of selectedScenes) {
-      if (scene.generated) continue;
+      if (scene.generated && !options.regenerateExisting) continue;
       scene.statusText = "Mengirim prompt ke Canvas ANIMACUAN...";
       saveStoryboardScenes();
       renderStoryboardScenes();
@@ -661,7 +661,7 @@ async function generateStoryboardScene(groupIndex, sceneIndex) {
     if (!scene) throw new Error("Scene tidak ditemukan.");
     storyboardCanvasCancel = false;
     saveStoryboardSceneJson(sceneIndex, groupIndex);
-    await storyboardOpenCanvasForScenes(groupIndex, [sceneIndex], { autoStart: true, queueAll: false });
+    await storyboardOpenCanvasForScenes(groupIndex, [sceneIndex], { autoStart: true, queueAll: false, regenerateExisting: true });
     setStatus($("#sceneStatus"), "Gambar Scene " + (sceneIndex + 1) + " berhasil dibuat dan disimpan.");
   } catch (error) {
     setStatus($("#sceneStatus"), "Generate scene gagal disiapkan: " + error.message);
