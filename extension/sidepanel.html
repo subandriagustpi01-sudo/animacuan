@@ -636,7 +636,7 @@ Pilih gaya visual terlebih dahulu, lalu susun detail karakter yang akan menjadi 
       </div>
 
       <div class="sw-panel">
-        <div class="sw-panel-head"><div><h3>SUBTITLE VIDEO</h3><p class="hint">Subtitle Lokal dibuat dari naskah Voice Over. Waktu awal dapat disesuaikan manual.</p></div><label class="sw-toggle"><input id="swSubtitleEnabled" type="checkbox"><span>AKTIF</span></label></div>
+        <div class="sw-panel-head"><div><h3>SUBTITLE VIDEO</h3><p class="hint">Buat subtitle dari naskah Voice Over, lalu sesuaikan tampilannya.</p></div><label class="sw-toggle"><input id="swSubtitleEnabled" type="checkbox"><span>AKTIF</span></label></div>
         <div class="sw-toolbar">
           <button id="swGenerateSubtitles" class="primary" type="button">BUAT DARI NASKAH VO</button>
           <button id="swImportSrtButton" class="secondary" type="button">IMPOR SRT</button>
@@ -646,35 +646,34 @@ Pilih gaya visual terlebih dahulu, lalu susun detail karakter yang akan menjadi 
         <p id="swSubtitleSource" class="hint">Sumber: naskah Voice Over aktif.</p>
 
         <div class="sw-editor-group">
-          <h4>PILIH FONT</h4>
-          <p class="hint">Klik contoh nama font untuk memilih. Hanya 10 font yang umum digunakan untuk subtitle.</p>
-          <div id="swFontChoices" class="sw-font-choices">
-            <button type="button" data-font="Arial" style="font-family:Arial">Arial</button>
-            <button type="button" data-font="Roboto" style="font-family:Roboto,Arial">Roboto</button>
-            <button type="button" data-font="Montserrat" style="font-family:Montserrat,Arial">Montserrat</button>
-            <button type="button" data-font="Open Sans" style="font-family:'Open Sans',Arial">Open Sans</button>
-            <button type="button" data-font="Lato" style="font-family:Lato,Arial">Lato</button>
-            <button type="button" data-font="Poppins" style="font-family:Poppins,Arial">Poppins</button>
-            <button type="button" data-font="Oswald" style="font-family:Oswald,Arial">Oswald</button>
-            <button type="button" data-font="Inter" style="font-family:Inter,Arial">Inter</button>
-            <button type="button" data-font="Verdana" style="font-family:Verdana">Verdana</button>
-            <button type="button" data-font="Georgia" style="font-family:Georgia">Georgia</button>
-          </div>
+          <h4>FONT SUBTITLE</h4>
+          <select id="swFontSelect" class="sw-font-select" aria-label="Pilih font subtitle">
+            <option value="Arial">Arial</option><option value="Roboto">Roboto</option><option value="Open Sans">Open Sans</option>
+            <option value="Lato">Lato</option><option value="Montserrat">Montserrat</option><option value="Poppins">Poppins</option>
+            <option value="Oswald">Oswald</option><option value="Inter">Inter</option><option value="Nunito">Nunito</option>
+            <option value="Ubuntu">Ubuntu</option><option value="Source Sans 3">Source Sans 3</option><option value="Merriweather">Merriweather</option>
+            <option value="Roboto Slab">Roboto Slab</option><option value="Playfair Display">Playfair Display</option><option value="Raleway">Raleway</option>
+            <option value="Work Sans">Work Sans</option><option value="Fira Sans">Fira Sans</option><option value="Noto Sans">Noto Sans</option>
+            <option value="Noto Serif">Noto Serif</option><option value="PT Sans">PT Sans</option><option value="PT Serif">PT Serif</option>
+            <option value="Rubik">Rubik</option><option value="Mulish">Mulish</option><option value="Manrope">Manrope</option>
+            <option value="DM Sans">DM Sans</option><option value="DM Serif Display">DM Serif Display</option><option value="Barlow">Barlow</option>
+            <option value="Quicksand">Quicksand</option><option value="Cabin">Cabin</option><option value="Archivo">Archivo</option>
+          </select>
+          <p class="hint">30 pilihan font dengan lisensi yang mengizinkan penggunaan komersial. Font akan memakai versi yang tersedia di komputer.</p>
         </div>
 
-        <div class="sw-settings-grid">
-          <label>UKURAN FONT <output id="swFontSizeValue">42 px</output><input id="swFontSize" type="range" min="18" max="72" value="42"></label>
-          <label>POSISI VERTIKAL <span class="hint">Bisa juga digeser langsung di preview</span><input id="swSubtitleY" type="range" min="5" max="95" value="82"></label>
-          <label>WARNA TEKS <button type="button" class="sw-color-swatch" id="swTextColorSwatch" data-palette="swTextPalette" aria-label="Pilih warna teks"><span></span></button><div class="sw-palette" id="swTextPalette" hidden></div></label>
-          <label>WARNA OUTLINE <button type="button" class="sw-color-swatch" id="swOutlineColorSwatch" data-palette="swOutlinePalette" aria-label="Pilih warna outline"><span></span></button><div class="sw-palette" id="swOutlinePalette" hidden></div></label>
-          <label>WARNA BACKGROUND <button type="button" class="sw-color-swatch" id="swSubtitleBgSwatch" data-palette="swSubtitleBgPalette" aria-label="Pilih warna background"><span></span></button><div class="sw-palette" id="swSubtitleBgPalette" hidden></div></label>
-          <label>TRANSPARANSI BACKGROUND <output id="swSubtitleBgOpacityValue">45%</output><input id="swSubtitleBgOpacity" type="range" min="0" max="100" value="45"></label>
-          <label>KARAOKE HIGHLIGHT <span class="sw-inline-control"><input id="swKaraokeEnabled" type="checkbox" checked> AKTIF</span></label>
-          <label>WARNA KATA AKTIF <button type="button" class="sw-color-swatch" id="swKaraokeColorSwatch" aria-label="Pilih warna kata aktif"><span></span></button><div class="sw-palette" id="swKaraokePalette" hidden></div></label>
+        <div class="sw-settings-grid sw-subtitle-controls">
+          <label class="sw-control sw-size-control">UKURAN FONT <output id="swFontSizeValue">42 px</output><input id="swFontSize" type="range" min="18" max="72" value="42"></label>
+          <label class="sw-control sw-karaoke-control">KARAOKE HIGHLIGHT <span class="sw-inline-control"><input id="swKaraokeEnabled" type="checkbox" checked> AKTIF</span><button type="button" class="sw-color-swatch" id="swKaraokeColorSwatch" aria-label="Pilih warna kata aktif"><span></span></button><div class="sw-palette" id="swKaraokePalette" hidden></div></label>
+          <label class="sw-control sw-display-control">TAMPILAN SUBTITLE
+            <select id="swWordsPerLine"><option value="3">3 kata</option><option value="4" selected>4 kata</option><option value="5">5 kata</option></select>
+          </label>
+          <label class="sw-control">WARNA TEKS <button type="button" class="sw-color-swatch" id="swTextColorSwatch" aria-label="Pilih warna teks"><span></span></button><div class="sw-palette" id="swTextPalette" hidden></div></label>
+          <label class="sw-control">WARNA OUTLINE <button type="button" class="sw-color-swatch" id="swOutlineColorSwatch" aria-label="Pilih warna outline"><span></span></button><div class="sw-palette" id="swOutlinePalette" hidden></div></label>
         </div>
-        <div class="sw-preview-block"><div class="sw-preview-toolbar"><strong>PREVIEW SUBTITLE KARAOKE</strong><span id="swSubtitlePreviewRatio">9:16</span></div>
-          <div class="sw-preview-wrap"><div id="swSubtitlePreviewFrame" class="sw-video-preview" data-ratio="9:16"><div class="sw-preview-scene"><div class="sw-scene-light"></div><div class="sw-scene-horizon"></div></div><div id="swSubtitlePreview" class="sw-subtitle-preview" role="button" tabindex="0" aria-label="Geser posisi subtitle">Aku pulang ke rumah</div></div></div>
-          <p class="hint">Simulasi perpindahan warna kata dengan waktu perkiraan. Efek karaoke ke MP4 menyusul saat mesin render terhubung.</p>
+        <div class="sw-preview-block"><div class="sw-preview-toolbar"><strong>PREVIEW SUBTITLE</strong><span id="swSubtitlePreviewRatio">9:16</span></div>
+          <div class="sw-preview-wrap"><div id="swSubtitlePreviewFrame" class="sw-video-preview" data-ratio="9:16"><div class="sw-preview-scene"><div class="sw-scene-light"></div><div class="sw-scene-horizon"></div></div><div id="swSubtitlePreview" class="sw-subtitle-preview" role="button" tabindex="0" aria-label="Geser subtitle ke kiri atau kanan">Aku pulang ke rumah</div></div></div>
+          <p class="hint">Subtitle disusun horizontal. Geser ke kiri atau kanan untuk mengatur posisi.</p>
         </div>
         <div class="sw-list-heading"><strong>BARIS SUBTITLE</strong><span id="swCueCount" class="hint">0 baris</span></div>
         <div id="swSubtitleList" class="sw-cue-list"><p class="hint">Belum ada subtitle. Tekan BUAT DARI NASKAH VO.</p></div>
@@ -682,7 +681,7 @@ Pilih gaya visual terlebih dahulu, lalu susun detail karakter yang akan menjadi 
       </div>
 
       <div class="sw-panel">
-        <div class="sw-panel-head"><div><h3>WATERMARK / IDENTITAS BRAND</h3><p class="hint">Logo dan tulisan dapat digeser langsung pada preview.</p></div><label class="sw-toggle"><input id="swWatermarkEnabled" type="checkbox"><span>AKTIF</span></label></div>
+        <div class="sw-panel-head"><div><h3>WATERMARK / IDENTITAS BRAND</h3><p class="hint">Pratinjau berubah langsung saat pengaturan diubah.</p></div><label class="sw-toggle"><input id="swWatermarkEnabled" type="checkbox"><span>AKTIF</span></label></div>
         <div class="sw-watermark-types">
           <label><input id="swLogoEnabled" type="checkbox"> LOGO GAMBAR</label>
           <label><input id="swTextEnabled" type="checkbox"> TULISAN</label>
@@ -693,16 +692,15 @@ Pilih gaya visual terlebih dahulu, lalu susun detail karakter yang akan menjadi 
           <label for="swWatermarkText">TEKS WATERMARK</label>
           <input id="swWatermarkText" type="text" maxlength="60" placeholder="Contoh: DI BALIK PINTU RUMAH">
         </div>
-        <div class="sw-settings-grid">
-          <label>UKURAN WATERMARK <output id="swWatermarkSizeValue">14%</output><input id="swWatermarkSize" type="range" min="5" max="35" value="14"></label>
-          <label>TRANSPARANSI WATERMARK <output id="swWatermarkOpacityValue">70%</output><input id="swWatermarkOpacity" type="range" min="10" max="100" value="70"></label>
-          <label>POSISI VERTIKAL <span class="hint">Bisa digeser langsung pada preview</span><input id="swWatermarkY" type="range" min="5" max="95" value="15"></label>
-          <label>WARNA TULISAN <button type="button" class="sw-color-swatch" id="swWatermarkColorSwatch" data-palette="swWatermarkPalette" aria-label="Pilih warna watermark"><span></span></button><div class="sw-palette" id="swWatermarkPalette" hidden></div></label>
+        <div class="sw-settings-grid sw-watermark-controls">
+          <label class="sw-control">UKURAN WATERMARK <output id="swWatermarkSizeValue">14%</output><input id="swWatermarkSize" type="range" min="5" max="35" value="14"></label>
+          <label class="sw-control">TRANSPARANSI WATERMARK <output id="swWatermarkOpacityValue">70%</output><input id="swWatermarkOpacity" type="range" min="10" max="100" value="70"></label>
+          <label class="sw-control">WARNA TULISAN <button type="button" class="sw-color-swatch" id="swWatermarkColorSwatch" aria-label="Pilih warna watermark"><span></span></button><div class="sw-palette" id="swWatermarkPalette" hidden></div></label>
         </div>
         <div class="sw-preview-block"><div class="sw-preview-toolbar"><strong>PREVIEW WATERMARK</strong><span id="swWatermarkPreviewRatio">9:16</span></div>
           <div class="sw-preview-wrap"><div id="swWatermarkPreviewFrame" class="sw-video-preview" data-ratio="9:16"><div class="sw-preview-scene"><div class="sw-scene-light"></div><div class="sw-scene-horizon"></div></div>
-            <div id="swWatermarkPreview" class="sw-watermark-preview" role="button" tabindex="0" aria-label="Geser posisi watermark"><img id="swWatermarkLogoPreview" alt="Logo watermark" hidden><strong id="swWatermarkTextPreview">DI BALIK PINTU RUMAH</strong></div>
-          </div></div><p class="hint">Tarik tulisan atau logo untuk mengubah posisinya.</p>
+            <div id="swWatermarkPreview" class="sw-watermark-preview" role="button" tabindex="0" aria-label="Geser watermark"><img id="swWatermarkLogoPreview" alt="Logo watermark" hidden><strong id="swWatermarkTextPreview">DI BALIK PINTU RUMAH</strong></div>
+          </div></div><p class="hint">Tarik watermark untuk mengatur posisi di video.</p>
         </div>
         <p id="swWatermarkStatus" class="hint" aria-live="polite">Pilih jenis watermark, lalu atur tampilannya di preview.</p>
       </div>
