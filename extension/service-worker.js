@@ -493,7 +493,7 @@ async function sendPromptToChatGPT(prompt, options = {}) {
 // ==========================================
 // GEMINI WEB IMAGE BRIDGE — TANPA IMAGE API BERBAYAR
 // ==========================================
-const GEMINI_IMAGE_URL = "https://gemini.google.com/app";
+const GEMINI_IMAGE_URL = "https://gemini.google.com/share/cabb5ff54a9bbbb074b438c7447f1482";
 const GEMINI_CONTENT_TARGET = "ANIMACUAN_GEMINI_CONTENT";
 let activeGeminiImageTabId = null;
 let geminiImageBusy = false;
@@ -519,26 +519,30 @@ async function waitForGeminiTab(tabId, timeout = 45000) {
   throw new Error("Gemini belum selesai dimuat. Coba lagi sebentar.");
 }
 async function ensureGeminiImageTab() {
+  // Selalu arahkan bridge ke aplikasi TuyulKonten yang dipakai pengguna,
+  // bukan halaman chat Gemini umum (/app).
   const tabs = await chrome.tabs.query({ url: "https://gemini.google.com/*" });
-  let tab = tabs.find(item => item.url && item.url.startsWith("https://gemini.google.com/"));
-  if (!tab) tab = await chrome.tabs.create({ url: GEMINI_IMAGE_URL, active: false });
+  let tab = tabs.find(item => String(item.url || "").startsWith(GEMINI_IMAGE_URL));
+  if (!tab) {
+    tab = await chrome.tabs.create({ url: GEMINI_IMAGE_URL, active: false });
+  }
   await waitForGeminiTab(tab.id);
   if (String(tab.url || "").startsWith("https://accounts.google.com/")) {
     return { tab, status: { ok: true, ready: false, loggedIn: false, loginRequired: true } };
   }
   try {
     const ping = await sendGeminiTabMessage(tab.id, "PING");
-    if (ping && ping.ok) return { tab, status: ping };
+    if (ping && ping.ok && ping.app === "TuyulKonten") return { tab, status: ping };
   } catch {}
   await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["gemini-content.js"] });
-  for (let i = 0; i < 12; i++) {
-    await delay(350);
+  for (let i = 0; i < 20; i++) {
+    await delay(500);
     try {
       const ping = await sendGeminiTabMessage(tab.id, "PING");
-      if (ping && ping.ok) return { tab, status: ping };
+      if (ping && ping.ok && ping.app === "TuyulKonten") return { tab, status: ping };
     } catch {}
   }
-  throw new Error("Penghubung Gemini belum aktif. Muat ulang halaman Gemini dan coba lagi.");
+  throw new Error("Aplikasi Gemini TuyulKonten belum siap. Pastikan halaman share terbuka dan selesai dimuat.");
 }
 async function checkGeminiImageSession() {
   const { tab, status } = await ensureGeminiImageTab();
