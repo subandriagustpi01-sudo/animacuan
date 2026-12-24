@@ -72,21 +72,27 @@ async function analyze(type){
  finally{busy[type]=false;if(btn){btn.disabled=!enabled.checked;btn.textContent=type==='music'?'MUSIC OTOMATIS':'SFX OTOMATIS';}}
 }
 function bind(){
- $('#audioMusicEnabled')?.addEventListener('change',e=>{$('#audioMusicAnalyze').disabled=!e.target.checked;});
- $('#audioSfxEnabled')?.addEventListener('change',e=>{$('#audioSfxAnalyze').disabled=!e.target.checked;});
- $('#audioMusicAnalyze')?.addEventListener('click',()=>analyze('music'));
- $('#audioSfxAnalyze')?.addEventListener('click',()=>analyze('sfx'));
+ const musicOptIn=$('#audioMusicEnabled'),sfxOptIn=$('#audioSfxEnabled');
+ const musicButton=$('#audioMusicAnalyze'),sfxButton=$('#audioSfxAnalyze');
+ if(musicOptIn&&musicButton)musicOptIn.addEventListener('change',e=>{musicButton.disabled=!e.target.checked;});
+ if(sfxOptIn&&sfxButton)sfxOptIn.addEventListener('change',e=>{sfxButton.disabled=!e.target.checked;});
+ if(musicButton)musicButton.addEventListener('click',()=>analyze('music'));
+ if(sfxButton)sfxButton.addEventListener('click',()=>analyze('sfx'));
 }
 window.ANIMACUAN_AUDIO={getPlan:()=>JSON.parse(JSON.stringify(plans)),render:()=>{renderResults('music');renderResults('sfx');},reload:()=>{readPlan();renderResults('music');renderResults('sfx');}};
-document.addEventListener('DOMContentLoaded',async()=>{
+async function initAudioManager(){
+ if(window.__ANIMACUAN_AUDIO_INITIALIZED__)return;
+ window.__ANIMACUAN_AUDIO_INITIALIZED__=true;
  readPlan();
  const musicOptIn=$('#audioMusicEnabled'),sfxOptIn=$('#audioSfxEnabled');
  if(musicOptIn)musicOptIn.checked=false;
  if(sfxOptIn)sfxOptIn.checked=false;
  bind();renderResults('music');renderResults('sfx');
+ if($('#audioMusicAnalyze'))$('#audioMusicAnalyze').disabled=!musicOptIn?.checked;
+ if($('#audioSfxAnalyze'))$('#audioSfxAnalyze').disabled=!sfxOptIn?.checked;
  try{await Promise.all([scanLibrary('music'),scanLibrary('sfx')]);setStatus('Library offline berhasil diperiksa. Pilih Musik atau SFX untuk menjalankan analisis AI.');}
  catch(e){setStatus('Pemeriksaan Library gagal: '+e.message,true);}
- $('#audioMusicAnalyze').disabled=!$('#audioMusicEnabled')?.checked;
- $('#audioSfxAnalyze').disabled=!$('#audioSfxEnabled')?.checked;
-});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initAudioManager,{once:true});
+else initAudioManager();
 })();
