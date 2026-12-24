@@ -7,6 +7,7 @@ import {
   getFirstEncodableVideoCodec, getFirstEncodableAudioCodec
 } from "./vendor/mediabunny.min.mjs";
 
+const API = "http://127.0.0.1:8765";
 const DB_NAME = "animacuan_storyboard_images_v1";
 const DB_STORE = "images";
 const $ = (id) => document.getElementById(id);
@@ -51,39 +52,38 @@ function drawScene(ctx, bitmap, scene, progress, index, W, H) {
 }
 function drawSubtitle(ctx, cue, style, W, H, t) {
   if (!style.subtitleEnabled || !cue) return;
-  const fontSize = clamp(style.fontSize, 18, 96) * (W / (style.ratio === "16:9" ? 1920 : 1080));
-  const x = W * clamp(style.subtitleX ?? 50, 5, 95) / 100;
-  const y = H * clamp(style.subtitleY ?? 82, 5, 95) / 100;
+  const fontSize = clamp(style.fontSize,18,96) * (W / (style.ratio === "16:9" ? 1920 : 1080));
+  const x = W * clamp(style.subtitleX ?? 50,5,95) / 100;
+  const y = H * clamp(style.subtitleY ?? 82,5,95) / 100;
+  const words = Array.isArray(cue.wordTimings) && cue.wordTimings.length
+    ? cue.wordTimings : String(cue.text || "").trim().split(/\\s+/).filter(Boolean).map((text,i,a)=>({text,start:Number(cue.start)+(Number(cue.end)-Number(cue.start))*i/a.length,end:Number(cue.start)+(Number(cue.end)-Number(cue.start))*(i+1)/a.length}));
+  const per = clamp(style.wordsPerLine,3,5), lines=[];
+  for(let i=0;i<words.length;i+=per) lines.push(words.slice(i,i+per));
   ctx.save();
-  ctx.font = "700 " + Math.max(18, fontSize) + "px " + (style.font || "Arial") + ", sans-serif";
-  ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  ctx.lineJoin = "round"; ctx.lineWidth = Math.max(2, fontSize * .12);
-  ctx.strokeStyle = style.outlineColor || "#000000";
-  ctx.fillStyle = style.textColor || "#FFFFFF";
-  const words = String(cue.text || "").split(/\s+/);
-  const per = clamp(style.wordsPerLine, 3, 5);
-  const lines = [];
-  for (let i = 0; i < words.length; i += per) lines.push(words.slice(i, i + per).join(" "));
-  const lineH = fontSize * 1.2;
-  const startY = y - ((lines.length - 1) * lineH) / 2;
-  lines.forEach((line, i) => {
-    const yy = startY + i * lineH;
-    ctx.strokeText(line, x, yy);
-    ctx.fillText(line, x, yy);
-  });
+  ctx.font = "700 "+Math.max(18,fontSize)+"px "+(style.font||"Arial")+", sans-serif";
+  ctx.textAlign="left";ctx.textBaseline="middle";ctx.lineJoin="round";
+  const lineH=fontSize*1.2;
+  const widths=lines.map(line=>line.reduce((sum,w,i)=>sum+ctx.measureText(w.text).width+(i?ctx.measureText(" ").width:0),0));
+  const maxW=Math.max(0,...widths), blockH=lines.length*lineH;
+  const bgAlpha=clamp(style.subtitleBgOpacity??15,0,100)/100;
+  if(bgAlpha){ctx.globalAlpha=bgAlpha;ctx.fillStyle=style.subtitleBgColor||"#000000";ctx.fillRect(x-maxW/2-fontSize*.3,y-blockH/2-fontSize*.15,maxW+fontSize*.6,blockH+fontSize*.3);ctx.globalAlpha=1;}
+  lines.forEach((line,li)=>{let xx=x-widths[li]/2;const yy=y-blockH/2+(li+.5)*lineH;line.forEach((w,wi)=>{const active=style.karaokeEnabled&&t>=Number(w.start)&&t<Number(w.end);ctx.lineWidth=Math.max(2,fontSize*.12);ctx.strokeStyle=style.outlineColor||"#000000";ctx.fillStyle=active?(style.karaokeColor||"#F5D76E"):(style.textColor||"#FFFFFF");ctx.strokeText(w.text,xx,yy);ctx.fillText(w.text,xx,yy);xx+=ctx.measureText(w.text).width+(wi<line.length-1?ctx.measureText(" ").width:0);});});
   ctx.restore();
 }
-function drawWatermark(ctx, style, W, H) {
-  if (!style.watermarkEnabled || !style.textEnabled || !String(style.watermarkText || "").trim()) return;
-  ctx.save();
-  ctx.globalAlpha = clamp(style.watermarkOpacity, 10, 100) / 100;
-  ctx.fillStyle = style.watermarkColor || "#FFFFFF";
-  ctx.font = "700 " + Math.max(18, W * clamp(style.watermarkSize, 5, 35) / 100 * .18) + "px Arial,sans-serif";
-  ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  ctx.shadowColor = "#000000"; ctx.shadowBlur = 5;
-  ctx.fillText(String(style.watermarkText).slice(0, 60), W * clamp(style.watermarkX ?? 84, 5, 95) / 100, H * clamp(style.watermarkY ?? 15, 5, 95) / 100, W * .85);
+
+function drawWatermark(ctx, style, W, H, logo) {
+  if(!style.watermarkEnabled)return;
+  const hasText=style.textEnabled&&String(style.watermarkText||"").trim();
+  const hasLogo=style.logoEnabled&&logo;
+  if(!hasText&&!hasLogo)return;
+  const x=W*clamp(style.watermarkX??84,5,95)/100,y=H*clamp(style.watermarkY??15,5,95)/100;
+  ctx.save();ctx.globalAlpha=clamp(style.watermarkOpacity,10,100)/100;
+  let cursor=x;
+  if(hasLogo){const maxW=W*clamp(style.watermarkSize,5,35)/100*.95,maxH=H*.12,scale=Math.min(maxW/logo.width,maxH/logo.height,1),w=logo.width*scale,h=logo.height*scale;ctx.drawImage(logo,cursor-w/2,y-h/2,w,h);cursor+=w/2+Math.max(8,W*.008);}
+  if(hasText){ctx.fillStyle=style.watermarkColor||"#FFFFFF";ctx.font="700 "+Math.max(18,W*clamp(style.watermarkSize,5,35)/100*.18)+"px Arial,sans-serif";ctx.textAlign=hasLogo?"left":"center";ctx.textBaseline="middle";ctx.shadowColor="#000000";ctx.shadowBlur=5;ctx.fillText(String(style.watermarkText).slice(0,60),cursor,y,W*.8);}
   ctx.restore();
 }
+
 function getCue(cues, time) {
   return (cues || []).find(c => time >= Number(c.start) && time <= Number(c.end)) || null;
 }
@@ -97,7 +97,49 @@ async function createWritableTarget(fileHandle) {
   });
   return { target: new StreamTarget(stream, { chunked: true }), abort: () => stream.abort?.() };
 }
-async function renderAttempt({ scenes, audioBuffer, style, fileHandle, width, height, fps, onProgress, signal }, hardwareAcceleration) {
+function sceneRange(item, scenes, total, type) {
+  const hint=String(item.placement||item.scene||item.action||"").toLowerCase();
+  const m=hint.match(/(?:scene|sc|adegan)\\s*(\\d+)(?:\\s*(?:-|–|sampai|hingga)\\s*(\\d+))?/i);
+  let first=m?Number(m[1]):Number(item.sceneNumber)||null,last=m&&m[2]?Number(m[2]):first;
+  if(first==null){const words=hint.split(/[^\\p{L}\\p{N}]+/u).filter(x=>x.length>=4);let best=-1,score=0;scenes.forEach((s,i)=>{const n=words.filter(w=>String(s.narration||"").toLowerCase().includes(w)).length;if(n>score){score=n;best=i;}});if(best>=0)first=best+1;}
+  if(!first||first<1||first>scenes.length)first=1;
+  if(!last||last<first||last>scenes.length)last=first;
+  const start=Math.max(0,Number(scenes[first-1].startSeconds)||0);
+  const end=Math.min(total,Math.max(start+.1,Number(scenes[last-1].endSeconds)||total));
+  return {start,end};
+}
+async function loadLibraryAudio(type,name){
+  const response=await fetch(API+"/audio/file?type="+encodeURIComponent(type)+"&name="+encodeURIComponent(name),{cache:"no-store"});
+  if(!response.ok)throw new Error("File "+type+" Library tidak dapat dibaca: "+name);
+  return response.blob();
+}
+async function mixProjectAudio(voice,plan,scenes,onStatus){
+  const context=new AudioContext({sampleRate:voice.sampleRate});
+  try{
+    const channels=Array.from({length:voice.numberOfChannels},(_,i)=>voice.getChannelData(i));
+    const total=Math.max(voice.duration,Number(scenes[scenes.length-1]?.endSeconds)||0);
+    const items=[...(plan.music||[]).filter(x=>x.applied&&x.libraryFile).map(x=>({...x,kind:"music"})),...(plan.sfx||[]).filter(x=>x.applied&&x.libraryFile).map(x=>({...x,kind:"sfx"}))];
+    for(let i=0;i<items.length;i++){
+      const item=items[i];onStatus?.("Memuat "+(item.kind==="music"?"musik":"SFX")+" Library "+(i+1)+"/"+items.length+"...");
+      const blob=await loadLibraryAudio(item.kind,item.libraryFile),decoded=await context.decodeAudioData(await blob.arrayBuffer());
+      const range=sceneRange(item,scenes,total,item.kind),startFrame=Math.floor(range.start*voice.sampleRate),endFrame=Math.min(channels[0].length,Math.floor(range.end*voice.sampleRate));
+      const gain=Math.pow(10,clamp(item.volumeDb??(item.kind==="music"?-24:-20),-60,0)/20);
+      const fadeIn=Math.max(0,Number(item.fadeInSeconds)||(item.kind==="music"?1.5:0)),fadeOut=Math.max(0,Number(item.fadeOutSeconds)||(item.kind==="music"?1.5:0));
+      for(let frame=startFrame;frame<endFrame;frame++){
+        const elapsed=frame/voice.sampleRate-range.start;
+        const sourceFrame=item.kind==="music"?Math.floor((elapsed*decoded.sampleRate)%Math.max(1,decoded.length)):Math.floor(elapsed*decoded.sampleRate);
+        if(sourceFrame<0||sourceFrame>=decoded.length)continue;
+        const fade=Math.max(0,Math.min(1,fadeIn?elapsed/fadeIn:1,fadeOut?(range.end-frame/voice.sampleRate)/fadeOut:1));
+        const level=gain*fade*(item.kind==="music"?.22:1);
+        for(let c=0;c<channels.length;c++)channels[c][frame]+=decoded.getChannelData(Math.min(c,decoded.numberOfChannels-1))[sourceFrame]*level;
+      }
+    }
+    for(const channel of channels)for(let i=0;i<channel.length;i++)channel[i]=Math.max(-.98,Math.min(.98,channel[i]));
+    return voice;
+  }finally{await context.close();}
+}
+
+async function renderAttempt({ scenes, audioBuffer, style, fileHandle, width, height, fps, onProgress, signal, logo }, hardwareAcceleration) {
   const videoCodec = await getFirstEncodableVideoCodec(["avc", "vp9", "av1"], { width, height, hardwareAcceleration });
   if (!videoCodec) throw new Error("Browser ini tidak menyediakan encoder video WebCodecs yang cocok.");
   const audioCodec = await getFirstEncodableAudioCodec(["aac", "opus"], { numberOfChannels: audioBuffer.numberOfChannels, sampleRate: audioBuffer.sampleRate });
@@ -143,7 +185,7 @@ async function renderAttempt({ scenes, audioBuffer, style, fileHandle, width, he
       drawScene(ctx, activeBitmap, item.scene, p, item.i, width, height);
       const cue = getCue(style.cues, t);
       drawSubtitle(ctx, cue, style, width, height, t);
-      drawWatermark(ctx, style, width, height);
+      drawWatermark(ctx, style, width, height, logo);
       await video.add(t, 1 / fps);
       if (frame % fps === 0) onProgress?.(frame / frames);
     }
@@ -197,64 +239,40 @@ async function getRenderSource() {
   return { source, scenes: saved.scenes };
 }
 async function startRender() {
-  const button = $("exportButton"), message = $("exportMessage");
-  if (!button || button.dataset.busy === "1") return;
-  let fileHandle = null;
-  try {
-    if (window.__ANIMACUAN_VIDEO_MODE === "animation") {
-      if (message) message.textContent = "Renderer Video Animasi belum dipasang. Mesin ini khusus Video Narasi.";
-      return;
+  const button=$("exportButton"),message=$("exportMessage");
+  if(!button||button.dataset.busy==="1")return;
+  let logo=null,fileHandle=null;
+  try{
+    if(window.__ANIMACUAN_VIDEO_MODE==="animation")throw new Error("Mesin ini khusus Video Narasi. Renderer Video Animasi dibuat terpisah.");
+    if(window.showSaveFilePicker)fileHandle=await window.showSaveFilePicker({suggestedName:"ANIMACUAN-"+new Date().toISOString().slice(0,10)+".mp4",types:[{description:"Video MP4",accept:{"video/mp4":[".mp4"]}}]});
+    button.dataset.busy="1";button.disabled=true;
+    const status=t=>{if(message)message.textContent=t;};
+    status("Memeriksa Voice Over dan storyboard...");
+    const {source,scenes}=await getRenderSource();
+    const voiceBuffer=await decodeAudio(source.audioBlob);
+    const sw=window.ANIMACUAN_SUBTITLE_WATERMARK?.getState?.()||{};
+    const ratio=document.querySelector('input[name="format"]:checked')?.value||"9:16";
+    const width=ratio==="16:9"?1280:720,height=ratio==="16:9"?720:1280;
+    const style={...sw,ratio,cues:window.ANIMACUAN_SUBTITLE_WATERMARK?.getCues?.()||[]};
+    const plan=window.ANIMACUAN_AUDIO?.getPlan?.()||{music:[],sfx:[]};
+    const missing=[...(plan.music||[]),...(plan.sfx||[])].filter(x=>x.applied&&!x.libraryFile);
+    if(missing.length)throw new Error("Ada musik/SFX yang diterapkan tetapi file Library belum tersedia. Lengkapi file sebelum render.");
+    status("Menyiapkan audio Voice Over dan Library Musik/SFX...");
+    const audioBuffer=await mixProjectAudio(voiceBuffer,plan,scenes,status);
+    if(style.watermarkEnabled&&style.logoEnabled&&style.logoDataUrl){
+      try{logo=await createImageBitmap(await(await fetch(style.logoDataUrl)).blob());}
+      catch{throw new Error("Logo watermark tidak terbaca. Pilih ulang file logo di tahap Subtitle & Watermark.");}
     }
-    if (window.showSaveFilePicker) {
-      fileHandle = await window.showSaveFilePicker({
-        suggestedName: "ANIMACUAN-" + new Date().toISOString().slice(0, 10) + ".mp4",
-        types: [{ description: "Video MP4", accept: { "video/mp4": [".mp4"] } }]
-      });
-    }
-    button.dataset.busy = "1"; button.disabled = true;
-    const setStatus = text => { if (message) message.textContent = text; };
-    setStatus("Memeriksa Voice Over dan storyboard...");
-    const { source, scenes } = await getRenderSource();
-    const audioBuffer = await decodeAudio(source.audioBlob);
-    const sw = window.ANIMACUAN_SUBTITLE_WATERMARK?.getState?.() || {};
-    const ratio = document.querySelector('input[name="format"]:checked')?.value || "9:16";
-    const width = ratio === "16:9" ? 1280 : 720;
-    const height = ratio === "16:9" ? 720 : 1280;
-    const style = { ...sw, ratio, cues: window.ANIMACUAN_SUBTITLE_WATERMARK?.getCues?.() || [] };
-    const audioPlan = window.ANIMACUAN_AUDIO?.getPlan?.() || { music: [], sfx: [] };
-    const hasMusic = (audioPlan.music || []).some(item => item.applied && item.libraryFile);
-    const hasSfx = (audioPlan.sfx || []).some(item => item.applied && item.libraryFile);
-    const notices = [];
-    if (sw.logoEnabled && sw.watermarkEnabled) notices.push("logo watermark belum ikut dirender");
-    if (hasMusic || hasSfx) notices.push("musik/SFX Library belum ikut dicampur");
-    setStatus((notices.length ? "Catatan: " + notices.join("; ") + ". " : "") +
-      "Menyiapkan render " + scenes.length + " scene, " + Math.round(audioBuffer.duration) + " detik...");
-    const renderedBlob = await renderMp4({
-      scenes, audioBuffer, style, fileHandle, width, height, fps: 24,
-      onProgress: p => setStatus("Merender video... " + Math.round(p * 100) + "%"),
-      onStatus: setStatus
-    });
-    if (fileHandle) {
-      setStatus("Render MP4 selesai. File sudah disimpan.");
-    } else if (renderedBlob) {
-      const url = URL.createObjectURL(renderedBlob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = "ANIMACUAN-" + new Date().toISOString().slice(0, 10) + ".mp4";
-      document.body.appendChild(link); link.click(); link.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 60000);
-      setStatus("Render selesai. Unduhan MP4 sudah dimulai melalui browser.");
-    } else {
-      throw new Error("Browser tidak mengembalikan file MP4.");
-    }
-  } catch (error) {
-    if (message) message.textContent = "Render gagal: " + (error?.message || error);
-    console.error("[ANIMACUAN RENDER]", error);
-  } finally {
-    button.dataset.busy = "0";
-    button.disabled = false;
-  }
+    status("Menyiapkan "+scenes.length+" scene · "+Math.round(audioBuffer.duration)+" detik...");
+    const rendered=await renderMp4({scenes,audioBuffer,style,logo,fileHandle,width,height,fps:24,
+      onProgress:p=>status("Merender MP4... "+Math.round(p*100)+"%"),onStatus:status});
+    if(fileHandle)status("Render MP4 selesai. File sudah disimpan.");
+    else if(rendered){const url=URL.createObjectURL(rendered),link=document.createElement("a");link.href=url;link.download="ANIMACUAN-"+new Date().toISOString().slice(0,10)+".mp4";document.body.appendChild(link);link.click();link.remove();await new Promise(r=>setTimeout(r,1000));URL.revokeObjectURL(url);status("Render selesai. Unduhan MP4 sudah dimulai.");}
+    else throw new Error("Browser tidak mengembalikan file MP4.");
+  }catch(error){if(message)message.textContent="Render gagal: "+(error?.message||error);console.error("[ANIMACUAN RENDER]",error);}
+  finally{if(logo)try{logo.close();}catch{}if(button){button.dataset.busy="0";button.disabled=false;}}
 }
+
 function initRenderEngine() {
   const button = $("exportButton"), message = $("exportMessage");
   if (!button) return;
