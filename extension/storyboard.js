@@ -578,6 +578,14 @@ function setStoryboardMode(mode) {
 }
 
 function selectedStoryboardVisualStyle() {
+  const selected = window.__animacuanSelectedNarrationStyle;
+  if (selected) {
+    return {
+      family: selected.family || "Gaya Narasi",
+      name: selected.name || "Gaya visual ANIMACUAN",
+      prompt: selected.prompt || "cinematic narrative illustration, vertical 9:16, no text, no watermark"
+    };
+  }
   const familyId = $("#narrationFamilySelect")?.value || "";
   const styleId = $("#narrationStyleSelect")?.value || "";
   const catalog = window.__animacuanStyleLibrary;
