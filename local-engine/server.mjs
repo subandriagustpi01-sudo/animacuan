@@ -1069,6 +1069,7 @@ async function repairSerialEpisodeDurations(episodes, body) {
     const seconds = settings.episodeDurations[index] || settings.episodeDuration;
     const minimumWords = Math.round(seconds / 60 * 120);
     const maximumWords = Math.round(seconds / 60 * 140);
+    const acceptedMinimumWords = Math.max(1, minimumWords - Math.max(10, Math.ceil(minimumWords * 0.03)));
     // Arahkan hasil perbaikan ke dekat batas atas rentang agar ada jarak aman
     // dari batas minimum, tanpa melewati durasi maksimal.
     const targetWords = maximumWords - 5;
@@ -1181,14 +1182,14 @@ Keluarkan hanya JSON valid:
       if (words >= minimumWords && words <= maximumWords) break;
     }
 
-    if (words < minimumWords || words > maximumWords) {
+    if (words < acceptedMinimumWords || words > maximumWords) {
       throw new Error(
-        `Durasi Episode ${index + 1} belum sesuai setelah ${MAX_REPAIR_ATTEMPTS} tahap perbaikan: ${words} kata; target ${minimumWords}-${maximumWords} kata (${seconds} detik). Naskah tidak diterima. Versi terbaik tetap dipertahankan. Silakan ulangi penyusunan naskah.`
+        `Durasi Episode ${index + 1} belum sesuai setelah ${MAX_REPAIR_ATTEMPTS} tahap perbaikan: ${words} kata; target ideal ${minimumWords}-${maximumWords} kata (${seconds} detik), batas toleransi minimum ${acceptedMinimumWords} kata. Versi terbaik tetap dipertahankan. Silakan coba ulangi penyusunan naskah.`
       );
     }
 
     console.log(
-      `[ANIMACUAN DURATION] Episode ${index + 1} lolos setelah validasi: ${words} kata; target ${minimumWords}-${maximumWords}.`
+      `[ANIMACUAN DURATION] Episode ${index + 1} diterima: ${words} kata; target ideal ${minimumWords}-${maximumWords}, batas toleransi ${acceptedMinimumWords}.`
     );
 
     repairedEpisodes.push({
