@@ -48,6 +48,7 @@
       #projectHome .pm-card{border:1px solid #3b526f;background:#172941;border-radius:12px;padding:12px;margin:9px 0}
       #projectHome .pm-card-top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
       #projectHome .pm-title{display:inline-block;max-width:100%;font-size:14px;font-weight:900;color:#172338;background:linear-gradient(135deg,#f4d58f,#d5ad61);border:1px solid #f8dfaa;border-radius:8px;padding:7px 10px;overflow-wrap:anywhere;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+      #pmHistoryProjects .pm-title{text-transform:uppercase}
       #projectHome .pm-type{display:inline-block;margin-top:6px;padding:3px 7px;border-radius:5px;background:#344c6c;color:#f3d69a;font-size:10px;font-weight:900;letter-spacing:.35px}
       #projectHome .pm-meta{font-size:11px;color:#aebed2;margin-top:7px}
       #projectHome .pm-card-actions{display:flex;gap:7px;margin-top:10px}
