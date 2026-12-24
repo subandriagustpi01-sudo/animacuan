@@ -532,7 +532,7 @@ async function ensureGeminiImageTab() {
   }
   try {
     const ping = await sendGeminiTabMessage(tab.id, "PING");
-    if (ping && ping.ok && ping.app === "TuyulKonten") return { tab, status: ping };
+    if (ping && ping.ok && ping.app === "TuyulKonten" && ping.ready === true) return { tab, status: ping };
   } catch {}
   await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["gemini-content.js"] });
   for (let i = 0; i < 20; i++) {
