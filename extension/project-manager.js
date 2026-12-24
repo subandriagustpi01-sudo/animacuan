@@ -476,6 +476,10 @@
     main.addEventListener('input', event => {
       const section = event.target.closest('.step');
       if (section?.id) activeProject.currentStage = section.id;
+      if (event.target?.id === 'storyTitle' && activeProject) {
+        activeProject.title = String(event.target.value || '').trim().slice(0, 180) || 'Project Baru';
+        updateWorkspaceBar();
+      }
       scheduleSave();
     }, true);
     main.addEventListener('change', event => {
@@ -700,6 +704,8 @@
       localStorage.setItem(ACTIVE_KEY,id);
       showWorkspace();
       await restoreSnapshot(result.snapshot||{});
+      const titleInput = $pm('#storyTitle');
+      if (titleInput && !String(titleInput.value || '').trim()) titleInput.value = activeProject.title || '';
       const stage=activeProject.currentStage;
       if(stage){
         setTimeout(()=>{
@@ -721,9 +727,12 @@
     buildWorkspaceBar();
     bindAutosave();
     document.addEventListener('animacuan:idea-selected', event => {
-      const title = String(event.detail?.title || '').trim().slice(0, 180);
-      if (!activeProject || !title) return;
-      activeProject.title = title;
+      const ideaTitle = String(event.detail?.title || '').trim().slice(0, 180);
+      if (!activeProject || !ideaTitle) return;
+      const titleInput = $pm('#storyTitle');
+      if (titleInput && !String(titleInput.value || '').trim()) titleInput.value = ideaTitle;
+      const projectTitle = String(titleInput?.value || '').trim().slice(0, 180) || ideaTitle;
+      activeProject.title = projectTitle;
       updateWorkspaceBar();
       scheduleSave();
     });
