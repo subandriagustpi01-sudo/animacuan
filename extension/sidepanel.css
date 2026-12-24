@@ -1449,3 +1449,45 @@ select,textarea,.connection input,.step input[type="text"],.step input[type="pas
 .sw-subtitle-preview{min-height:0;display:block;align-items:initial;justify-content:initial}
 .sw-watermark-preview{min-height:0;height:auto;background:transparent;text-shadow:none;flex-wrap:wrap}
 .sw-watermark-preview img{width:100%;height:auto}
+
+/* SUBTITLE KARAOKE — RINGKAS DAN HORIZONTAL */
+#subtitleSection .sw-panel{padding:10px;margin:9px 0;gap:9px;border-radius:11px}
+#subtitleSection .sw-panel-head{align-items:center;gap:7px}
+#subtitleSection .sw-panel-head h3{font-size:12px;margin:0}
+#subtitleSection .sw-panel-head .hint{font-size:10px;line-height:1.3}
+#subtitleSection .sw-toolbar{gap:5px}
+#subtitleSection .sw-toolbar button{flex:0 1 auto;min-height:29px;padding:6px 8px;font-size:9px}
+#subtitleSection .sw-editor-group{gap:5px}
+#subtitleSection .sw-editor-group h4{font-size:10px}
+#subtitleSection .sw-editor-group>.hint{font-size:9px;margin:0}
+#subtitleSection .sw-font-choices{display:flex;flex-direction:row;flex-wrap:wrap;gap:4px}
+#subtitleSection .sw-font-choices button{flex:0 0 auto;min-height:27px;padding:4px 7px;font-size:11px;border-radius:6px}
+#subtitleSection .sw-settings-grid{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px 10px}
+#subtitleSection .sw-settings-grid>label{display:flex;flex:0 1 auto;flex-direction:row;align-items:center;gap:5px;min-width:0;font-size:9px;white-space:nowrap}
+#subtitleSection .sw-settings-grid input[type=range]{width:76px;max-width:22vw;height:14px}
+#subtitleSection .sw-settings-grid output{font-size:9px}
+#subtitleSection .sw-color-swatch{width:23px;height:21px;padding:2px;border-radius:5px}
+#subtitleSection .sw-palette{grid-template-columns:repeat(6,23px);gap:3px;padding:6px}
+#subtitleSection .sw-palette button{width:23px;height:23px}
+#subtitleSection .sw-inline-control{display:inline-flex;align-items:center;gap:3px}
+#subtitleSection .sw-inline-control input{accent-color:var(--gold);margin:0}
+#subtitleSection .sw-preview-block{display:grid;gap:4px}
+#subtitleSection .sw-preview-toolbar{margin:0}
+#subtitleSection .sw-preview-toolbar strong{font-size:9px;letter-spacing:.06em;color:var(--gold-light)}
+#subtitleSection .sw-preview-toolbar span{font-size:9px;color:var(--muted)}
+#subtitleSection .sw-preview-wrap{width:max-content;max-width:100%;padding:4px;margin:0 auto;border-radius:7px}
+#subtitleSection .sw-video-preview{width:138px;max-height:none;border-radius:5px}
+#subtitleSection .sw-video-preview[data-ratio="9:16"]{width:94px;aspect-ratio:9/16}
+#subtitleSection .sw-video-preview[data-ratio="16:9"]{width:190px;aspect-ratio:16/9}
+#subtitleSection .sw-preview-block .hint{font-size:9px;text-align:center;margin:0}
+#subtitleSection .sw-subtitle-preview{min-width:0;max-width:92%;padding:3px 4px;font-size:10px;line-height:1.2;white-space:normal;text-align:center;overflow-wrap:anywhere}
+#subtitleSection .sw-watermark-preview{max-width:85%;padding:3px 4px;border:1px dashed #ffffff55;gap:3px}
+#subtitleSection .sw-watermark-preview img{max-width:40px;max-height:28px}
+#subtitleSection .sw-watermark-preview strong{font-size:8px}
+#subtitleSection .sw-cue-list{gap:5px;max-height:300px}
+#subtitleSection .sw-cue{padding:7px;gap:5px;border-radius:8px}
+#subtitleSection .sw-cue textarea{min-height:42px}
+#subtitleSection .sw-cue input,#subtitleSection .sw-cue textarea{font-size:10px;padding:6px}
+#subtitleSection .sw-cue label{font-size:9px}
+#subtitleSection .sw-note{padding:7px 8px;font-size:9px}
+@media(max-width:420px){#subtitleSection .sw-settings-grid>label{white-space:normal}#subtitleSection .sw-settings-grid input[type=range]{width:64px}#subtitleSection .sw-video-preview[data-ratio="9:16"]{width:82px}#subtitleSection .sw-video-preview[data-ratio="16:9"]{width:160px}}
