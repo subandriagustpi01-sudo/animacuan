@@ -54,7 +54,7 @@ function getScripts(){
  return {script,voiceScript:voice||script};
 }
 async function analyze(type){
- if(busy[type])return;
+ if(busy[type]){setStatus('Analisis '+(type==='music'?'Musik':'SFX')+' masih berjalan. Tunggu sampai selesai.');return;}
  const enabled=$(type==='music'?'#audioMusicEnabled':'#audioSfxEnabled');
  if(!enabled?.checked){setStatus('Centang Aktifkan '+(type==='music'?'Musik':'SFX')+' terlebih dahulu.',true);return;}
  const data=getScripts();if(!data.script){setStatus('Naskah belum tersedia. Susun atau tempel naskah terlebih dahulu.',true);return;}
@@ -76,9 +76,18 @@ function bind(){
  const musicButton=$('#audioMusicAnalyze'),sfxButton=$('#audioSfxAnalyze');
  if(musicOptIn&&musicButton)musicOptIn.addEventListener('change',e=>{musicButton.disabled=!e.target.checked;});
  if(sfxOptIn&&sfxButton)sfxOptIn.addEventListener('change',e=>{sfxButton.disabled=!e.target.checked;});
- if(musicButton)musicButton.addEventListener('click',()=>analyze('music'));
- if(sfxButton)sfxButton.addEventListener('click',()=>analyze('sfx'));
 }
+// Tangkap klik dari level dokumen agar tombol Music tetap terlayani meski listener elemen gagal terpasang.
+document.addEventListener('click',event=>{
+ const target=event.target;
+ const button=target?.closest?.('#audioMusicAnalyze, #audioSfxAnalyze');
+ if(!button)return;
+ const type=button.id==='audioMusicAnalyze'?'music':'sfx';
+ event.preventDefault();
+ event.stopImmediatePropagation();
+ setStatus('Perintah '+(type==='music'?'MUSIC':'SFX')+' OTOMATIS diterima. Menyiapkan analisis...');
+ analyze(type);
+},true);
 window.ANIMACUAN_AUDIO={getPlan:()=>JSON.parse(JSON.stringify(plans)),render:()=>{renderResults('music');renderResults('sfx');},reload:()=>{readPlan();renderResults('music');renderResults('sfx');}};
 async function initAudioManager(){
  if(window.__ANIMACUAN_AUDIO_INITIALIZED__)return;
