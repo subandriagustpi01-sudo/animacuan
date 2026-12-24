@@ -1099,3 +1099,24 @@ footer span:last-child { color: var(--gold-light); }
 .storyboard-style-card h3{margin:0 0 12px;font-size:13px;font-weight:800;letter-spacing:.04em}
 .storyboard-style-card label{display:block;margin:10px 0 6px;font-size:12px;font-weight:800}
 .storyboard-style-card select{width:100%;box-sizing:border-box}
+
+
+/* GALERI STYLE VIDEO NARASI — kartu thumbnail dalam panel scroll */
+.storyboard-style-card{min-width:0}
+.storyboard-style-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.storyboard-style-heading>div{min-width:0}
+.storyboard-style-heading .hint{margin:4px 0 10px}
+.style-count{flex:0 0 auto;padding:5px 8px;border-radius:999px;background:#243a59;color:#f3c66a;font-size:10px;font-weight:850;white-space:nowrap}
+.narration-style-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;max-height:390px;overflow-y:auto;overflow-x:hidden;padding:3px 5px 5px 2px;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#c49a4c #e5eaf1}
+.narration-style-gallery::-webkit-scrollbar{width:7px}
+.narration-style-gallery::-webkit-scrollbar-track{background:#e5eaf1;border-radius:8px}
+.narration-style-gallery::-webkit-scrollbar-thumb{background:#c49a4c;border-radius:8px}
+.narration-style-family{grid-column:1/-1;margin:7px 0 0;padding:7px 9px;border-radius:7px;background:#e8edf5;color:#20324a;font-size:10px;font-weight:900;letter-spacing:.06em}
+.narration-style-option{display:block;min-width:0;margin:0;padding:6px;border:1px solid #cbd5e2;border-radius:10px;background:#fff;color:#20324a;text-align:left;cursor:pointer;transition:border-color .15s,box-shadow .15s,background .15s}
+.narration-style-option:hover{border-color:#bd913f}
+.narration-style-option[aria-pressed="true"]{border:2px solid #c99436;padding:5px;background:#fff9eb;box-shadow:0 0 0 2px rgba(201,148,54,.15)}
+.narration-style-thumb{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:6px;background:#dce4ef}
+.narration-style-name{display:block;margin:7px 1px 2px;font-size:11px;font-weight:850;line-height:1.3}
+.narration-style-family-name{display:block;margin:0 1px;color:#64748b;font-size:9px;line-height:1.3}
+.narration-style-option:focus-visible{outline:3px solid #d6a64e;outline-offset:2px}
+@media(max-width:360px){.narration-style-gallery{gap:7px;max-height:350px}.narration-style-option{padding:5px}.narration-style-name{font-size:10px}}
