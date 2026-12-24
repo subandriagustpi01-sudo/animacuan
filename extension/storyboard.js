@@ -714,6 +714,15 @@ function setStoryboardMode(mode) {
   }
   if (narrationPanel) narrationPanel.hidden = !narration;
   if (animationPanel) animationPanel.hidden = narration;
+
+  // Beri tahu Project Manager setiap kali alur produksi dipilih atau dipulihkan.
+  // Metadata project mengikuti mode storyboard yang benar-benar aktif.
+  window.dispatchEvent(new CustomEvent("animacuan:video-mode-changed", {
+    detail: {
+      mode: narration ? "narration" : "animation",
+      videoType: narration ? "Video Narasi" : "Video Animasi"
+    }
+  }));
 }
 
 function selectedStoryboardVisualStyle() {
