@@ -14,10 +14,8 @@ function buildFontChoices(){
  Array.from(select.options).forEach(option=>{
   const name=option.value,label=option.textContent.split(' — ')[0],button=document.createElement('button');
   button.type='button';button.dataset.font=name;
-  button.style.fontFamily='"'+name+'",serif';
-  const sample=document.createElement('span');sample.className='sw-font-sample';sample.textContent='Aa Gg 123';
-  const caption=document.createElement('span');caption.className='sw-font-name';caption.textContent=label;
-  button.append(sample,caption);
+  button.textContent=label;
+  button.style.fontFamily='"'+name+'",sans-serif';
   button.setAttribute('aria-label','Gunakan font '+label);
   button.setAttribute('aria-pressed',String(name===select.value));
   button.addEventListener('click',()=>{select.value=name;applyPreview();});
