@@ -47,7 +47,7 @@
       #projectHome button.pm-primary{background:#d5ad61;color:#182338;border-color:#e3c27e}
       #projectHome .pm-card{border:1px solid #3b526f;background:#172941;border-radius:12px;padding:12px;margin:9px 0}
       #projectHome .pm-card-top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
-      #projectHome .pm-title{font-size:14px;font-weight:800;color:#f5f7fb;overflow-wrap:anywhere}
+      #projectHome .pm-title{display:inline-block;max-width:100%;font-size:14px;font-weight:900;color:#172338;background:linear-gradient(135deg,#f4d58f,#d5ad61);border:1px solid #f8dfaa;border-radius:8px;padding:7px 10px;overflow-wrap:anywhere;box-shadow:0 2px 8px rgba(0,0,0,.18)}
       #projectHome .pm-type{display:inline-block;margin-top:6px;padding:3px 7px;border-radius:5px;background:#344c6c;color:#f3d69a;font-size:10px;font-weight:900;letter-spacing:.35px}
       #projectHome .pm-meta{font-size:11px;color:#aebed2;margin-top:7px}
       #projectHome .pm-card-actions{display:flex;gap:7px;margin-top:10px}
@@ -154,7 +154,7 @@
         <div class="pm-card-top">
           <div>
             <div class="pm-title">${esc(project.title || 'Tanpa Judul')}</div>
-            <span class="pm-type">${esc(String(project.videoType || 'Belum dipilih').toUpperCase())}</span>
+            ${project.videoType && !['Belum dipilih','BELUM DIPILIH',''].includes(String(project.videoType).trim()) ? `<span class="pm-type">${esc(String(project.videoType).toUpperCase())}</span>` : ''}
             <div class="pm-meta">${project.status === 'completed' ? 'Selesai' : 'Belum selesai'} · Terakhir dibuka: ${esc(formatDate(project.lastOpenedAt || project.updatedAt))}</div>
           </div>
         </div>
@@ -273,6 +273,7 @@
     const controls = {};
     document.querySelectorAll('#workspaceMain [id]').forEach(el => {
       if (!('value' in el) || el.type === 'password' || el.type === 'file' || el.type === 'button' || el.type === 'submit') return;
+      if (el.id === 'audioMusicEnabled' || el.id === 'audioSfxEnabled') return;
       controls[el.id] = {
         value: el.value,
         checked: 'checked' in el ? el.checked : undefined,
@@ -551,6 +552,7 @@
   function restoreControls(controls) {
     if (!controls) return;
     for (const [id,data] of Object.entries(controls)) {
+      if (id === 'audioMusicEnabled' || id === 'audioSfxEnabled') continue;
       const el=$pm('#'+CSS.escape(id));
       if(!el || !('value' in el) || el.type==='password' || el.type==='file') continue;
       try {
@@ -722,6 +724,10 @@
       try{ if(typeof renderStoryboardScenes==='function') renderStoryboardScenes(); }catch{}
       try{ if(typeof storyboardRestoreImages==='function') await storyboardRestoreImages(); }catch{}
       restoreControls(snapshot.controls||{});
+      const musicOptIn = $pm('#audioMusicEnabled');
+      const sfxOptIn = $pm('#audioSfxEnabled');
+      if (musicOptIn) musicOptIn.checked = false;
+      if (sfxOptIn) sfxOptIn.checked = false;
       try { window.ANIMACUAN_AUDIO?.reload?.(); } catch {}
       try{ if(typeof updateVoiceOverWorkspaceMode==='function') updateVoiceOverWorkspaceMode(); }catch{}
       try{ if(typeof renderEpisodeAudioResults==='function') renderEpisodeAudioResults(); }catch{}
