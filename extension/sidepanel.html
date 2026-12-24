@@ -560,23 +560,16 @@ Kamu tetap bisa mengedit naskah sebelum menghasilkan audio."
       </button>
 </section>
 
-    <!-- 08. GAYA VISUAL -->
+    <!-- 08. GAYA VISUAL — PILIHAN DIPINDAHKAN KE SUB-ALUR -->
     <section id="visualStyleSection" class="step">
       <div class="step-title">
         <span class="step-icon">08</span>
         <div>
-          <h2>Pilih gaya visual</h2>
-          <p>Tentukan tampilan animasi untuk seluruh cerita.</p>
+          <h2>Gaya Visual</h2>
+          <p>Pengaturan gaya dilakukan setelah memilih jenis produksi.</p>
         </div>
       </div>
-
-      <label for="familySelect">KELUARGA GAYA</label>
-      <select id="familySelect"></select>
-
-      <label for="styleSelect">PILIHAN GAYA</label>
-      <select id="styleSelect"></select>
-
-      <p id="styleNote" class="hint"></p>
+      <p class="hint">Pilih VIDEO NARASI atau VIDEO ANIMASI pada tahap berikutnya. Setiap sub-alur memiliki pengaturan keluarga gaya dan pilihan gaya tersendiri.</p>
     </section>
 
     <!-- 09. STORYBOARD & ANIMASI -->
@@ -594,6 +587,14 @@ Kamu tetap bisa mengedit naskah sebelum menghasilkan audio."
       </div>
       <div id="videoNarrasiPanel">
         <p class="hint">VIDEO NARASI menggunakan naskah dan audio Voice Over yang sudah ada. Tahap ini tidak membuat ulang naskah atau audio. Scene dibagi mengikuti alur narasi, lalu durasinya disesuaikan dengan panjang audio.</p>
+        <div class="storyboard-style-card">
+          <h3>GAYA VISUAL VIDEO NARASI</h3>
+          <label for="narrationFamilySelect">KELUARGA GAYA</label>
+          <select id="narrationFamilySelect"></select>
+          <label for="narrationStyleSelect">PILIHAN GAYA</label>
+          <select id="narrationStyleSelect"></select>
+          <p id="narrationStyleNote" class="hint"></p>
+        </div>
         <div class="storyboard-source-card">
           <label for="sceneEpisodeSelect">SUMBER NASKAH VO</label>
           <select id="sceneEpisodeSelect" hidden></select>
@@ -624,7 +625,15 @@ Kamu tetap bisa mengedit naskah sebelum menghasilkan audio."
       <div id="videoAnimasiPanel" class="storyboard-coming-soon" hidden>
         <h3>VIDEO ANIMASI</h3>
         <p>Alur Video Animasi akan dikerjakan setelah Video Narasi selesai. Pilihan metode yang direncanakan: Animasi Lokal 2D dan Animasi AI.</p>
-        <p class="hint">Belum ada proses produksi atau pemanggilan layanan AI pada tombol ini.</p>
+        <div class="storyboard-style-card">
+          <h3>GAYA VISUAL VIDEO ANIMASI</h3>
+          <label for="animationFamilySelect">KELUARGA GAYA</label>
+          <select id="animationFamilySelect"></select>
+          <label for="animationStyleSelect">PILIHAN GAYA</label>
+          <select id="animationStyleSelect"></select>
+          <p id="animationStyleNote" class="hint"></p>
+        </div>
+        <p class="hint">Pengaturan gaya Video Animasi terpisah dari Video Narasi. Belum ada proses produksi atau pemanggilan layanan AI pada tombol ini.</p>
       </div>
       <p id="sceneStatus" class="hint" aria-live="polite"></p>
     </section>
