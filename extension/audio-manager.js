@@ -1,20 +1,66 @@
 (()=>{'use strict';
-const DB='ANIMACUAN_AUDIO_LIBRARY',STORE='audio',META='animacuan_audio_library_v1',MAX=30*1024*1024,$=s=>document.querySelector(s);
-let dbp,items=[];const urls=new Map();
-try{items=JSON.parse(localStorage.getItem(META)||'[]');if(!Array.isArray(items))items=[]}catch{items=[]}
-function save(){localStorage.setItem(META,JSON.stringify(items))}
-function db(){if(!dbp)dbp=new Promise((ok,no)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains(STORE))r.result.createObjectStore(STORE,{keyPath:'id'})};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});return dbp}
-async function store(id,blob,del=false){const d=await db();return new Promise((ok,no)=>{const t=d.transaction(STORE,'readwrite'),s=t.objectStore(STORE);del?s.delete(id):s.put({id,blob});t.oncomplete=ok;t.onerror=()=>no(t.error)})}
-async function blob(id){const d=await db();return new Promise((ok,no)=>{const r=d.transaction(STORE).objectStore(STORE).get(id);r.onsuccess=()=>ok(r.result?.blob||null);r.onerror=()=>no(r.error)})}
-const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function status(s,err=false){const e=$('#audioStatus');if(e){e.textContent=s;e.style.color=err?'#F07878':''}}
-async function add(type,file){if(!file)return;if(file.size>MAX)throw Error('Maksimal ukuran file 30 MB.');if(!file.type.startsWith('audio/')&&!/\.(wav|mp3|ogg|m4a|flac|aac)$/i.test(file.name))throw Error('Format file bukan audio.');const id='aud_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,8);let duration=0;const u=URL.createObjectURL(file),a=new Audio();a.preload='metadata';a.src=u;await new Promise(r=>{a.onloadedmetadata=r;a.onerror=r});if(Number.isFinite(a.duration))duration=a.duration;URL.revokeObjectURL(u);await store(id,file);items.push({id,type,name:file.name,mimeType:file.type,size:file.size,duration,source:'Impor pengguna',addedAt:new Date().toISOString()});save();await render()}
-async function play(id){const f=await blob(id);if(!f)throw Error('File tidak ditemukan di penyimpanan lokal.');let a=$('#audioLibraryPreview');if(!a){a=document.createElement('audio');a.id='audioLibraryPreview';a.controls=true;a.style.width='100%';$('#audioSection').append(a)}const prev=urls.get('player');if(prev)URL.revokeObjectURL(prev);const u=URL.createObjectURL(f);urls.set('player',u);a.src=u;await a.play()}
-async function renderList(type){const target=$(type==='music'?'#audioMusicLibrary':'#audioSfxLibrary');if(!target)return;const list=items.filter(x=>x.type===type);if(!list.length){target.innerHTML='<p class="hint">Library masih kosong.</p>';return}target.innerHTML=list.map(x=>'<article class="audio-library-item"><div><strong>'+esc(x.name)+'</strong><small>'+Math.floor(x.duration/60)+':'+String(Math.floor(x.duration%60)).padStart(2,'0')+' · '+(x.size/1048576).toFixed(2)+' MB · '+esc(x.source)+'</small></div><div class="audio-library-actions"><button data-play="'+x.id+'">PUTAR</button><button data-del="'+x.id+'">HAPUS</button></div></article>').join('');target.querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>play(b.dataset.play).catch(e=>status(e.message,true)));target.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{const x=items.find(v=>v.id===b.dataset.del);if(!x||!confirm('Hapus '+x.name+' dari Library?'))return;await store(x.id,null,true);items=items.filter(v=>v.id!==x.id);save();render()})}
-async function render(){await Promise.all([renderList('music'),renderList('sfx')]);$('#audioMusicAnalyze').disabled=!$('#audioMusicEnabled').checked;$('#audioSfxAnalyze').disabled=!$('#audioSfxEnabled').checked}
-async function captureProjectAssets(upload){const out=[];for(const x of items){const b=await blob(x.id);if(!b)continue;const name='audio-library-'+x.id.replace(/[^a-z0-9_-]/gi,'_')+'.bin';await upload(name,b);out.push({id:x.id,assetName:name,metadata:x})}return out}
-async function restoreProjectAssets(list,download){for(const x of list||[]){try{const data=await download(x.assetName),raw=atob(data.split(',')[1]||''),bytes=Uint8Array.from(raw,c=>c.charCodeAt(0)),mime=(data.match(/^data:([^;]+)/)||[])[1]||'audio/mpeg';await store(x.id,new Blob([bytes],{type:mime}));if(!items.some(v=>v.id===x.id))items.push(x.metadata)}catch(e){console.warn('Audio restore',e)}}save();await render()}
-function bind(){for(const [id,type] of [['#audioMusicImport','music'],['#audioSfxImport','sfx']])$(id)?.addEventListener('change',async e=>{try{for(const f of e.target.files)await add(type,f);status('File disimpan di Library '+type.toUpperCase()+'.')}catch(err){status(err.message,true)}e.target.value=''});$('#audioMusicEnabled')?.addEventListener('change',render);$('#audioSfxEnabled')?.addEventListener('change',render);$('#audioMusicAnalyze')?.addEventListener('click',()=>status('Analisis AI Musik belum terhubung. Tidak ada rekomendasi yang dibuat atau diterapkan.'));$('#audioSfxAnalyze')?.addEventListener('click',()=>status('Analisis AI SFX belum terhubung. Tidak ada rekomendasi yang dibuat atau diterapkan.'))}
-window.ANIMACUAN_AUDIO={captureProjectAssets,restoreProjectAssets,resetProjectState:render,render};
-document.addEventListener('DOMContentLoaded',()=>{bind();render().catch(e=>status(e.message,true))});
+const API='http://127.0.0.1:8765',PLAN_KEY='animacuan_audio_plan_v1';
+const $=s=>document.querySelector(s);
+let libraries={music:[],sfx:[]},plans={music:[],sfx:[]},busy={music:false,sfx:false};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function setStatus(message,error=false){const el=$('#audioStatus');if(el){el.textContent=message;el.style.color=error?'#e36b6b':'';}}
+function readPlan(){try{const v=JSON.parse(localStorage.getItem(PLAN_KEY)||'{}');plans={music:Array.isArray(v.music)?v.music:[],sfx:Array.isArray(v.sfx)?v.sfx:[]};}catch{plans={music:[],sfx:[]};}}
+function savePlan(){localStorage.setItem(PLAN_KEY,JSON.stringify(plans));}
+async function scanLibrary(type){
+ const r=await fetch(API+'/audio/library?type='+type,{cache:'no-store'});
+ const d=await r.json();if(!r.ok||!d.ok)throw Error(d.message||'Gagal memeriksa Library '+type);
+ libraries[type]=Array.isArray(d.files)?d.files:[];
+ const el=$(type==='music'?'#audioMusicLibraryStatus':'#audioSfxLibraryStatus');
+ if(el)el.textContent='Library '+(type==='music'?'Musik':'SFX')+' diperiksa otomatis: '+libraries[type].length+' file offline ditemukan. Lokasi: E:\\ANIMACUAN\\library\\audio\\'+type;
+}
+function renderResults(type){
+ const target=$(type==='music'?'#audioMusicResults':'#audioSfxResults');if(!target)return;
+ const list=plans[type]||[];
+ if(!list.length){target.innerHTML='<p class="hint">Belum ada rekomendasi. Jalankan analisis otomatis.</p>';return;}
+ target.innerHTML=list.map((x,i)=>'<article class="audio-recommendation '+(x.applied?'audio-applied':'')+'">'+
+ '<strong>'+esc(x.title||'Rekomendasi audio')+'</strong>'+
+ '<p>'+esc(x.placement||x.scene||x.action||'Penempatan mengikuti kebutuhan cerita.')+'</p>'+
+ '<p>'+esc(x.reason||x.emotion||'Dipilih berdasarkan konteks naskah.')+'</p>'+
+ '<p class="audio-rec-meta">'+(x.libraryFile?'FILE OFFLINE: '+esc(x.libraryFile):(x.onlineSearch?'FILE OFFLINE TIDAK DITEMUKAN · PERLU PENCARIAN ONLINE':'BELUM ADA FILE YANG DIPASANG'))+(x.volumeDb!==undefined?' · Level '+esc(x.volumeDb)+' dB':'')+'</p>'+
+ (x.applied?'<p class="audio-rec-meta">✓ DITERAPKAN KE RENCANA AUDIO</p>':'')+
+ '<div class="audio-recommendation-actions"><button class="secondary" type="button" data-apply="'+i+'" '+(x.applied?'disabled':'')+'>TERAPKAN</button></div></article>').join('')+
+ '<button class="primary audio-apply-all" type="button" data-apply-all '+(list.every(x=>x.applied)?'disabled':'')+'>TERAPKAN SEMUA</button>';
+ target.querySelectorAll('[data-apply]').forEach(b=>b.addEventListener('click',()=>applyOne(type,Number(b.dataset.apply))));
+ target.querySelector('[data-apply-all]')?.addEventListener('click',()=>applyAll(type));
+}
+function applyOne(type,index){const item=plans[type][index];if(!item)return;item.applied=true;savePlan();renderResults(type);setStatus((type==='music'?'Musik':'SFX')+' diterapkan ke Rencana Audio. File: '+(item.libraryFile||'belum tersedia; perlu pencarian online')+'.');}
+function applyAll(type){plans[type].forEach(x=>x.applied=true);savePlan();renderResults(type);setStatus('Semua rekomendasi '+(type==='music'?'Musik':'SFX')+' diterapkan ke Rencana Audio.');}
+function getScripts(){const voice=String($('#voiceOverScript')?.value||'').trim();const script=String($('#script')?.value||'').trim();return {script:script||voice,voiceScript:voice||script};}
+async function analyze(type){
+ if(busy[type])return;
+ const enabled=$(type==='music'?'#audioMusicEnabled':'#audioSfxEnabled');
+ if(!enabled?.checked){setStatus('Centang Aktifkan '+(type==='music'?'Musik':'SFX')+' terlebih dahulu.',true);return;}
+ const data=getScripts();if(!data.script){setStatus('Naskah belum tersedia. Susun atau tempel naskah terlebih dahulu.',true);return;}
+ busy[type]=true;const btn=$(type==='music'?'#audioMusicAnalyze':'#audioSfxAnalyze');
+ if(btn){btn.disabled=true;btn.textContent='SEDANG MENGANALISIS...';}
+ setStatus('AI sedang membaca naskah, VO, dan memeriksa Library '+(type==='music'?'Musik':'SFX')+' offline...');
+ try{
+   const response=await fetch(API+'/audio/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type,script:data.script,voiceScript:data.voiceScript,provider:'gemini'}),signal:AbortSignal.timeout(210000)});
+   const result=await response.json();if(!response.ok||!result.ok)throw Error(result.message||'Analisis audio gagal.');
+   plans[type]=(Array.isArray(result.analysis?.items)?result.analysis.items:[]).map(x=>({...x,type,applied:false}));
+   savePlan();renderResults(type);libraries[type]=result.library||libraries[type];
+   const missing=plans[type].filter(x=>!x.libraryFile).length;
+   setStatus('Analisis '+(type==='music'?'Musik':'SFX')+' selesai: '+plans[type].length+' rekomendasi. '+(missing?missing+' kebutuhan belum memiliki file offline yang cocok.':'Semua rekomendasi memiliki kandidat file offline.'));
+ }catch(e){setStatus('Gagal menganalisis: '+e.message,true);}
+ finally{busy[type]=false;if(btn){btn.disabled=!enabled.checked;btn.textContent=type==='music'?'MUSIC OTOMATIS':'SFX OTOMATIS';}}
+}
+function bind(){
+ $('#audioMusicEnabled')?.addEventListener('change',e=>{$('#audioMusicAnalyze').disabled=!e.target.checked;});
+ $('#audioSfxEnabled')?.addEventListener('change',e=>{$('#audioSfxAnalyze').disabled=!e.target.checked;});
+ $('#audioMusicAnalyze')?.addEventListener('click',()=>analyze('music'));
+ $('#audioSfxAnalyze')?.addEventListener('click',()=>analyze('sfx'));
+}
+window.ANIMACUAN_AUDIO={getPlan:()=>JSON.parse(JSON.stringify(plans)),render:()=>{renderResults('music');renderResults('sfx');}};
+document.addEventListener('DOMContentLoaded',async()=>{
+ readPlan();bind();renderResults('music');renderResults('sfx');
+ try{await Promise.all([scanLibrary('music'),scanLibrary('sfx')]);setStatus('Library offline berhasil diperiksa. Pilih Musik atau SFX untuk menjalankan analisis AI.');}
+ catch(e){setStatus('Pemeriksaan Library gagal: '+e.message,true);}
+ $('#audioMusicAnalyze').disabled=!$('#audioMusicEnabled')?.checked;
+ $('#audioSfxAnalyze').disabled=!$('#audioSfxEnabled')?.checked;
+});
 })();
