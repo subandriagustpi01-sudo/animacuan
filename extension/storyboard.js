@@ -865,22 +865,24 @@ function selectedStoryboardVisualStyle() {
 }
 
 function initializeStoryboard() {
-  // Event delegation tetap aktif walaupun daftar scene dirender ulang.
-  const episodeHost = $("#sceneResults");
-  if (episodeHost && episodeHost.dataset.episodeGenerateBound !== "true") {
-    episodeHost.dataset.episodeGenerateBound = "true";
-    episodeHost.addEventListener("click", event => {
-      const button = event.target.closest("[data-generate-episode]");
-      if (!button || !episodeHost.contains(button)) return;
+  // Tangkap klik tombol episode pada level document (capture), sehingga tidak
+  // bergantung pada elemen #sceneResults yang dapat dirender ulang.
+  if (document.documentElement.dataset.episodeGenerateCaptureBound !== "true") {
+    document.documentElement.dataset.episodeGenerateCaptureBound = "true";
+    document.addEventListener("click", event => {
+      const target = event.target instanceof Element ? event.target : event.target?.parentElement;
+      const button = target?.closest("[data-generate-episode]");
+      if (!button) return;
       event.preventDefault();
+      event.stopPropagation();
       const groupIndex = Number(button.dataset.generateEpisode);
+      setStatus($("#sceneStatus"), "Klik GENERATE OTOMATIS terdeteksi. Menyiapkan antrean episode...");
       if (!Number.isInteger(groupIndex) || groupIndex < 0) {
         setStatus($("#sceneStatus"), "Nomor episode untuk generate otomatis tidak valid.");
         return;
       }
-      setStatus($("#sceneStatus"), "Klik GENERATE OTOMATIS terdeteksi. Memulai antrean episode...");
       generateStoryboardEpisode(groupIndex);
-    });
+    }, true);
   }
   $("#goToNarrationStyleButton")?.addEventListener("click", () => $("#narrationStyleGallery")?.scrollIntoView({ behavior: "smooth", block: "center" }));
   $("#videoNarrasiButton")?.addEventListener("click", () => setStoryboardMode("narration"));
