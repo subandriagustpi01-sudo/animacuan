@@ -24,13 +24,50 @@ function renderResults(type){
  '<p>'+esc(x.reason||x.emotion||'Dipilih berdasarkan konteks naskah.')+'</p>'+
  '<p class="audio-rec-meta">'+(x.libraryFile?'FILE OFFLINE: '+esc(x.libraryFile):(x.downloadError?'UNDUHAN GAGAL: '+esc(x.downloadError):'FILE OFFLINE BELUM TERSEDIA'))+(x.volumeDb!==undefined?' · Level '+esc(x.volumeDb)+' dB':'')+(x.license?' · '+esc(x.license):'')+'</p>'+
  (x.applied?'<p class="audio-rec-meta">✓ DITERAPKAN KE RENCANA AUDIO</p>':'')+
- '<div class="audio-recommendation-actions"><button class="secondary" type="button" data-apply="'+i+'" '+(x.applied||!x.libraryFile?'disabled':'')+'>TERAPKAN</button></div></article>').join('')+
- '<button class="primary audio-apply-all" type="button" data-apply-all '+(list.every(x=>x.applied||!x.libraryFile)?'disabled':'')+'>TERAPKAN SEMUA</button>';
+ '<div class="audio-recommendation-actions"><button class="secondary" type="button" data-apply="'+i+'" '+(x.applied?'disabled':'')+'>TERAPKAN</button></div></article>').join('')+
+ '<button class="primary audio-apply-all" type="button" data-apply-all '+(list.every(x=>x.applied)?'disabled':'')+'>TERAPKAN SEMUA</button>';
  target.querySelectorAll('[data-apply]').forEach(b=>b.addEventListener('click',()=>applyOne(type,Number(b.dataset.apply))));
  target.querySelector('[data-apply-all]')?.addEventListener('click',()=>applyAll(type));
 }
-function applyOne(type,index){const item=plans[type][index];if(!item)return;if(!item.libraryFile||!(libraries[type]||[]).some(x=>x.fileName===item.libraryFile)){item.applied=false;savePlan();renderResults(type);setStatus('Tidak dapat menerapkan: file '+(type==='music'?'musik':'SFX')+' belum benar-benar tersedia di Library lokal. Jalankan analisis ulang untuk mencoba unduh kembali.',true);return;}item.applied=true;savePlan();renderResults(type);setStatus((type==='music'?'Musik':'SFX')+' diterapkan. File offline terverifikasi: '+item.libraryFile+'.');}
-function applyAll(type){let count=0;plans[type].forEach(x=>{if(x.libraryFile&&(libraries[type]||[]).some(f=>f.fileName===x.libraryFile)){x.applied=true;count++;}else{x.applied=false;}});savePlan();renderResults(type);setStatus(count+' rekomendasi '+(type==='music'?'Musik':'SFX')+' diterapkan; item tanpa file Library dilewati.',count===0);}
+async function downloadAndApply(type,indices){
+ const selected=indices.map(i=>plans[type][i]).filter(Boolean);
+ if(!selected.length)return;
+ const label=type==='music'?'Musik':'SFX';
+ const buttons=[...document.querySelectorAll(type==='music'?'#audioMusicResults button':'#audioSfxResults button')];
+ buttons.forEach(b=>b.disabled=true);
+ setStatus('Mengunduh '+selected.length+' file '+label+' ke Library lokal. Belum diterapkan...');
+ try{
+  const response=await fetch(API+'/audio/download',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type,items:selected.map(x=>({id:x.id,title:x.title,searchTerms:x.searchTerms,libraryFile:x.libraryFile,emotion:x.emotion,reason:x.reason,action:x.action}))}),signal:AbortSignal.timeout(240000)});
+  const result=await response.json();
+  if(!response.ok&&response.status!==207)throw Error(result.message||'Permintaan unduhan gagal.');
+  libraries[type]=Array.isArray(result.library)?result.library:libraries[type];
+  const byId=new Map((result.results||[]).map(x=>[String(x.id),x]));
+  const failures=[];
+  selected.forEach(item=>{
+   const r=byId.get(String(item.id));
+   if(r?.ok&&r.fileName){
+    item.libraryFile=r.fileName;item.downloadError=null;item.license=r.license||item.license;
+    item.sourceUrl=r.sourceUrl||item.sourceUrl;item.attribution=r.attribution||item.attribution;
+   }else failures.push({title:item.title||item.id,error:r?.error||'File tidak berhasil diunduh.'});
+  });
+  const verified=selected.every(item=>item.libraryFile&&(libraries[type]||[]).some(f=>f.fileName===item.libraryFile));
+  if(failures.length||!verified){
+   selected.forEach(item=>item.applied=false);
+   savePlan();renderResults(type);
+   const detail=failures.map(x=>x.title+': '+x.error).join(' | ');
+   setStatus('PENERAPAN '+label.toUpperCase()+' BELUM BERHASIL. '+failures.length+' dari '+selected.length+' file gagal diunduh/diverifikasi. '+detail,true);
+   return;
+  }
+  selected.forEach(item=>item.applied=true);
+  savePlan();renderResults(type);
+  setStatus('BERHASIL: '+selected.length+' file '+label+' sudah diunduh, diverifikasi di Library lokal, dan diterapkan ke rencana audio.');
+ }catch(error){
+  selected.forEach(item=>item.applied=false);savePlan();renderResults(type);
+  setStatus('PENERAPAN '+label.toUpperCase()+' GAGAL: '+error.message,true);
+ }finally{renderResults(type);}
+}
+function applyOne(type,index){return downloadAndApply(type,[index]);}
+function applyAll(type){return downloadAndApply(type,(plans[type]||[]).map((_,i)=>i));}
 function getScripts(){
  let script='',voice='',source=null;
  // Ambil sumber resmi dari pengelola naskah, termasuk seluruh episode serial.
