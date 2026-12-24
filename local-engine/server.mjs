@@ -2,7 +2,7 @@
 import http from 'node:http';
 import { createReadStream } from 'node:fs';
 import fs from 'node:fs/promises';
-import path from 'node:path';
+import pathModule from 'node:path';
 
 import {
   createProject,
@@ -61,7 +61,7 @@ const HOST = '127.0.0.1';
 const PORT = 8765;
 
 const GEMINI_MODEL = 'gemini-3.5-flash-lite';
-const VERSION = '0.18.8';
+const VERSION = '0.18.9';
 const EXTENSION_ID = 'iheagobdobifmmhnkidfhhpcelaegebm';
 
 const MAX_BODY = 500_000;
@@ -1806,19 +1806,19 @@ async function handleLocalStoryScenes(req, res) {
 }
 
 
-const AUDIO_LIBRARY_ROOT = path.resolve(process.cwd(), '..', 'library', 'audio');
+const AUDIO_LIBRARY_ROOT = pathModule.resolve(process.cwd(), '..', 'library', 'audio');
 const AUDIO_EXTENSIONS = new Set(['.mp3','.wav','.ogg','.oga','.m4a','.flac','.aac','.opus']);
 async function scanAudioLibrary(type) {
   if (!['music','sfx'].includes(type)) throw new Error('Jenis Library audio tidak valid.');
-  const folder = path.join(AUDIO_LIBRARY_ROOT, type);
+  const folder = pathModule.join(AUDIO_LIBRARY_ROOT, type);
   await fs.mkdir(folder, { recursive:true });
   const entries = await fs.readdir(folder, { withFileTypes:true });
   const files = [];
   for (const entry of entries) {
     if (!entry.isFile()) continue;
-    const ext = path.extname(entry.name).toLowerCase();
+    const ext = pathModule.extname(entry.name).toLowerCase();
     if (!AUDIO_EXTENSIONS.has(ext)) continue;
-    const fullPath = path.join(folder, entry.name);
+    const fullPath = pathModule.join(folder, entry.name);
     const info = await fs.stat(fullPath);
     let license = null;
     try { license = JSON.parse(await fs.readFile(fullPath + '.license.json','utf8')); } catch {}
@@ -1833,7 +1833,7 @@ async function scanAudioLibrary(type) {
 }
 async function findAndDownloadFreeAudio(type, searchTerms) {
   if (!searchTerms) return null;
-  const folder = path.join(AUDIO_LIBRARY_ROOT,type);
+  const folder = pathModule.join(AUDIO_LIBRARY_ROOT,type);
   await fs.mkdir(folder,{recursive:true});
   const query = 'filetype:audio ' + getText(searchTerms,240);
   const apiUrl = 'https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch='
@@ -1850,7 +1850,7 @@ async function findAndDownloadFreeAudio(type, searchTerms) {
     const allowed = /^(CC0|Public domain|CC BY(?:-SA)?(?: [0-9.]+)?)$/i.test(license);
     if (!allowed || !info?.url) continue;
     const fileUrl = info.url;
-    const ext = path.extname(new URL(fileUrl).pathname).toLowerCase();
+    const ext = pathModule.extname(new URL(fileUrl).pathname).toLowerCase();
     if (!AUDIO_EXTENSIONS.has(ext)) continue;
     const audioResponse = await fetch(fileUrl,{headers:{'User-Agent':'ANIMACUAN/1.0'}});
     if (!audioResponse.ok) continue;
@@ -1859,7 +1859,7 @@ async function findAndDownloadFreeAudio(type, searchTerms) {
     const base = String(page.title || 'audio').replace(/^File:/i,'').replace(/\.[^.]+$/,'')
       .normalize('NFKD').replace(/[^a-zA-Z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,70) || 'audio';
     const fileName = base+'-'+Date.now().toString(36)+ext;
-    await fs.writeFile(path.join(folder,fileName),bytes);
+    await fs.writeFile(pathModule.join(folder,fileName),bytes);
     const metadata = {
       title:page.title || fileName,
       source:'Wikimedia Commons',
@@ -1872,7 +1872,7 @@ async function findAndDownloadFreeAudio(type, searchTerms) {
       downloadedAt:new Date().toISOString(),
       searchTerms
     };
-    await fs.writeFile(path.join(folder,fileName+'.license.json'),JSON.stringify(metadata,null,2),'utf8');
+    await fs.writeFile(pathModule.join(folder,fileName+'.license.json'),JSON.stringify(metadata,null,2),'utf8');
     return {fileName,size:bytes.length,extension:ext,license,sourceUrl:fileUrl,attribution:metadata.attribution};
   }
   return null;
@@ -2149,7 +2149,7 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'GET' && path === '/audio/library') {
     try {
       const type = getText(url.searchParams.get('type'),10).toLowerCase();
-      jsonResponse(res,200,{files:await scanAudioLibrary(type),libraryRoot:path.join(AUDIO_LIBRARY_ROOT,type)});
+      jsonResponse(res,200,{files:await scanAudioLibrary(type),libraryRoot:pathModule.join(AUDIO_LIBRARY_ROOT,type)});
     } catch(error) { handleError(res,error,400); }
     return;
   }
