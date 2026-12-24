@@ -904,9 +904,10 @@ function initializeStoryboard() {
         storyboardSetCanvasConnection("connected", "Canvas terhubung");
         setStatus($("#sceneStatus"), "Canvas ANIMACUAN siap menerima prompt dan membuat gambar.");
       } else {
-        const detail = status.message || status.error || "Canvas belum siap. Pastikan aplikasi ANIMACUAN Image Generator sudah dimuat.";
-        storyboardSetCanvasConnection("disconnected", "Gagal: " + detail);
-        setStatus($("#sceneStatus"), detail);
+        // OPEN_GEMINI_IMAGE_CANVAS hanya memastikan tab dibuka.
+        // Bridge belum siap bukan kegagalan membuka Canvas.
+        storyboardSetCanvasConnection("disconnected", "Canvas terbuka — menunggu aplikasi");
+        setStatus($("#sceneStatus"), status.message || "Tab Gemini Canvas sudah dibuka. Tunggu aplikasi ANIMACUAN Image Generator selesai dimuat sebelum membuat gambar.");
       }
     } catch (error) {
       const detail = error.message || String(error);
