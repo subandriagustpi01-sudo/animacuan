@@ -1266,3 +1266,17 @@ footer span:last-child { color: var(--gold-light); }
 /* Diagnostik koneksi Canvas: tampilkan alasan gagal secara langsung di bawah tombol. */
 .canvas-connection-details{margin:6px 0 10px;padding:8px 10px;border:1px solid rgba(239,68,68,.35);border-radius:8px;background:#172840;color:#fecaca;font-size:11px;line-height:1.5;overflow-wrap:anywhere}
 .canvas-open-button .canvas-connection-text{max-width:100%;overflow-wrap:anywhere;text-align:left}
+
+/* STUDIO AUDIO */
+.audio-workflow-card{margin:14px 0;padding:14px;border:1px solid var(--border);border-radius:13px;background:var(--surface-soft)}
+.audio-main-check{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:850}
+.audio-main-check input{width:20px;height:20px;accent-color:var(--gold)}
+.audio-workflow-card>button{width:100%;margin:8px 0 12px}
+.audio-results,.audio-library-tools{margin-top:12px;padding-top:10px;border-top:1px solid var(--border)}
+.audio-library-tools h3{margin:0 0 6px;font-size:13px;color:var(--gold-light)}
+.audio-library-tools input[type=file]{display:block;width:100%;margin:10px 0;padding:9px;border:1px dashed var(--border);border-radius:9px;background:var(--surface);color:var(--text)}
+.audio-library-item{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0;padding:10px;border:1px solid var(--border);border-radius:9px;background:var(--surface)}
+.audio-library-item strong,.audio-library-item small{display:block;overflow-wrap:anywhere}
+.audio-library-item small{margin-top:4px;color:var(--muted);font-size:11px}
+.audio-library-actions{display:flex;flex-wrap:wrap;gap:5px}
+.audio-library-actions button{padding:7px 9px;font-size:11px}
