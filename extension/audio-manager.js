@@ -55,7 +55,7 @@ function bind(){
  $('#audioMusicAnalyze')?.addEventListener('click',()=>analyze('music'));
  $('#audioSfxAnalyze')?.addEventListener('click',()=>analyze('sfx'));
 }
-window.ANIMACUAN_AUDIO={getPlan:()=>JSON.parse(JSON.stringify(plans)),render:()=>{renderResults('music');renderResults('sfx');}};
+window.ANIMACUAN_AUDIO={getPlan:()=>JSON.parse(JSON.stringify(plans)),render:()=>{renderResults('music');renderResults('sfx');},reload:()=>{readPlan();renderResults('music');renderResults('sfx');}};
 document.addEventListener('DOMContentLoaded',async()=>{
  readPlan();bind();renderResults('music');renderResults('sfx');
  try{await Promise.all([scanLibrary('music'),scanLibrary('sfx')]);setStatus('Library offline berhasil diperiksa. Pilih Musik atau SFX untuk menjalankan analisis AI.');}
