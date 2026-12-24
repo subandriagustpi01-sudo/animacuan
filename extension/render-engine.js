@@ -56,7 +56,7 @@ function drawSubtitle(ctx, cue, style, W, H, t) {
   const x = W * clamp(style.subtitleX ?? 50,5,95) / 100;
   const y = H * clamp(style.subtitleY ?? 82,5,95) / 100;
   const words = Array.isArray(cue.wordTimings) && cue.wordTimings.length
-    ? cue.wordTimings : String(cue.text || "").trim().split(/\\s+/).filter(Boolean).map((text,i,a)=>({text,start:Number(cue.start)+(Number(cue.end)-Number(cue.start))*i/a.length,end:Number(cue.start)+(Number(cue.end)-Number(cue.start))*(i+1)/a.length}));
+    ? cue.wordTimings : String(cue.text || "").trim().split(/\s+/).filter(Boolean).map((text,i,a)=>({text,start:Number(cue.start)+(Number(cue.end)-Number(cue.start))*i/a.length,end:Number(cue.start)+(Number(cue.end)-Number(cue.start))*(i+1)/a.length}));
   const per = clamp(style.wordsPerLine,3,5), lines=[];
   for(let i=0;i<words.length;i+=per) lines.push(words.slice(i,i+per));
   ctx.save();
@@ -99,9 +99,9 @@ async function createWritableTarget(fileHandle) {
 }
 function sceneRange(item, scenes, total, type) {
   const hint=String(item.placement||item.scene||item.action||"").toLowerCase();
-  const m=hint.match(/(?:scene|sc|adegan)\\s*(\\d+)(?:\\s*(?:-|–|sampai|hingga)\\s*(\\d+))?/i);
+  const m=hint.match(/(?:scene|sc|adegan)\s*(\d+)(?:\s*(?:-|–|sampai|hingga)\s*(\d+))?/i);
   let first=m?Number(m[1]):Number(item.sceneNumber)||null,last=m&&m[2]?Number(m[2]):first;
-  if(first==null){const words=hint.split(/[^\\p{L}\\p{N}]+/u).filter(x=>x.length>=4);let best=-1,score=0;scenes.forEach((s,i)=>{const n=words.filter(w=>String(s.narration||"").toLowerCase().includes(w)).length;if(n>score){score=n;best=i;}});if(best>=0)first=best+1;}
+  if(first==null){const words=hint.split(/[^\p{L}\p{N}]+/u).filter(x=>x.length>=4);let best=-1,score=0;scenes.forEach((s,i)=>{const n=words.filter(w=>String(s.narration||"").toLowerCase().includes(w)).length;if(n>score){score=n;best=i;}});if(best>=0)first=best+1;}
   if(!first||first<1||first>scenes.length)first=1;
   if(!last||last<first||last>scenes.length)last=first;
   const start=Math.max(0,Number(scenes[first-1].startSeconds)||0);
