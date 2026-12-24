@@ -2918,6 +2918,8 @@ function saveMasterVoiceProfile() {
 function renderMasterVoiceProfile(profile = readMasterVoiceProfile()) {
   const host = $('#acMasterVoiceProfile');
   if (!host) return;
+  const applyButton = $('#acApplyVoiceRecommendation');
+  if (applyButton) applyButton.disabled = !voiceStyleData;
   if (!profile?.voice_id) {
     host.innerHTML = '<p class="ac-vo-muted">Belum dibuat. Jalankan Analisis Style Rekomendasi VO untuk menyimpan identitas narator.</p>';
     return;
