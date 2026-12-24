@@ -639,9 +639,7 @@ Pilih gaya visual terlebih dahulu, lalu susun detail karakter yang akan menjadi 
         <div class="sw-panel-head"><div><h3>SUBTITLE VIDEO</h3><p class="hint">Buat subtitle dari naskah Voice Over, lalu sesuaikan tampilannya.</p></div><label class="sw-toggle"><input id="swSubtitleEnabled" type="checkbox"><span>AKTIF</span></label></div>
         <div class="sw-toolbar">
           <button id="swGenerateSubtitles" class="primary" type="button">BUAT DARI NASKAH VO</button>
-          <button id="swImportSrtButton" class="secondary" type="button">IMPOR SRT</button>
           <button id="swExportSrt" class="secondary" type="button">EKSPOR SRT</button>
-          <input id="swImportSrtFile" type="file" accept=".srt,text/plain" hidden>
         </div>
         <p id="swSubtitleSource" class="hint">Sumber: naskah Voice Over aktif.</p>
 
@@ -677,7 +675,7 @@ Pilih gaya visual terlebih dahulu, lalu susun detail karakter yang akan menjadi 
           <p class="hint">Subtitle disusun horizontal. Geser ke kiri atau kanan untuk mengatur posisi.</p>
         </div>
         <div class="sw-list-heading"><strong>BARIS SUBTITLE</strong><span id="swCueCount" class="hint">0 baris</span></div>
-        <div id="swSubtitleList" class="sw-cue-list"><p class="hint">Belum ada subtitle. Tekan BUAT DARI NASKAH VO.</p></div>
+        <div id="swSubtitleList" class="sw-cue-list"></div>
         <p id="swSubtitleStatus" class="hint" aria-live="polite"></p>
       </div>
 
