@@ -383,6 +383,7 @@
     if (typeof STORYBOARD_IMAGE_DB === 'undefined') return [];
     const db = await new Promise((resolve,reject) => {
       const request = indexedDB.open(STORYBOARD_IMAGE_DB,1);
+      request.onupgradeneeded=()=>{if(!request.result.objectStoreNames.contains('images'))request.result.createObjectStore('images');};
       request.onsuccess=()=>resolve(request.result);
       request.onerror=()=>reject(request.error);
     });
@@ -398,6 +399,7 @@
     if (typeof STORYBOARD_IMAGE_DB === 'undefined') return;
     const db=await new Promise((resolve,reject)=>{
       const request=indexedDB.open(STORYBOARD_IMAGE_DB,1);
+      request.onupgradeneeded=()=>{if(!request.result.objectStoreNames.contains('images'))request.result.createObjectStore('images');};
       request.onsuccess=()=>resolve(request.result);
       request.onerror=()=>reject(request.error);
     });
