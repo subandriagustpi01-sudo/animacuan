@@ -1284,9 +1284,9 @@ footer span:last-child { color: var(--gold-light); }
 
 /* PATCH UI: workspace actions berada tepat di bawah banner, tidak menutup logo */
 #projectWorkspaceBar{
-  position:relative!important;
-  top:auto!important;
-  z-index:2!important;
+  position:sticky!important;
+  top:0!important;
+  z-index:30!important;
   display:block!important;
   margin:0 0 12px!important;
   padding:10px 12px!important;
@@ -1359,3 +1359,14 @@ select,textarea,.connection input,.step input[type="text"],.step input[type="pas
 .storyboard-narration,.idea-result,.idea-card{
   border-radius:10px!important;
 }
+
+/* STUDIO AUDIO: rekomendasi AI dan status pemeriksaan library */
+.audio-library-status{margin:10px 0;padding:9px 11px;border:1px dashed var(--border);border-radius:10px;background:var(--surface);}
+.audio-recommendation{margin:9px 0;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--surface);}
+.audio-recommendation strong{display:block;color:var(--text);margin-bottom:5px;}
+.audio-recommendation p{margin:5px 0;color:var(--muted);font-size:12px;line-height:1.5;}
+.audio-recommendation .audio-rec-meta{font-size:11px;color:var(--gold-light);}
+.audio-recommendation-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px;}
+.audio-recommendation-actions button{padding:8px 12px;font-size:11px;border-radius:9px;}
+.audio-apply-all{width:100%;margin:8px 0;padding:10px;border-radius:10px;}
+.audio-applied{border-color:#4c9b7b;background:rgba(39,115,82,.12);}
