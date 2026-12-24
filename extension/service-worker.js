@@ -496,8 +496,8 @@ async function sendPromptToChatGPT(prompt, options = {}) {
 // URL aplikasi Canvas ANIMACUAN milik pengguna yang sudah pernah diuji berhasil.
 const GEMINI_IMAGE_URL = "https://gemini.google.com/share/8ce6f56ebe10500bd85c00de43b20032?skid=ccfc4374-1e38-4d7a-98f2-cdca0b0fba6d";
 const GEMINI_IMAGE_URL_MATCHES = [
-  "https://share.gemini.google/*",
-  "https://gemini.google.com/share/*"
+  "https://gemini.google.com/*",
+  "https://share.gemini.google/*"
 ];
 const GEMINI_CONTENT_TARGET = "ANIMACUAN_GEMINI_CONTENT";
 let activeGeminiImageTabId = null;
@@ -518,7 +518,13 @@ async function waitForGeminiTab(tabId, timeout = 45000) {
     const tab = await chrome.tabs.get(tabId).catch(() => null);
     if (!tab) throw new Error("Tab Gemini tidak ditemukan.");
     const url = String(tab.url || "");
-    if (tab.status === "complete" && (url.startsWith("https://share.gemini.google/") || url.startsWith("https://gemini.google.com/share/") || url.startsWith("https://accounts.google.com/"))) return tab;
+    // Gemini dapat mengalihkan share link ke jalur /app/ atau jalur internal lain.
+    // Jangan membatasi pemeriksaan hanya pada /share/; bridge akan memvalidasi aplikasi yang benar.
+    if (tab.status === "complete" && (
+      url.startsWith("https://gemini.google.com/") ||
+      url.startsWith("https://share.gemini.google/") ||
+      url.startsWith("https://accounts.google.com/")
+    )) return tab;
     await delay(400);
   }
   throw new Error("Gemini belum selesai dimuat. Coba lagi sebentar.");
