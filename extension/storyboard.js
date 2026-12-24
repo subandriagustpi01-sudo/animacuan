@@ -556,7 +556,7 @@ async function storyboardOpenCanvasForScenes(groupIndex, sceneIndices) {
   return scenes.length;
 }
 function storyboardPromptFromJson(json) {
-  return "Buat SATU gambar storyboard berdasarkan JSON scene berikut. Ikuti detail karakter dan aturan visual secara ketat. Jangan menambahkan teks, subtitle, watermark, panel, kolase, atau gambar tambahan. Komposisi vertikal 9:16. Hasil berupa satu frame sinematik.\\n\\nJSON SCENE:\\n" + JSON.stringify(json, null, 2);
+  return "Buat SATU gambar storyboard berdasarkan JSON scene berikut. Ikuti detail karakter dan aturan visual secara ketat. Jangan menambahkan teks, subtitle, watermark, panel, kolase, atau gambar tambahan. Komposisi vertikal 9:16. Hasil berupa satu frame sinematik.\n\nJSON SCENE:\n" + JSON.stringify(json, null, 2);
 }
 async function storyboardGenerateOne(groupIndex, sceneIndex) {
   return await storyboardOpenCanvasForScenes(groupIndex, [sceneIndex]);
