@@ -80,7 +80,6 @@
           <button id="pmShowHistory" type="button">▤ RIWAYAT PROJECT</button>
         </div>
       </div>
-      <div id="pmNewProjectFormHost"></div>
       <section id="pmRecentSection">
         <h2>TERAKHIR DIKERJAKAN</h2>
         <div id="pmRecentProject"></div>
@@ -315,14 +314,10 @@
         assetName: 'series-audio-' + id.replace(/[^A-Za-z0-9_-]/g,'_') + '.bin'
       }));
     } catch {}
-    state.videoType = activeProject?.videoType || detectVideoType();
+    state.videoType = activeProject?.videoType || 'Belum dipilih';
     return state;
   }
 
-  function detectVideoType() {
-    const animation = $pm('#videoAnimasiButton')?.getAttribute('aria-pressed') === 'true';
-    return activeProject?.videoType || (animation ? 'Video Animasi' : 'Belum dipilih');
-  }
 
   function dataUrlToBlob(dataUrl) {
     const [head, data] = String(dataUrl).split(',');
@@ -445,7 +440,7 @@
       const snapshot = await captureSnapshot();
       const meta = {
         title: activeProject.title,
-        videoType: activeProject.videoType || detectVideoType(),
+        videoType: activeProject.videoType || 'Belum dipilih',
         status: activeProject.status || 'in_progress',
         currentStage: activeProject.currentStage || 'idea',
         snapshot
