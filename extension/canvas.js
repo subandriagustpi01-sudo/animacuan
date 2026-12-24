@@ -1,1 +1,39 @@
-(()=>{"use strict";const K="animacuan_canvas_pending_scene_v1",DB="animacuan_storyboard_images_v1";let data=null,index=0;const $=id=>document.getElementById(id);const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));function status(s,bad=false){$("saveState").textContent=s;$("saveState").style.color=bad?"#ffaaaa":"#aebfd3"}function cur(){return data?.scenes?.[index]||null}function db(){return new Promise((ok,no)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains("images"))r.result.createObjectStore("images")};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}async function put(key,val){const d=await db();return new Promise((ok,no)=>{const t=d.transaction("images","readwrite");t.objectStore("images").put(val,key);t.oncomplete=()=>{d.close();ok()};t.onerror=()=>{d.close();no(t.error)}})}async function get(key){const d=await db();return new Promise((ok,no)=>{const t=d.transaction("images","readonly"),r=t.objectStore("images").get(key);r.onsuccess=()=>{d.close();ok(r.result||"")};r.onerror=()=>{d.close();no(r.error)}})}function render(){const scenes=data?.scenes||[];$("projectTitle").textContent=data?.projectTitle||"Project ANIMACUAN";$("projectMeta").textContent=(data?.videoType||"Video Narasi")+" · Canvas mandiri · "+scenes.length+" scene";$("sceneCount").textContent=scenes.length+" scene";$("sceneList").innerHTML=scenes.length?scenes.map((s,i)=>'<button class="scene-item '+(i===index?"active":"")+'" data-i="'+i+'"><b>SCENE '+String(s.sceneNumber).padStart(2,"0")+'</b><small>'+esc(s.groupTitle||"")+'<br>'+esc((s.narration||"").slice(0,95))+'</small></button>').join(""):'<div class="empty">Belum ada scene. Buka Canvas dari Storyboard ANIMACUAN.</div>';$("sceneList").querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>{index=+b.dataset.i;render()});const s=cur();$("sceneTitle").textContent=s?"Scene "+String(s.sceneNumber).padStart(2,"0"):"Belum ada scene dipilih";$("sceneEyebrow").textContent=s?.groupTitle||"WORKSPACE KOSONG";$("promptEditor").value=s?.prompt||"";$("sceneStatus").textContent=s?.statusText||"SIAP";$("previousScene").disabled=!s||index===0;$("nextScene").disabled=!s||index===scenes.length-1;$("previewWrap").innerHTML='<div class="preview-empty">PREVIEW GAMBAR SCENE</div>';if(s?.imageKey)get(s.imageKey).then(v=>{if(v&&cur()?.imageKey===s.imageKey)$("previewWrap").innerHTML='<img alt="Hasil storyboard" src="'+v+'">'})}function read(file){return new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(r.error);r.readAsDataURL(file)})}async function importImage(file){const s=cur();if(!s)throw Error("Pilih scene terlebih dahulu.");if(!/^image\/(png|jpeg|webp)$/.test(file.type))throw Error("Format harus PNG, JPG, atau WEBP.");const image=await read(file);await put(s.imageKey,image);const record=JSON.parse(localStorage.getItem(s.storageKey)||"null");if(!record||!Array.isArray(record.scenes))throw Error("Data storyboard tidak ditemukan. Buka kembali project dan susun scene.");const target=record.scenes.find(x=>Number(x.sceneNumber)===Number(s.sceneNumber));if(!target)throw Error("Scene tujuan tidak ditemukan.");target.imageKey=s.imageKey;target.generated=true;target.statusText="Gambar berhasil diimpor dari Canvas ANIMACUAN.";localStorage.setItem(s.storageKey,JSON.stringify(record));localStorage.setItem("animacuan_canvas_image_imported_v1",JSON.stringify({imageKey:s.imageKey,storageKey:s.storageKey,at:new Date().toISOString()}));s.statusText=target.statusText;render();status("Gambar tersimpan dan tersinkron ke storyboard.")}async function load(){const r=await chrome.storage.local.get(K);if(r[K]){data=r[K];index=Math.min(Number(data.activeIndex)||0,Math.max(0,data.scenes.length-1));render()}}$("copyPrompt").onclick=async()=>{try{await navigator.clipboard.writeText($("promptEditor").value);status("Prompt berhasil disalin.")}catch(e){status("Gagal menyalin: "+e.message,true)}};$("copyJson").onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(cur()?.promptJson||{},null,2));status("JSON berhasil disalin.")}catch(e){status(e.message,true)}};$("openGemini").onclick=()=>chrome.tabs.create({url:"https://gemini.google.com/app",active:true});$("imageFile").onchange=async e=>{const f=e.target.files?.[0];if(f)try{await importImage(f)}catch(x){status(x.message,true)}finally{e.target.value=""}};$("previousScene").onclick=()=>{if(index>0){index--;render()}};$("nextScene").onclick=()=>{if(data&&index<data.scenes.length-1){index++;render()}};chrome.storage.onChanged.addListener((c,a)=>{if(a==="local"&&c[K]){data=c[K].newValue;index=0;render()}});load().catch(e=>status(e.message,true))})();
+(() => {
+  "use strict";
+  const KEY = "animacuan_canvas_pending_scene_v1", DB = "animacuan_storyboard_images_v1";
+  const gallery = document.getElementById("gallery");
+  function openDb() {
+    return new Promise((resolve, reject) => {
+      const request = indexedDB.open(DB, 1);
+      request.onupgradeneeded = () => { if (!request.result.objectStoreNames.contains("images")) request.result.createObjectStore("images"); };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+  }
+  async function readImage(key) {
+    const db = await openDb();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction("images", "readonly"), request = tx.objectStore("images").get(key);
+      request.onsuccess = () => { db.close(); resolve(request.result || ""); };
+      request.onerror = () => { db.close(); reject(request.error); };
+    });
+  }
+  async function render() {
+    const stored = await chrome.storage.local.get(KEY), scenes = stored[KEY]?.scenes || [];
+    gallery.replaceChildren(); let shown = 0;
+    for (const scene of scenes) {
+      if (!scene.imageKey) continue;
+      const src = await readImage(scene.imageKey); if (!src) continue;
+      const image = document.createElement("img");
+      image.src = src; image.alt = "Hasil gambar storyboard scene " + scene.sceneNumber;
+      gallery.appendChild(image); shown++;
+    }
+    if (!shown) {
+      const empty = document.createElement("p"); empty.className = "empty";
+      empty.textContent = "Belum ada gambar storyboard."; gallery.appendChild(empty);
+    }
+  }
+  chrome.storage.onChanged.addListener((changes, area) => { if (area === "local" && changes[KEY]) render().catch(console.error); });
+  window.addEventListener("focus", () => render().catch(console.error));
+  render().catch(error => { gallery.textContent = "Gambar belum dapat dimuat: " + error.message; });
+})();
