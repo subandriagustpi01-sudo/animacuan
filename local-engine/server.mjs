@@ -1917,71 +1917,107 @@ async function findAndDownloadWikimediaAudio(type, searchTerms) {
 }
 
 async function findAndDownloadOpenverseAudio(type, searchTerms) {
-  const terms = getText(searchTerms,240).trim();
-  if (!terms) return null;
-  const params = new URLSearchParams({
-    q: terms,
-    license: 'cc0,by,by-sa',
-    page_size: '20',
-    mature: 'false'
-  });
-  const endpoint = 'https://api.openverse.org/v1/audio/?' + params.toString();
-  let response;
-  for (let attempt=0; attempt<3; attempt++) {
-    response = await fetch(endpoint, {
-      headers: {'Accept':'application/json','User-Agent':'ANIMACUAN/1.0 (free licensed audio library)'},
-      signal: AbortSignal.timeout(30000)
+  const rawTerms = getText(searchTerms,240).trim();
+  if (!rawTerms) return null;
+  const folder = pathModule.join(AUDIO_LIBRARY_ROOT,type);
+  await fs.mkdir(folder,{recursive:true});
+
+  // Musik narasi umumnya lebih mudah ditemukan dengan istilah genre/suasana
+  // berbahasa Inggris daripada deskripsi emosional berbahasa Indonesia.
+  const normalized = rawTerms.toLowerCase();
+  const translated = normalized
+    .replace(/strings|orkestra|orkestral|orchestral/g,'orchestral')
+    .replace(/misterius|misteri/g,'mysterious')
+    .replace(/ambient lembut|ambient/g,'ambient')
+    .replace(/perkusi/g,'percussion')
+    .replace(/cepat/g,'fast')
+    .replace(/tegang|ketegangan/g,'suspense')
+    .replace(/heroik/g,'heroic')
+    .replace(/hangat/g,'warm')
+    .replace(/riang/g,'cheerful')
+    .replace(/gelap/g,'dark')
+    .replace(/pertempuran/g,'battle')
+    .replace(/melodi/g,'melody');
+  const baseTerms = translated === normalized ? rawTerms : translated;
+  const queries = [...new Set([
+    baseTerms,
+    baseTerms.replace(/and|dan/g,' ').replace(/\\s+/g,' ').trim(),
+    type === 'music' ? 'cinematic '+baseTerms : baseTerms+' sound effect',
+    type === 'music' ? 'instrumental background music '+baseTerms : baseTerms
+  ].filter(Boolean))];
+
+  for (const query of queries) {
+    const params = new URLSearchParams({
+      q: query, license:'cc0,by,by-sa', page_size:'30', mature:'false'
     });
-    if (response.status !== 429 && response.status < 500) break;
-    const retryAfter = Number(response.headers.get('retry-after')) || (2 ** (attempt+1));
-    if (attempt < 2) await new Promise(resolve => setTimeout(resolve, Math.min(retryAfter,12)*1000));
-  }
-  if (!response?.ok) throw new Error('Openverse gagal (HTTP '+(response?.status||'network')+').');
-  const data = await response.json();
-  const results = Array.isArray(data.results) ? data.results : [];
-  for (const item of results) {
-    const license = String(item.license || '').toLowerCase();
-    if (!['cc0','by','by-sa'].includes(license)) continue;
-    const fileUrl = String(item.url || item.foreign_landing_url || '').trim();
-    if (!/^https?:\/\//i.test(fileUrl) || !item.url) continue;
-    let ext;
-    try { ext = pathModule.extname(new URL(fileUrl).pathname).toLowerCase(); } catch { continue; }
-    if (!AUDIO_EXTENSIONS.has(ext)) continue;
-    let audioResponse;
-    try {
-      audioResponse = await fetch(fileUrl, {
-        headers: {'User-Agent':'ANIMACUAN/1.0 (licensed audio downloader)'},
-        signal: AbortSignal.timeout(45000)
+    if (type === 'music') params.set('category','music');
+    const endpoint='https://api.openverse.org/v1/audio/?'+params.toString();
+    let response;
+    for(let attempt=0;attempt<3;attempt++){
+      response=await fetch(endpoint,{
+        headers:{'Accept':'application/json','User-Agent':'ANIMACUAN/1.0 (licensed audio library)'},
+        signal:AbortSignal.timeout(30000)
       });
-    } catch { continue; }
-    if (!audioResponse.ok) continue;
-    const bytes = Buffer.from(await audioResponse.arrayBuffer());
-    if (!bytes.length || bytes.length > 40*1024*1024) continue;
-    const base = String(item.title || 'audio').replace(/\.[^.]+$/,'')
-      .normalize('NFKD').replace(/[^a-zA-Z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,70) || 'audio';
-    const fileName = base+'-'+Date.now().toString(36)+ext;
-    const folder = pathModule.join(AUDIO_LIBRARY_ROOT,type);
-    await fs.mkdir(folder,{recursive:true});
-    const filePath = pathModule.join(folder,fileName);
-    const tempPath = filePath+'.download';
-    const licenseName = license === 'cc0' ? 'CC0' : license === 'by' ? 'CC BY' : 'CC BY-SA';
-    const metadata = {
-      title:item.title || fileName, source:'Openverse', sourceUrl:fileUrl,
-      pageUrl:item.foreign_landing_url || item.detail_url || '',
-      license:licenseName, licenseUrl:item.license_url || '',
-      artist:item.creator || '', attribution:item.attribution || item.creator || '',
-      downloadedAt:new Date().toISOString(), searchTerms:terms
-    };
-    try {
-      await fs.writeFile(tempPath,bytes);
-      await fs.rename(tempPath,filePath);
-      await fs.writeFile(filePath+'.license.json',JSON.stringify(metadata,null,2),'utf8');
-    } catch(error) {
-      try { await fs.unlink(tempPath); } catch {}
-      try { await fs.unlink(filePath); } catch {}
-      throw error;
+      if(response.status!==429&&response.status<500) break;
+      const wait=Number(response.headers.get('retry-after'))||(2**(attempt+1));
+      if(attempt<2) await new Promise(resolve=>setTimeout(resolve,Math.min(wait,12)*1000));
     }
-    return {fileName,size:bytes.length,extension:ext,license:licenseName,sourceUrl:fileUrl,attribution:metadata.attribution};
+    if(!response?.ok) {
+      if(response?.status===429||response?.status>=500) continue;
+      throw new Error('Openverse gagal (HTTP '+(response?.status||'network')+').');
+    }
+    const data=await response.json();
+    for(const item of (Array.isArray(data.results)?data.results:[])){
+      const license=String(item.license||'').toLowerCase();
+      if(!['cc0','by','by-sa'].includes(license)) continue;
+      const fileUrl=String(item.url||'').trim();
+      if(!/^https?:\\/\\//i.test(fileUrl)) continue;
+
+      // Openverse sering memberi URL tanpa ekstensi (mis. endpoint unduh Jamendo).
+      let ext=String(item.filetype||'').toLowerCase().replace(/^\\./,'');
+      if(!ext || !AUDIO_EXTENSIONS.has('.'+ext)){
+        try { ext=pathModule.extname(new URL(fileUrl).pathname).toLowerCase().replace(/^\\./,''); } catch { ext=''; }
+      }
+      if(!ext || !AUDIO_EXTENSIONS.has('.'+ext)) continue;
+      if(Number(item.filesize)>40*1024*1024) continue;
+
+      let audioResponse;
+      try{
+        audioResponse=await fetch(fileUrl,{
+          headers:{'User-Agent':'ANIMACUAN/1.0 (licensed audio downloader)'},
+          signal:AbortSignal.timeout(60000)
+        });
+      }catch{continue;}
+      if(!audioResponse.ok) continue;
+      const bytes=Buffer.from(await audioResponse.arrayBuffer());
+      if(!bytes.length||bytes.length>40*1024*1024) continue;
+      const contentType=String(audioResponse.headers.get('content-type')||'').toLowerCase();
+      if(contentType&&!contentType.startsWith('audio/')&&!contentType.includes('octet-stream')&&!contentType.includes('application/ogg')) continue;
+
+      const safeTitle=String(item.title||'audio').replace(/\\.[^.]+$/,'')
+        .normalize('NFKD').replace(/[^a-zA-Z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,70)||'audio';
+      const fileName=safeTitle+'-'+Date.now().toString(36)+'.'+ext;
+      const filePath=pathModule.join(folder,fileName);
+      const tempPath=filePath+'.download';
+      const licenseName=license==='cc0'?'CC0':license==='by'?'CC BY':'CC BY-SA';
+      const metadata={
+        title:item.title||fileName,source:'Openverse',sourceUrl:fileUrl,
+        pageUrl:item.foreign_landing_url||item.detail_url||'',
+        license:licenseName,licenseUrl:item.license_url||'',
+        artist:item.creator||'',attribution:item.attribution||item.creator||'',
+        provider:item.provider||'',downloadedAt:new Date().toISOString(),searchTerms:rawTerms
+      };
+      try{
+        await fs.writeFile(tempPath,bytes);
+        await fs.rename(tempPath,filePath);
+        await fs.writeFile(filePath+'.license.json',JSON.stringify(metadata,null,2),'utf8');
+      }catch(error){
+        try{await fs.unlink(tempPath);}catch{}
+        try{await fs.unlink(filePath);}catch{}
+        throw error;
+      }
+      return {fileName,size:bytes.length,extension:'.'+ext,license:licenseName,sourceUrl:fileUrl,attribution:metadata.attribution};
+    }
   }
   return null;
 }
