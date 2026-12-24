@@ -15,7 +15,9 @@
     "http://127.0.0.1:8765/*",
     "https://chatgpt.com/*",
     "https://chat.openai.com/*",
-    "https://raw.githubusercontent.com/*"
+    "https://raw.githubusercontent.com/*",
+    "https://gemini.google.com/*",
+    "https://*.googleusercontent.com/*"
   ],
   "background": {
     "service_worker": "service-worker.js"
@@ -40,6 +42,15 @@
       ],
       "js": [
         "chatgpt-content.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://gemini.google.com/*"
+      ],
+      "js": [
+        "gemini-content.js"
       ],
       "run_at": "document_idle"
     }
