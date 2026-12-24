@@ -1885,16 +1885,21 @@ async function findAndDownloadWikimediaAudio(type, searchTerms) {
   if (!terms || !['music','sfx'].includes(type)) return null;
   const folder = pathModule.join(AUDIO_LIBRARY_ROOT,type);
   await fs.mkdir(folder,{recursive:true});
-
-  // Wikimedia Commons generator search mengindeks judul file; jangan memakai
-  // operator "filetype:audio" yang dapat membuat hasil audio justru terlewat.
-  const queries = [...new Set([terms, terms+' audio', terms+(type==='sfx'?' sound effect':' background music')])];
+  const stop = new Set(['musik','music','audio','sound','effect','effects','efek','background','suara','untuk','dengan','yang','dan','the','from','into','cinematic','instrumental','ambience','ambient','gentle','soft','emotional']);
+  const words = [...new Set(terms.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,' ').split(/\s+/).filter(w=>w.length>=3&&!stop.has(w)))];
+  const shortTerms = words.slice(0,5).join(' ');
+  const queries = [...new Set([
+    terms, shortTerms, words.slice(0,3).join(' '),
+    type==='sfx' ? shortTerms+' sound' : shortTerms+' music',
+    type==='sfx' ? 'ambient sound effect' : 'instrumental music'
+  ].filter(Boolean))];
   const seen = new Set();
   let lastError = null;
+  let totalResults = 0, rejectedLicense = 0, rejectedFormat = 0;
   for (const searchQuery of queries) {
     const params = new URLSearchParams({
       action:'query', generator:'search', gsrsearch:searchQuery,
-      gsrnamespace:'6', gsrlimit:'20', prop:'imageinfo',
+      gsrnamespace:'6', gsrlimit:'30', prop:'imageinfo',
       iiprop:'url|extmetadata|mime|size', format:'json', origin:'*'
     });
     const apiUrl = 'https://commons.wikimedia.org/w/api.php?'+params.toString();
@@ -1909,6 +1914,7 @@ async function findAndDownloadWikimediaAudio(type, searchTerms) {
     } catch(error) { lastError=error; continue; }
 
     const pages = Object.values(data?.query?.pages || {});
+    totalResults += pages.length;
     for (const page of pages) {
       const info = page.imageinfo?.[0];
       if (!info?.url || seen.has(info.url)) continue;
@@ -1916,26 +1922,35 @@ async function findAndDownloadWikimediaAudio(type, searchTerms) {
       const meta = info.extmetadata || {};
       const license = String(meta.LicenseShortName?.value || '').replace(/<[^>]+>/g,'').trim();
       const licenseUrl = String(meta.LicenseUrl?.value || '').trim();
-      const allowed = /^(CC0|Public domain|Public Domain|PD|CC BY(?:-SA)?(?: [0-9.]+)?)$/i.test(license);
-      if (!allowed) continue;
+      const allowed = /^(CC0|Public domain|PD|CC BY(?:-SA)?(?: [0-9.]+)?)$/i.test(license);
+      if (!allowed) { rejectedLicense++; continue; }
       const fileUrl = info.url;
       let ext;
       try { ext=pathModule.extname(new URL(fileUrl).pathname).toLowerCase(); } catch { continue; }
-      if (!AUDIO_EXTENSIONS.has(ext)) continue;
+      if (!AUDIO_EXTENSIONS.has(ext)) { rejectedFormat++; continue; }
       const mime=String(info.mime||'').toLowerCase();
-      if (mime && !mime.startsWith('audio/') && !['.oga','.ogg','.opus'].includes(ext)) continue;
+      if (mime && !mime.startsWith('audio/') && !['.oga','.ogg','.opus'].includes(ext)) { rejectedFormat++; continue; }
       if (Number(info.size)>40*1024*1024) continue;
 
       let audioResponse;
       try {
         audioResponse=await fetch(fileUrl,{
-          headers:{'User-Agent':'ANIMACUAN/1.0 (local audio library downloader)'},
-          signal:AbortSignal.timeout(45000)
+          headers:{'User-Agent':'ANIMACUAN/1.0 (local audio library downloader)','Accept':'audio/*,application/octet-stream,*/*'},
+          signal:AbortSignal.timeout(45000),redirect:'follow'
         });
       } catch(error) { lastError=error; continue; }
-      if (!audioResponse.ok) continue;
+      if (!audioResponse.ok) { lastError=new Error('Unduhan Wikimedia HTTP '+audioResponse.status); continue; }
       const bytes=Buffer.from(await audioResponse.arrayBuffer());
       if (!bytes.length || bytes.length>40*1024*1024) continue;
+      const head=bytes.subarray(0,16);
+      const valid =
+        (ext==='.wav' && head.toString('ascii',0,4)==='RIFF' && head.toString('ascii',8,12)==='WAVE') ||
+        (['.ogg','.oga','.opus'].includes(ext) && head.toString('ascii',0,4)==='OggS') ||
+        (ext==='.flac' && head.toString('ascii',0,4)==='fLaC') ||
+        (ext==='.m4a' && head.toString('ascii',4,8)==='ftyp') ||
+        (ext==='.mp3' && (head.toString('ascii',0,3)==='ID3' || (head[0]===0xff && (head[1]&0xe0)===0xe0))) ||
+        (ext==='.aac' && head[0]===0xff && (head[1]&0xf6)===0xf0);
+      if (!valid) continue;
       const base=String(page.title||'audio').replace(/^File:/i,'').replace(/\.[^.]+$/,'')
         .normalize('NFKD').replace(/[^a-zA-Z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,70)||'audio';
       const fileName=base+'-'+Date.now().toString(36)+ext;
@@ -1958,13 +1973,14 @@ async function findAndDownloadWikimediaAudio(type, searchTerms) {
         try { await fs.unlink(filePath); } catch {}
         throw error;
       }
+      console.log('[ANIMACUAN WIKIMEDIA] Berhasil:',{type,query:searchQuery,license,fileName,size:bytes.length});
       return {fileName,size:bytes.length,extension:ext,license,sourceUrl:fileUrl,attribution:metadata.attribution};
     }
   }
-  if(lastError) throw new Error('Tidak berhasil mencari/mengunduh audio: '+lastError.message);
+  console.warn('[ANIMACUAN WIKIMEDIA] Tidak ada file lolos:',{type,totalResults,rejectedLicense,rejectedFormat,lastError:lastError?.message||null,queries});
+  if(lastError && totalResults===0) throw new Error('Wikimedia Commons: '+lastError.message);
   return null;
 }
-
 async function findAndDownloadOpenverseAudio(type, searchTerms) {
   const rawTerms = getText(searchTerms,240).trim();
   if (!rawTerms || !['music','sfx'].includes(type)) return null;
@@ -1977,21 +1993,26 @@ async function findAndDownloadOpenverseAudio(type, searchTerms) {
     .replace(/hangat/g,'warm').replace(/riang|ceria/g,'cheerful').replace(/gelap/g,'dark')
     .replace(/hujan/g,'rain').replace(/angin/g,'wind').replace(/burung/g,'birds')
     .replace(/langkah kaki/g,'footsteps').replace(/pintu/g,'door').replace(/dapur/g,'kitchen')
-    .replace(/malam/g,'night').replace(/pagi/g,'morning');
-  const baseTerms = translated === normalized ? rawTerms : translated;
+    .replace(/malam/g,'night').replace(/pagi/g,'morning').replace(/rumah/g,'home')
+    .replace(/kampung/g,'village').replace(/sedang berjalan/g,'walking');
+  const stop = new Set(['musik','music','audio','sound','effect','effects','efek','background','suara','untuk','dengan','yang','dan','the','from','into','cinematic','instrumental','ambience','ambient','gentle','soft','emotional','story','scene']);
+  const words = [...new Set(translated.normalize('NFKD').replace(/[^a-z0-9]+/g,' ').split(/\s+/).filter(w=>w.length>=3&&!stop.has(w)))];
+  const keywordQuery = words.slice(0,6).join(' ');
+  const shortQuery = words.slice(0,3).join(' ');
   const queries = [...new Set([
-    baseTerms, baseTerms.replace(/\b(and|dan)\b/gi,' ').replace(/\s+/g,' ').trim(),
-    type === 'music' ? 'cinematic instrumental '+baseTerms : baseTerms+' sound effect',
-    type === 'music' ? 'background instrumental music '+baseTerms : 'ambient sound '+baseTerms
+    translated, keywordQuery, shortQuery,
+    type === 'music' ? 'instrumental music '+shortQuery : 'sound effect '+shortQuery,
+    type === 'music' ? 'cinematic background music' : 'ambient sound effect'
   ].filter(Boolean))];
   const token = String(process.env.OPENVERSE_API_TOKEN || '').trim();
   const headers = {'Accept':'application/json','User-Agent':'ANIMACUAN/1.0 (licensed audio library)'};
   if (token) headers.Authorization = 'Bearer '+token;
   let lastApiError = null;
   const rejected = {license:0,format:0,size:0,download:0,content:0};
+  let totalResults=0;
   for (const query of queries) {
-    const params = new URLSearchParams({q:query,license:'cc0,by,by-sa',page_size:'20',mature:'false',filter_dead:'true'});
-    if (type === 'music') params.set('category','music');
+    const params = new URLSearchParams({q:query,license:'cc0,by,by-sa',page_size:'30',mature:'false',filter_dead:'true'});
+    params.set('category',type==='music'?'music':'sound_effect');
     const endpoint='https://api.openverse.org/v1/audio/?'+params.toString();
     let data = null;
     for (let attempt=0; attempt<4; attempt++) {
@@ -2015,12 +2036,15 @@ async function findAndDownloadOpenverseAudio(type, searchTerms) {
       }
     }
     if (!data) continue;
-    for (const item of (Array.isArray(data.results)?data.results:[])) {
+    const results=Array.isArray(data.results)?data.results:[];
+    totalResults+=results.length;
+    for (const item of results) {
       const license=String(item.license||'').toLowerCase().trim();
       if (!['cc0','by','by-sa'].includes(license)) { rejected.license++; continue; }
       const rawExt=String(item.filetype||'').toLowerCase().replace(/^\./,'');
       const mimeExt=({'audio/mpeg':'mp3','audio/mp3':'mp3','audio/wav':'wav','audio/x-wav':'wav','audio/ogg':'ogg','audio/flac':'flac','audio/mp4':'m4a','audio/aac':'aac'})[rawExt] || rawExt;
-      const urls=[item.url,...(Array.isArray(item.alt_files)?item.alt_files.map(x=>x?.url):[])].filter(Boolean);
+      const altFiles=Array.isArray(item.alt_files)?item.alt_files:[];
+      const urls=[item.url,...altFiles.map(x=>x?.url)].filter(Boolean);
       let selected=null;
       for (const candidateUrl of urls) {
         let ext=mimeExt;
@@ -2064,11 +2088,10 @@ async function findAndDownloadOpenverseAudio(type, searchTerms) {
   }
   const reason=Object.entries(rejected).filter(([,count])=>count).map(([key,count])=>key+': '+count).join(', ');
   if (lastApiError) console.warn('[ANIMACUAN OPENVERSE] API/source error:',lastApiError);
-  console.warn('[ANIMACUAN OPENVERSE] Tidak ada file lolos:',reason||'hasil pencarian kosong');
-  if (lastApiError && !Object.values(rejected).some(Boolean)) throw new Error('Openverse tidak dapat diakses: '+lastApiError);
+  console.warn('[ANIMACUAN OPENVERSE] Tidak ada file lolos:',{type,totalResults,rejected:reason||'tidak ada penolakan tercatat',queries});
+  if (lastApiError && totalResults===0) throw new Error('Openverse tidak dapat diakses: '+lastApiError);
   return null;
 }
-
 async function findAndDownloadFreeAudio(type, searchTerms) {
   let openverseError = null;
   try {
