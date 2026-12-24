@@ -586,8 +586,7 @@ Pilih gaya visual terlebih dahulu, lalu susun detail karakter yang akan menjadi 
           </div>
           <button id="analyzeNarrationScenesButton" class="primary" type="button">ANALISIS VO &amp; SUSUN SCENE</button>
         </div>
-        <button id="openAnimacuanCanvasButton" class="secondary" type="button">Buka Canvas</button>
-        <p class="canvas-connection-status" id="canvasConnectionStatus" role="status" aria-live="polite"><span class="canvas-connection-dot disconnected" id="canvasConnectionDot"></span><span id="canvasConnectionText">Belum terhubung</span></p>
+        <button id="openAnimacuanCanvasButton" class="secondary canvas-open-button" type="button" aria-label="Buka Canvas ANIMACUAN"><span class="canvas-connection-dot disconnected" id="canvasConnectionDot" aria-hidden="true"></span><span class="canvas-open-label">Buka Canvas</span><span class="canvas-connection-text" id="canvasConnectionText">Belum terhubung</span></button>
         <p class="canvas-window-note">Canvas Gemini ANIMACUAN. Setelah terhubung, gambar dibuat otomatis dan hasilnya masuk ke panel Storyboard.</p>
         <div id="sceneMetrics" class="storyboard-metrics" hidden></div>
         <div id="sceneResults" class="storyboard-results"></div>
