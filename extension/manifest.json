@@ -9,7 +9,8 @@
     "tabs",
     "scripting",
     "nativeMessaging",
-    "windows"
+    "windows",
+    "webNavigation"
   ],
   "host_permissions": [
     "http://127.0.0.1:8765/*",
@@ -18,7 +19,8 @@
     "https://raw.githubusercontent.com/*",
     "https://gemini.google.com/*",
     "https://share.gemini.google/*",
-    "https://*.googleusercontent.com/*"
+    "https://*.googleusercontent.com/*",
+    "https://*.scf.usercontent.goog/*"
   ],
   "background": {
     "service_worker": "service-worker.js"
@@ -49,12 +51,14 @@
     {
       "matches": [
         "https://gemini.google.com/*",
-        "https://share.gemini.google/*"
+        "https://share.gemini.google/*",
+        "https://*.scf.usercontent.goog/*"
       ],
       "js": [
         "gemini-content.js"
       ],
-      "run_at": "document_idle"
+      "run_at": "document_idle",
+      "all_frames": true
     }
   ],
   "icons": {
