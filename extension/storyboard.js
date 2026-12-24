@@ -454,6 +454,23 @@ function storyboardReadImageFile(file) {
     reader.readAsDataURL(file);
   });
 }
+async function storyboardPublishCanvasGallery() {
+  const scenes = storyboardEpisodeGroups.flatMap(group => group.scenes.map(scene => ({
+    sceneNumber: scene.sceneNumber,
+    imageKey: scene.imageKey || storyboardImageKey(group.key, scene.sceneNumber),
+    groupTitle: group.title
+  })));
+  await chrome.storage.local.set({
+    animacuan_canvas_pending_scene_v1: {
+      version: 1,
+      projectTitle: document.querySelector("#pmWorkspaceTitle")?.textContent || "Project ANIMACUAN",
+      videoType: "Video Narasi",
+      createdAt: new Date().toISOString(),
+      scenes,
+      activeIndex: 0
+    }
+  });
+}
 async function storyboardUploadSceneImage(groupIndex, sceneIndex, file) {
   if (!file || !/^image\/(png|jpeg|webp)$/.test(file.type)) throw new Error("Pilih gambar PNG, JPG, atau WEBP.");
   const scene = storyboardGetGroupScene(groupIndex, sceneIndex), group = storyboardEpisodeGroups[groupIndex];
@@ -462,7 +479,9 @@ async function storyboardUploadSceneImage(groupIndex, sceneIndex, file) {
   await storyboardSaveImage(imageKey, await storyboardReadImageFile(file));
   scene.imageKey = imageKey; scene.generated = true;
   scene.statusText = "Gambar manual berhasil diunggah dan menggantikan hasil sebelumnya.";
-  saveStoryboardScenes(); renderStoryboardScenes();
+  saveStoryboardScenes();
+  await storyboardPublishCanvasGallery();
+  renderStoryboardScenes();
   setStatus($("#sceneStatus"), "Gambar Scene " + (sceneIndex + 1) + " berhasil diunggah.");
 }
 async function storyboardCopyScenePrompt(groupIndex, sceneIndex) {
@@ -610,6 +629,7 @@ async function generateStoryboardScene(groupIndex, sceneIndex) {
     const scene = storyboardGetGroupScene(groupIndex, sceneIndex);
     if (!scene) throw new Error("Scene tidak ditemukan.");
     saveStoryboardSceneJson(sceneIndex, groupIndex);
+    await storyboardPublishCanvasGallery();
     await navigator.clipboard.writeText(storyboardPromptFromJson(scene.promptJson));
     scene.statusText = "Prompt disalin. Tempel di Gemini dan tekan Generate secara manual.";
     saveStoryboardScenes();
@@ -804,6 +824,7 @@ function initializeStoryboard() {
   $("#analyzeNarrationScenesButton")?.addEventListener("click", analyzeNarrationScenes);
   $("#openAnimacuanCanvasButton")?.addEventListener("click", async () => {
     try {
+      await storyboardPublishCanvasGallery();
       const canvasUrl = chrome.runtime.getURL("canvas.html");
       const existing = await chrome.tabs.query({ url: canvasUrl });
       if (existing.length) {
