@@ -1588,6 +1588,9 @@ ${description || 'Tidak ada naskah tambahan.'}
 GENRE:
 ${buildGenre(body.genre)}
 
+GAYA VISUAL YANG SUDAH DIPILIH PENGGUNA:
+${body.visualStyle ? `Keluarga: ${getText(body.visualStyle.family, 200)}\nNama gaya: ${getText(body.visualStyle.name, 200)}\nArah visual: ${getText(body.visualStyle.prompt, 3000)}` : "Belum dipilih."}
+
 ARAHAN CERITA:
 ${getStoryDirection(body) || 'Tidak ada arahan tambahan.'}
 
@@ -1606,9 +1609,10 @@ PETUNJUK:
 9. Jika informasi tidak tersedia, buat detail yang masuk akal dan konsisten.
 10. Gunakan bahasa Indonesia.
 11. Susun hasil sebagai panduan yang mudah disalin dan diedit.
-12. JANGAN menentukan gaya visual, style animasi, jenis render, estetika gambar, palet visual, atau teknik ilustrasi.
-13. Jangan memilih atau mengunci gaya visual untuk karakter. Detail otomatis hanya menyusun identitas dan ciri karakter (fisik, pakaian, kepribadian, relasi, dan cara bicara).
-14. Gaya visual akan dipilih pengguna nanti pada tahap Storyboard / Animasi.
+12. Gunakan gaya visual yang sudah dipilih sebagai acuan cara karakter akan diterjemahkan ke dalam gambar.
+13. Jangan mengubah identitas fisik, nama, usia, pakaian permanen, warna, ciri khas, atau relasi karakter demi gaya visual.
+14. Pisahkan identitas karakter yang wajib tetap dari arahan rendering visual; gaya visual hanya mengatur cara menggambar, bukan mengganti desain atau identitas karakter.
+15. Jika gaya visual belum dipilih, jangan mengarang pilihan gaya; susun identitas karakter secara netral.
 
 Keluarkan JSON:
 {
