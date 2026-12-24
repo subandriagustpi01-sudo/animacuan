@@ -299,7 +299,7 @@
       if (key && (
         key.startsWith('animacuan_storyboard_v2_') ||
         key === 'animacuan_master_voice_profile_v1' ||
-        key === 'animacuan_narration_style_id'
+        key === 'animacuan_narration_style_id' || key === 'animacuan_selected_ai_provider'
       )) saved[key] = localStorage.getItem(key);
     }
     return saved;
@@ -315,9 +315,15 @@
       'selectedAIProvider','selectedStoryboardMode','storyboardScenes','storyboardEpisodeGroups',
       'storyboardSourceKey','storyboardAudioDuration'
     ];
-    for (const name of names) {
-      try { if (typeof window[name] !== 'undefined') state[name] = safeClone(window[name]); } catch {}
-    }
+    const appValues = {
+      generatedIdeas, selectedIdea, originalScript, improvedScript, scriptSourceMode,
+      originalSerialEpisodes, improvedSerialEpisodes, serialEpisodes, serialStoryTitle,
+      voiceStyleData, activeSeriesId, activeSeriesVoiceProfile, cleanedVoiceScript,
+      lastGeneratedScriptMode, generatedVoiceFilename, selectedNarrationStyle,
+      selectedAIProvider, storyboardScenes, storyboardEpisodeGroups, storyboardSourceKey,
+      storyboardAudioDuration
+    };
+    for (const [name, value] of Object.entries(appValues)) state[name] = safeClone(value);
     try { state.episodeVoiceDelivery = [...episodeVoiceDelivery.entries()]; } catch {}
     try { state.seriesVoiceAnalysisApplied = seriesVoiceAnalysisApplied; } catch {}
     try {
@@ -510,7 +516,9 @@
       if (event.target.closest('#videoNarrasiButton')) activeProject.videoType = 'Video Narasi';
       scheduleSave();
     }, true);
-    observer = new MutationObserver(() => scheduleSave());
+    observer = new MutationObserver(mutations => {
+      if (mutations.some(mutation => !mutation.target.closest?.('#projectWorkspaceBar'))) scheduleSave();
+    });
     observer.observe(main, { subtree:true, childList:true, characterData:true });
     window.addEventListener('pagehide', () => { if (activeProject) saveNow(); });
     document.addEventListener('visibilitychange', () => {
@@ -549,15 +557,48 @@
       'selectedAIProvider','storyboardScenes','storyboardEpisodeGroups','storyboardSourceKey',
       'storyboardAudioDuration'
     ];
-    for (const name of names) {
-      if (Object.prototype.hasOwnProperty.call(state,name)) {
-        try { window[name]=state[name]; } catch {}
+    const assignable = [
+      'generatedIdeas','selectedIdea','originalScript','improvedScript','scriptSourceMode',
+      'originalSerialEpisodes','improvedSerialEpisodes','serialEpisodes','serialStoryTitle',
+      'voiceStyleData','activeSeriesId','activeSeriesVoiceProfile','cleanedVoiceScript',
+      'lastGeneratedScriptMode','generatedVoiceFilename','selectedNarrationStyle',
+      'selectedAIProvider','storyboardScenes','storyboardEpisodeGroups','storyboardSourceKey',
+      'storyboardAudioDuration'
+    ];
+    for (const name of assignable) {
+      if (!Object.prototype.hasOwnProperty.call(state,name)) continue;
+      switch(name) {
+        case 'generatedIdeas': generatedIdeas=state[name]; break;
+        case 'selectedIdea': selectedIdea=state[name]; break;
+        case 'originalScript': originalScript=state[name]; break;
+        case 'improvedScript': improvedScript=state[name]; break;
+        case 'scriptSourceMode': scriptSourceMode=state[name]; break;
+        case 'originalSerialEpisodes': originalSerialEpisodes=state[name]; break;
+        case 'improvedSerialEpisodes': improvedSerialEpisodes=state[name]; break;
+        case 'serialEpisodes': serialEpisodes=state[name]; break;
+        case 'serialStoryTitle': serialStoryTitle=state[name]; break;
+        case 'voiceStyleData': voiceStyleData=state[name]; break;
+        case 'activeSeriesId': activeSeriesId=state[name]; break;
+        case 'activeSeriesVoiceProfile': activeSeriesVoiceProfile=state[name]; break;
+        case 'cleanedVoiceScript': cleanedVoiceScript=state[name]; break;
+        case 'lastGeneratedScriptMode': lastGeneratedScriptMode=state[name]; break;
+        case 'generatedVoiceFilename': generatedVoiceFilename=state[name]; break;
+        case 'selectedNarrationStyle': selectedNarrationStyle=state[name]; break;
+        case 'selectedAIProvider': selectedAIProvider=state[name]; break;
+        case 'storyboardScenes': storyboardScenes=state[name]; break;
+        case 'storyboardEpisodeGroups': storyboardEpisodeGroups=state[name]; break;
+        case 'storyboardSourceKey': storyboardSourceKey=state[name]; break;
+        case 'storyboardAudioDuration': storyboardAudioDuration=state[name]; break;
       }
     }
     try { episodeVoiceDelivery = new Map(state.episodeVoiceDelivery || []); } catch {}
     try { seriesVoiceAnalysisApplied = Boolean(state.seriesVoiceAnalysisApplied); } catch {}
     try { window.__animacuanSelectedNarrationStyle = state.selectedNarrationStyle || null; } catch {}
     try {
+      generatedVoiceBlob = null;
+      if (generatedVoiceUrl) { URL.revokeObjectURL(generatedVoiceUrl); generatedVoiceUrl = null; }
+      storyboardImportedAudioBlob = null;
+      if (storyboardImportedAudioUrl) { URL.revokeObjectURL(storyboardImportedAudioUrl); storyboardImportedAudioUrl = null; }
       if (typeof seriesVoiceAudioResults !== 'undefined') {
         for(const item of seriesVoiceAudioResults.values()) if(item.url) URL.revokeObjectURL(item.url);
         seriesVoiceAudioResults.clear();
