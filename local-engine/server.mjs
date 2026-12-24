@@ -1,5 +1,8 @@
 
 import http from 'node:http';
+import { createReadStream } from 'node:fs';
+import fs from 'node:fs/promises';
+import path from 'node:path';
 
 import {
   createProject,
@@ -1802,6 +1805,64 @@ async function handleLocalStoryScenes(req, res) {
   }
 }
 
+
+const AUDIO_LIBRARY_ROOT = path.resolve(process.cwd(), '..', 'library', 'audio');
+const AUDIO_EXTENSIONS = new Set(['.mp3','.wav','.ogg','.m4a','.flac','.aac','.opus']);
+async function scanAudioLibrary(type) {
+  if (!['music','sfx'].includes(type)) throw new Error('Jenis Library audio tidak valid.');
+  const folder = path.join(AUDIO_LIBRARY_ROOT, type);
+  await fs.mkdir(folder, { recursive:true });
+  const entries = await fs.readdir(folder, { withFileTypes:true });
+  const files = [];
+  for (const entry of entries) {
+    if (!entry.isFile()) continue;
+    const ext = path.extname(entry.name).toLowerCase();
+    if (!AUDIO_EXTENSIONS.has(ext)) continue;
+    const fullPath = path.join(folder, entry.name);
+    const info = await fs.stat(fullPath);
+    files.push({ fileName:entry.name, size:info.size, extension:ext });
+  }
+  return files.sort((a,b)=>a.fileName.localeCompare(b.fileName,'id'));
+}
+async function analyzeAudio(body) {
+  const type = getText(body.type,10).toLowerCase();
+  if (!['music','sfx'].includes(type)) throw new Error('Jenis analisis harus music atau sfx.');
+  const script = getText(body.script, MAX_SCRIPT_LENGTH);
+  const voiceScript = getText(body.voiceScript, MAX_SCRIPT_LENGTH);
+  if (!script && !voiceScript) throw new Error('Naskah dan Voice Over belum tersedia.');
+  const library = await scanAudioLibrary(type);
+  const common = 'NASKAH:\\n'+(script||voiceScript)+'\\n\\nNASKAH VO:\\n'+(voiceScript||script)+'\\n\\nFILE OFFLINE TERSEDIA (nama persis):\\n'+JSON.stringify(library.map(x=>({fileName:x.fileName,extension:x.extension,size:x.size})));
+  const rules = type === 'music' ? [
+    'TUGAS: susun rekomendasi musik berdasarkan perjalanan emosi keseluruhan cerita.',
+    '- Musik bukan per scene dan bukan musik latar terus-menerus.',
+    '- Musik hanya saat benar-benar dibutuhkan secara emosional/naratif; percakapan dan aktivitas biasa boleh hening.',
+    '- Satu musik boleh melintasi beberapa scene; pergantian hanya saat perubahan emosi besar.',
+    '- Volume rendah, ducking saat narator berbicara; sertakan fade lembut.',
+    '- libraryFile hanya boleh nama persis dari daftar offline; jika tidak cocok null dan onlineSearch=true dengan searchTerms.',
+    '- Jangan mengklaim file tersedia jika tidak ada di daftar.',
+    'JSON: {"items":[{"title":"...","placement":"bagian cerita/posisi","emotion":"...","reason":"...","libraryFile":"nama persis atau null","onlineSearch":true,"searchTerms":"...","volumeDb":-24,"fadeInSeconds":2,"fadeOutSeconds":2}]}',
+    'Maksimal 8 rekomendasi. Jika musik tidak dibutuhkan, items kosong.'
+  ].join('\\n') : [
+    'TUGAS: identifikasi efek suara yang relevan dengan tindakan/kejadian nyata dalam cerita.',
+    '- SFX ditempatkan pada momen aksi, bukan otomatis di setiap scene.',
+    '- Jangan membuat efek yang tidak didukung isi naskah.',
+    '- libraryFile hanya boleh nama persis dari daftar offline; jika tidak cocok null dan onlineSearch=true dengan searchTerms.',
+    '- Jangan mengklaim file tersedia jika tidak ada di daftar.',
+    'JSON: {"items":[{"title":"...","scene":"scene/bagian cerita","action":"kejadian pemicu SFX","reason":"...","libraryFile":"nama persis atau null","onlineSearch":true,"searchTerms":"...","volumeDb":-18}]}',
+    'Maksimal 20 rekomendasi. Jika tidak ada aksi yang membutuhkan SFX, items kosong.'
+  ].join('\\n');
+  const analysis = await callAIJson('Anda adalah sound designer film profesional. Jawab hanya JSON valid.\\n'+rules+'\\n'+common,{...body,provider:'gemini'},{maxOutputTokens:6000,timeout:AI_TIMEOUT});
+  const items = Array.isArray(analysis?.items) ? analysis.items.slice(0,type==='music'?8:20) : [];
+  const validNames = new Set(library.map(x=>x.fileName));
+  analysis.items = items.map((item,index)=>({
+    id:String(item.id||type+'_'+(index+1)),
+    ...item,
+    libraryFile:validNames.has(item.libraryFile)?item.libraryFile:null,
+    onlineSearch:!validNames.has(item.libraryFile) && Boolean(item.onlineSearch || item.searchTerms)
+  }));
+  return {analysis,library};
+}
+
 // ============================================================
 // HEALTH INFORMATION
 // ============================================================
@@ -2013,6 +2074,23 @@ const server = http.createServer(async (req, res) => {
     } catch (error) {
       handleError(res, error, 400);
     }
+    return;
+  }
+
+  if (req.method === 'GET' && path === '/audio/library') {
+    try {
+      const type = getText(url.searchParams.get('type'),10).toLowerCase();
+      jsonResponse(res,200,{files:await scanAudioLibrary(type),libraryRoot:path.join(AUDIO_LIBRARY_ROOT,type)});
+    } catch(error) { handleError(res,error,400); }
+    return;
+  }
+
+  if (req.method === 'POST' && path === '/audio/analyze') {
+    try {
+      const body = await readBody(req);
+      const result = await analyzeAudio(body);
+      jsonResponse(res,200,result);
+    } catch(error) { handleError(res,error,500); }
     return;
   }
 
