@@ -945,8 +945,8 @@ function updateCharacterGuideStatus() {
   if (!status) return;
 
   status.textContent = guide
-    ? 'Acuan karakter tersedia dan akan digunakan saat menyusun naskah.'
-    : 'Detail karakter belum diisi. AI akan menentukan karakter sesuai ide cerita.';
+    ? 'Acuan karakter tersimpan. Identitas karakter ini akan dikunci untuk seluruh scene.'
+    : 'Detail karakter belum diisi. Pilih gaya visual terlebih dahulu, lalu buat acuan karakter.';
 }
 
 function addCharacter() {
@@ -2194,7 +2194,12 @@ async function generateCharacterDetails() {
       episodeDuration: getEpisodeDurationsSeconds()[0],
       scriptMode: selectedScriptMode(),
       script,
-      characterGuide: existingGuide
+      characterGuide: existingGuide,
+      visualStyle: window.__animacuanSelectedNarrationStyle ? {
+        family: window.__animacuanSelectedNarrationStyle.family || "",
+        name: window.__animacuanSelectedNarrationStyle.name || "",
+        prompt: window.__animacuanSelectedNarrationStyle.prompt || ""
+      } : null
     };
 
     let result;
