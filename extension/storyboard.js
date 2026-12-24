@@ -782,7 +782,15 @@ async function analyzeNarrationScenes() {
 
 async function loadStoryboardSavedGroups() {
   try {
-    const vo = getVoiceOverSource();
+    let vo = null;
+    try {
+      vo = getVoiceOverSource();
+    } catch (error) {
+      // Saat aplikasi baru dibuka, naskah mungkin belum dibuat/dimuat.
+      // Kondisi ini normal; tetap coba pulihkan storyboard video tunggal.
+      if (!String(error?.message || error).includes("Naskah belum tersedia")) throw error;
+      vo = { type: "single", episodes: [] };
+    }
     const sources = vo.type === "serial"
       ? vo.episodes.map((episode, index) => ({ key: storyboardEpisodeKey(episode, index), title: "EPISODE " + (episode.episode || index + 1) + " — " + (episode.title || "Tanpa judul") }))
       : [{ key: "single", title: "VIDEO NARASI" }];
