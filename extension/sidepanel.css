@@ -1209,3 +1209,12 @@ footer span:last-child { color: var(--gold-light); }
 .storyboard-scene-actions button{min-height:34px;padding:7px 4px;font-size:10px}
 .storyboard-episode-heading button{white-space:nowrap}
 .ac-master-voice-card,#acMasterVoiceProfile,#acMasterVoiceProfile .ac-master-voice-summary{max-height:none!important;height:auto!important;overflow:visible!important}
+
+
+/* Indikator koneksi Gemini Canvas */
+.canvas-connection-status{display:flex;align-items:center;gap:8px;margin:7px 0 10px;color:#fca5a5;font-size:12px;font-weight:700}
+.canvas-connection-dot{display:inline-block;width:9px;height:9px;min-width:9px;border-radius:50%;background:#ef4444;box-shadow:0 0 0 3px rgba(239,68,68,.16)}
+.canvas-connection-dot.connecting{background:#f59e0b;box-shadow:0 0 0 3px rgba(245,158,11,.16)}
+.canvas-connection-dot.connected{background:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.16)}
+.canvas-connection-status:has(.connected){color:#86efac}
+.canvas-connection-status:has(.connecting){color:#fcd34d}
