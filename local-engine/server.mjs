@@ -1832,49 +1832,87 @@ async function scanAudioLibrary(type) {
   return files.sort((a,b)=>a.fileName.localeCompare(b.fileName,'id'));
 }
 async function findAndDownloadFreeAudio(type, searchTerms) {
-  if (!searchTerms) return null;
+  const terms = getText(searchTerms,240).trim();
+  if (!terms || !['music','sfx'].includes(type)) return null;
   const folder = pathModule.join(AUDIO_LIBRARY_ROOT,type);
   await fs.mkdir(folder,{recursive:true});
-  const query = 'filetype:audio ' + getText(searchTerms,240);
-  const apiUrl = 'https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch='
-    + encodeURIComponent(query) + '&gsrnamespace=6&gsrlimit=8&prop=imageinfo&iiprop=url%7Cextmetadata&format=json';
-  const response = await fetch(apiUrl,{headers:{'User-Agent':'ANIMACUAN/1.0 (local audio library; license-aware downloader)'}});
-  if (!response.ok) throw new Error('Pencarian Wikimedia Commons gagal (HTTP '+response.status+').');
-  const data = await response.json();
-  const pages = Object.values(data?.query?.pages || {});
-  for (const page of pages) {
-    const info = page.imageinfo?.[0];
-    const meta = info?.extmetadata || {};
-    const license = String(meta.LicenseShortName?.value || '').replace(/<[^>]+>/g,'').trim();
-    const licenseUrl = String(meta.LicenseUrl?.value || '').trim();
-    const allowed = /^(CC0|Public domain|CC BY(?:-SA)?(?: [0-9.]+)?)$/i.test(license);
-    if (!allowed || !info?.url) continue;
-    const fileUrl = info.url;
-    const ext = pathModule.extname(new URL(fileUrl).pathname).toLowerCase();
-    if (!AUDIO_EXTENSIONS.has(ext)) continue;
-    const audioResponse = await fetch(fileUrl,{headers:{'User-Agent':'ANIMACUAN/1.0'}});
-    if (!audioResponse.ok) continue;
-    const bytes = Buffer.from(await audioResponse.arrayBuffer());
-    if (!bytes.length || bytes.length > 40*1024*1024) continue;
-    const base = String(page.title || 'audio').replace(/^File:/i,'').replace(/\.[^.]+$/,'')
-      .normalize('NFKD').replace(/[^a-zA-Z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,70) || 'audio';
-    const fileName = base+'-'+Date.now().toString(36)+ext;
-    await fs.writeFile(pathModule.join(folder,fileName),bytes);
-    const metadata = {
-      title:page.title || fileName,
-      source:'Wikimedia Commons',
-      sourceUrl:fileUrl,
-      pageUrl:'https://commons.wikimedia.org/wiki/'+encodeURIComponent(page.title || ''),
-      license,
-      licenseUrl,
-      artist:String(meta.Artist?.value || '').replace(/<[^>]+>/g,'').trim(),
-      attribution:String(meta.Attribution?.value || meta.Credit?.value || '').replace(/<[^>]+>/g,'').trim(),
-      downloadedAt:new Date().toISOString(),
-      searchTerms
-    };
-    await fs.writeFile(pathModule.join(folder,fileName+'.license.json'),JSON.stringify(metadata,null,2),'utf8');
-    return {fileName,size:bytes.length,extension:ext,license,sourceUrl:fileUrl,attribution:metadata.attribution};
+
+  // Wikimedia Commons generator search mengindeks judul file; jangan memakai
+  // operator "filetype:audio" yang dapat membuat hasil audio justru terlewat.
+  const queries = [...new Set([terms, terms+' audio', terms+(type==='sfx'?' sound effect':' background music')])];
+  const seen = new Set();
+  let lastError = null;
+  for (const searchQuery of queries) {
+    const params = new URLSearchParams({
+      action:'query', generator:'search', gsrsearch:searchQuery,
+      gsrnamespace:'6', gsrlimit:'20', prop:'imageinfo',
+      iiprop:'url|extmetadata|mime|size', format:'json', origin:'*'
+    });
+    const apiUrl = 'https://commons.wikimedia.org/w/api.php?'+params.toString();
+    let data;
+    try {
+      const response = await fetch(apiUrl,{
+        headers:{'User-Agent':'ANIMACUAN/1.0 (local audio library; license-aware downloader)'},
+        signal:AbortSignal.timeout(30000)
+      });
+      if (!response.ok) throw new Error('Pencarian Wikimedia Commons gagal (HTTP '+response.status+').');
+      data = await response.json();
+    } catch(error) { lastError=error; continue; }
+
+    const pages = Object.values(data?.query?.pages || {});
+    for (const page of pages) {
+      const info = page.imageinfo?.[0];
+      if (!info?.url || seen.has(info.url)) continue;
+      seen.add(info.url);
+      const meta = info.extmetadata || {};
+      const license = String(meta.LicenseShortName?.value || '').replace(/<[^>]+>/g,'').trim();
+      const licenseUrl = String(meta.LicenseUrl?.value || '').trim();
+      const allowed = /^(CC0|Public domain|Public Domain|PD|CC BY(?:-SA)?(?: [0-9.]+)?)$/i.test(license);
+      if (!allowed) continue;
+      const fileUrl = info.url;
+      let ext;
+      try { ext=pathModule.extname(new URL(fileUrl).pathname).toLowerCase(); } catch { continue; }
+      if (!AUDIO_EXTENSIONS.has(ext)) continue;
+      const mime=String(info.mime||'').toLowerCase();
+      if (mime && !mime.startsWith('audio/') && !['.oga','.ogg','.opus'].includes(ext)) continue;
+      if (Number(info.size)>40*1024*1024) continue;
+
+      let audioResponse;
+      try {
+        audioResponse=await fetch(fileUrl,{
+          headers:{'User-Agent':'ANIMACUAN/1.0 (local audio library downloader)'},
+          signal:AbortSignal.timeout(45000)
+        });
+      } catch(error) { lastError=error; continue; }
+      if (!audioResponse.ok) continue;
+      const bytes=Buffer.from(await audioResponse.arrayBuffer());
+      if (!bytes.length || bytes.length>40*1024*1024) continue;
+      const base=String(page.title||'audio').replace(/^File:/i,'').replace(/\.[^.]+$/,'')
+        .normalize('NFKD').replace(/[^a-zA-Z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,70)||'audio';
+      const fileName=base+'-'+Date.now().toString(36)+ext;
+      const filePath=pathModule.join(folder,fileName);
+      const tempPath=filePath+'.download';
+      const metadata={
+        title:page.title||fileName,source:'Wikimedia Commons',sourceUrl:fileUrl,
+        pageUrl:'https://commons.wikimedia.org/wiki/'+encodeURIComponent(page.title||''),
+        license,licenseUrl,
+        artist:String(meta.Artist?.value||'').replace(/<[^>]+>/g,'').trim(),
+        attribution:String(meta.Attribution?.value||meta.Credit?.value||'').replace(/<[^>]+>/g,'').trim(),
+        downloadedAt:new Date().toISOString(),searchTerms:terms
+      };
+      try {
+        await fs.writeFile(tempPath,bytes);
+        await fs.rename(tempPath,filePath);
+        await fs.writeFile(filePath+'.license.json',JSON.stringify(metadata,null,2),'utf8');
+      } catch(error) {
+        try { await fs.unlink(tempPath); } catch {}
+        try { await fs.unlink(filePath); } catch {}
+        throw error;
+      }
+      return {fileName,size:bytes.length,extension:ext,license,sourceUrl:fileUrl,attribution:metadata.attribution};
+    }
   }
+  if(lastError) throw new Error('Tidak berhasil mencari/mengunduh audio: '+lastError.message);
   return null;
 }
 async function analyzeAudio(body) {
@@ -1922,17 +1960,24 @@ async function analyzeAudio(body) {
   for (let index=0;index<items.length;index++) {
     const item = items[index];
     let file = validNames.has(item.libraryFile) ? library.find(x=>x.fileName===item.libraryFile) : null;
-    if (!file && item.searchTerms) {
-      try { file = await findAndDownloadFreeAudio(type,item.searchTerms); }
-      catch(error) { console.warn('[ANIMACUAN AUDIO SEARCH]',error.message); }
+    const searchTerms=getText(item.searchTerms || [item.title,item.emotion,item.reason,item.action].filter(Boolean).join(' '),240);
+    let downloadError=null;
+    if (!file && searchTerms) {
+      try { file = await findAndDownloadFreeAudio(type,searchTerms); }
+      catch(error) {
+        downloadError=error.message;
+        console.warn('[ANIMACUAN AUDIO DOWNLOAD]',downloadError);
+      }
     }
     finalItems.push({
       id:String(item.id||type+'_'+(index+1)),
       ...item,
+      searchTerms,
       libraryFile:file?.fileName || null,
       license:file?.license || null,
       sourceUrl:file?.sourceUrl || null,
       attribution:file?.attribution || null,
+      downloadError,
       onlineSearch:!file
     });
   }
