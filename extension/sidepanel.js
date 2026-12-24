@@ -729,13 +729,10 @@ const NARRATION_STYLE_THUMBNAILS = {
   "ANV-36": "stickbaju.jpg"
 }
 
-function narrationThumbnailStyle(style) {
+function narrationThumbnailUrl(style) {
   const filename = NARRATION_STYLE_THUMBNAILS[String(style.id || '')];
-  if (!filename) {
-    return 'background:#17243a;';
-  }
-  const url = 'https://raw.githubusercontent.com/subandriagustpi01-sudo/icon/main/styles/' + filename;
-  return 'background-image:url("' + url + '");background-size:cover;background-position:center;';
+  if (!filename) return '';
+  return 'https://raw.githubusercontent.com/subandriagustpi01-sudo/icon/main/styles/' + filename;
 }
 
 function setNarrationStyle(family, style) {
@@ -775,12 +772,21 @@ function renderNarrationStyleGallery() {
     const cards = family.styles.map((style, index) =>
       '<button type="button" class="narration-style-option" data-family-id="' + escapeHTML(family.id) +
       '" data-style-id="' + escapeHTML(style.id) + '" aria-pressed="false" title="' + escapeHTML(style.description || style.name) + '">' +
-      '<span class="narration-style-thumb" role="img" aria-label="Contoh visual ' + escapeHTML(style.name) + '" style="' + narrationThumbnailStyle(style) + '"></span>' +
+      (narrationThumbnailUrl(style)
+        ? '<span class="narration-style-thumb-wrap"><img class="narration-style-thumb" src="' + escapeHTML(narrationThumbnailUrl(style)) + '" alt="Contoh visual ' + escapeHTML(style.name) + '" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span>'
+        : '<span class="narration-style-thumb-wrap narration-thumbnail-placeholder">PREVIEW BELUM TERSEDIA</span>') +
       '<span class="narration-style-name">' + escapeHTML(style.name) + '</span>' +
       '<span class="narration-style-family-name">' + escapeHTML(family.name) + '</span></button>'
     ).join('');
     return '<div class="narration-style-family">' + escapeHTML(family.name) + ' · ' + family.styles.length + ' GAYA</div>' + cards;
   }).join('');
+  narrationStyleGallery.querySelectorAll('.narration-style-thumb').forEach(image => {
+    image.addEventListener('error', () => {
+      image.hidden = true;
+      image.parentElement?.classList.add('narration-thumbnail-placeholder');
+      if (image.parentElement) image.parentElement.textContent = 'THUMBNAIL TIDAK DAPAT DIMUAT';
+    }, { once: true });
+  });
   narrationStyleGallery.addEventListener('click', event => {
     const card = event.target.closest('.narration-style-option');
     if (!card) return;
