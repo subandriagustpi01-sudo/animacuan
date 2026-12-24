@@ -116,13 +116,7 @@
     host.innerHTML = `
       <form class="pm-form" id="pmNewProjectForm">
         <strong>BUAT PROJECT BARU</strong>
-        <label for="pmProjectTitle">JUDUL PROJECT</label>
-        <input id="pmProjectTitle" maxlength="180" required placeholder="Contoh: Kisah Laras Episode 1">
-        <label for="pmVideoType">JENIS VIDEO</label>
-        <select id="pmVideoType" required>
-          <option value="Video Narasi">Video Narasi</option>
-          <option value="Video Animasi">Video Animasi</option>
-        </select>
+        <p>Project akan langsung dibuka. Judul otomatis mengikuti ide cerita yang nanti kamu pilih. Jenis video akan mengikuti alur produksi yang digunakan.</p>
         <div class="pm-form-actions">
           <button class="pm-primary" type="submit">BUAT & BUKA</button>
           <button id="pmCancelNewProject" type="button">BATAL</button>
@@ -132,14 +126,14 @@
     $pm('#pmCancelNewProject').addEventListener('click', () => { host.innerHTML = ''; });
     $pm('#pmNewProjectForm').addEventListener('submit', async event => {
       event.preventDefault();
-      const title = $pm('#pmProjectTitle').value.trim();
-      const videoType = $pm('#pmVideoType').value;
-      if (!title) return;
       const submit = event.currentTarget.querySelector('[type="submit"]');
       submit.disabled = true;
       submit.textContent = 'MENYIAPKAN...';
       try {
-        const result = await api('/projects', { method: 'POST', body: JSON.stringify({ title, videoType }) });
+        const result = await api('/projects', {
+          method: 'POST',
+          body: JSON.stringify({ title: 'Project Baru', videoType: 'Video Narasi' })
+        });
         localStorage.removeItem(OPEN_AFTER_RELOAD_KEY);
         host.innerHTML = '';
         await openProject(result.project.id);
@@ -152,7 +146,6 @@
         submit.textContent = 'BUAT & BUKA';
       }
     });
-    $pm('#pmProjectTitle').focus();
   }
 
   function formatDate(value) {
@@ -751,6 +744,13 @@
     buildHome();
     buildWorkspaceBar();
     bindAutosave();
+    document.addEventListener('animacuan:idea-selected', event => {
+      const title = String(event.detail?.title || '').trim().slice(0, 180);
+      if (!activeProject || !title) return;
+      activeProject.title = title;
+      updateWorkspaceBar();
+      scheduleSave();
+    });
     const pending=localStorage.getItem(OPEN_AFTER_RELOAD_KEY);
     if(pending){
       localStorage.removeItem(OPEN_AFTER_RELOAD_KEY);
