@@ -4059,7 +4059,7 @@ function voAddStyles() {
     #animacuanVoWorkspace label{display:block;font-size:12px;font-weight:800;color:#d9e2ee;margin:8px 0 5px}
     #animacuanVoWorkspace input,#animacuanVoWorkspace select,#animacuanVoWorkspace textarea,#animacuanVoWorkspace .ac-vo-field input,#animacuanVoWorkspace .ac-vo-field select,#animacuanVoWorkspace .ac-vo-field textarea{width:100%;box-sizing:border-box;background:#0c1728;color:#f5f7fb;border:1px solid #50617a;border-radius:8px;padding:11px;font:inherit;min-height:42px}
     #animacuanVoWorkspace textarea{min-height:130px;resize:vertical;line-height:1.6}
-    #acVoStyleResultSlot{margin-top:12px;padding:12px;border:1px solid #40536d;border-radius:10px;background:#14243a}
+    #acVoStyleResultSlot{margin-top:12px;padding:12px;border:1px solid #40536d;border-radius:10px;background:#14243a;max-height:260px;overflow-y:auto;overscroll-behavior:contain}
     #acVoStyleResultSlot textarea{min-height:190px}
     #animacuanVoWorkspace .ac-vo-single-only{display:block}
     #animacuanVoWorkspace .ac-vo-single-only[hidden]{display:none}
@@ -4107,7 +4107,7 @@ function voAddStyles() {
     #acGenerateAllEpisodes{display:block;width:100%;margin:16px 0 4px;padding:16px 18px;font-size:15px;font-weight:900;border-radius:12px;background:#173f70;color:#fff}
     #animacuanVoWorkspace button:hover:not(:disabled),#animacuanVoDialogs button:hover:not(:disabled){background:#347bc7;color:#fff}
     #animacuanVoWorkspace .ac-segmented-control button,#animacuanVoWorkspace .ac-radio-two-choice button,#animacuanVoWorkspace label{cursor:pointer}
-    #animacuanVoWorkspace .ac-master-voice-card{margin-top:12px;padding:12px;border:1px solid #d5dfeb;border-radius:10px;background:#f3f7fc}
+    #animacuanVoWorkspace .ac-master-voice-card{margin-top:12px;padding:12px;border:1px solid #d5dfeb;border-radius:10px;background:#f3f7fc;max-height:430px;overflow-y:auto;overscroll-behavior:contain}
     #animacuanVoWorkspace .ac-master-voice-card h3{margin-bottom:5px}
     #animacuanVoWorkspace .ac-master-voice-summary p{margin:5px 0}
     #animacuanVoWorkspace button:disabled{opacity:.42;cursor:not-allowed}
@@ -4207,18 +4207,17 @@ function buildVoiceOverWorkspace() {
       <h3>FORMAT AUDIO</h3>
 
       <div id="acVoAudioFormatSlot"></div>
-      <p id="acVoFormatHint" class="ac-vo-muted">Single Voice aktif: satu narator membawakan kisah, dengan sudut pandang orang pertama jika sesuai naskah.</p>
+      
     </div>
     <div class="ac-vo-card">
       <h3>KARAKTER VO</h3>
       <div class="ac-vo-grid"><div id="acVoVoiceSlot"></div><div id="acVoLanguageSlot"></div></div>
       <div class="ac-vo-center"><button id="acAnalyzeVoiceStyle" class="primary" type="button">ANALISA STYLE REKOMENDASI VO</button></div>
       <p id="acVoAnalysisStatus" aria-live="polite"></p>
-      <div id="acVoStyleResultSlot" hidden></div>
-
       <div class="ac-master-voice-card">
         <h3>MASTER VOICE PROFILE</h3>
         <div id="acMasterVoiceProfile"><p class="ac-vo-muted">Profil akan dibuat setelah analisis rekomendasi suara.</p></div>
+        <div id="acVoStyleResultSlot" class="ac-vo-master-description" hidden></div>
       </div>
       <div class="ac-vo-center ac-import-script-row"><button id="acImportStoryScriptTop" class="primary" type="button">AMBIL SKRIP</button></div>
     </div>
@@ -4254,7 +4253,7 @@ function buildVoiceOverWorkspace() {
   const modeLabel = document.querySelector('label[for="voiceOverMode"]');
   if (modeLabel) modeLabel.textContent = 'FORMAT AUDIO';
   const voiceLabel = document.querySelector('label[for="voiceOverVoice"]');
-  if (voiceLabel) voiceLabel.textContent = 'KARAKTER SUARA';
+  if (voiceLabel) voiceLabel.textContent = 'PILIH SUARA';
   const languageLabel = document.querySelector('label[for="voiceOverLanguage"]');
   if (languageLabel) languageLabel.textContent = 'BAHASA VO';
 
