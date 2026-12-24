@@ -164,9 +164,41 @@ function storyboardSplitText(script, targetWords) {
   return chunks.filter(item => item.text.trim());
 }
 
+function storyboardBuildMotionProfile(scene, visualStyle) {
+  const duration = Math.max(3, Math.min(8, Number(scene.durationSeconds) || 8));
+  const styleText = [visualStyle && visualStyle.name, visualStyle && visualStyle.family, visualStyle && visualStyle.prompt].filter(Boolean).join(' ').toLowerCase();
+  const narration = String(scene.narration || '').toLowerCase();
+  let styleMotion = 'gerak sinematik natural yang lembut, stabil, dan sesuai medium visual';
+  if (['watercolor','cat air','painter','oil paint','lukisan'].some(x => styleText.includes(x))) styleMotion = 'gerak painterly halus; tekstur dan cahaya bergerak lembut tanpa mengubah bentuk ilustrasi';
+  else if (['clay','plastisin','stop-motion','toy','mainan','balok'].some(x => styleText.includes(x))) styleMotion = 'animasi stop-motion bertahap dengan gerak kecil; pertahankan bentuk dan material karakter';
+  else if (['pixel','8-bit','retro game'].some(x => styleText.includes(x))) styleMotion = 'animasi pixel-art terbatas; pertahankan grid, palet, dan bentuk pixel';
+  else if (['paper','kolase','cut-out','origami'].some(x => styleText.includes(x))) styleMotion = 'gerak stop-motion lapisan kertas; elemen bergeser sedikit dengan bayangan konsisten';
+  else if (['silhouette','siluet','shadow'].some(x => styleText.includes(x))) styleMotion = 'gerak siluet dan kamera dramatis; pertahankan kontur siluet';
+  else if (['3d','cgi','render','isometric','miniatur'].some(x => styleText.includes(x))) styleMotion = 'gerak 3D halus dengan parallax kedalaman dan tanpa deformasi karakter';
+  else if (['anime','manga','manhwa','komik'].some(x => styleText.includes(x))) styleMotion = 'gerak ilustrasi anime/komik terkontrol; gerak kecil rambut, pakaian, gestur, dan latar jika relevan';
+  else if (['photo','fotografi','realistic','realistis','dokumenter','film'].some(x => styleText.includes(x))) styleMotion = 'gerak kamera dan lingkungan realistis seperti footage dokumenter';
+  else if (['stickman','doodle','flat','infografis'].some(x => styleText.includes(x))) styleMotion = 'gerak grafis sederhana dan terbaca; hindari perubahan desain';
+  const cameras = ['slow push-in perlahan menuju fokus utama','slow pan horizontal mengikuti fokus adegan','subtle dolly-out untuk memperlihatkan konteks','slow tilt dari detail objek menuju fokus','gentle parallax antara foreground dan background'];
+  const camera = cameras[(Math.max(1, Number(scene.sceneNumber) || 1) - 1) % cameras.length];
+  let environment = 'beri satu gerak lingkungan kecil yang sudah didukung latar, seperti cahaya lembut, bayangan bergeser, debu, atau dedaunan; jangan menambah elemen baru';
+  if (['hujan','gerimis','badai'].some(x => narration.includes(x))) environment = 'jika hujan terlihat atau disebut, tetes hujan bergerak alami dan pantulan air bergetar halus';
+  else if (['angin','bertiup','daun','pohon'].some(x => narration.includes(x))) environment = 'jika sesuai latar, daun dan kain bergerak pelan tertiup angin';
+  else if (['sungai','air','laut','ombak','danau'].some(x => narration.includes(x))) environment = 'jika air ada dalam adegan, permukaan air dan pantulannya bergerak lembut';
+  else if (['asap','api','lilin','lampu'].some(x => narration.includes(x))) environment = 'jika sumber cahaya, api, atau asap ada, nyala dan asap bergerak halus';
+  let subject = 'jangan memaksa karakter bergerak jika tidak didukung narasi; bila hadir, gunakan gerak mikro kepala, bahu, tangan, atau kain tanpa mengubah identitas dan tanpa detail mata';
+  if (['berjalan','melangkah','pergi','berlari'].some(x => narration.includes(x))) subject = 'jika tokoh melakukan perjalanan, tampilkan langkah atau pergeseran tubuh singkat sesuai narasi';
+  else if (['mengambil','memegang','meletakkan','membuka','menutup','menunjuk'].some(x => narration.includes(x))) subject = 'jika tindakan objek disebut, gerakkan tangan dan objek hanya sesuai tindakan dalam narasi';
+  else if (['menangis','sedih','kecewa','takut','marah','tersenyum','tertawa'].some(x => narration.includes(x))) subject = 'jika emosi disebut, tunjukkan melalui mulut, alis, bahu, tangan, dan bahasa tubuh; area mata tetap polos';
+  let pacing = '1 gerak utama yang lambat dan stabil';
+  if (duration <= 4) pacing = 'hanya 1 gerak utama yang sangat halus';
+  else if (duration < 7) pacing = '1 gerak kamera utama ditambah 1 gerak pendukung yang halus';
+  else pacing = '1 gerak kamera utama ditambah maksimal 2 gerak pendukung kecil';
+  return { duration_seconds: Number(duration.toFixed(2)), motion_style: styleMotion, camera_motion: camera, environment_motion: environment, character_or_object_motion: subject, motion_pacing: pacing, continuity: 'gerakan dimulai dan berakhir halus; pertahankan komposisi, karakter, pakaian, warna, proporsi, dan properti; tanpa morphing, flicker, atau jitter', safety_lock: 'tidak ada mata atau tanda menyerupai mata; jangan menambah karakter, objek penting, lokasi, atau aksi yang tidak didukung naskah' };
+}
 function storyboardBuildPromptJson(scene, source, characterGuide, visualStyle) {
   const styleName = visualStyle && visualStyle.name ? visualStyle.name : "Gaya visual ANIMACUAN";
   const stylePrompt = visualStyle && visualStyle.prompt ? visualStyle.prompt : "cinematic narrative illustration, vertical 9:16, no text, no watermark";
+  const motionProfile = storyboardBuildMotionProfile(scene, visualStyle);
   const visualPrompt = [
     "BUAT SATU PANEL STORYBOARD untuk momen inti narasi scene ini.",
     "NARASI SCENE: " + scene.narration,
@@ -176,7 +208,9 @@ function storyboardBuildPromptJson(scene, source, characterGuide, visualStyle) {
     "KOMPOSISI: utamakan lingkungan, benda penting, detail tangan, objek, sudut belakang/samping, siluet, atau potongan tubuh. Hindari menampilkan seluruh makhluk hidup secara utuh jika adegan dapat disampaikan melalui komposisi alternatif.",
     "EKSPRESI: hanya melalui alis, mulut, arah kepala, bahu, tangan, gestur, dan bahasa tubuh. Jangan memberi tanda apa pun di area mata.",
     "KESETIAAN CERITA: jangan menambah tokoh, benda penting, lokasi, kejadian, atau tindakan yang tidak didukung naskah dan Character Guide.",
-    "PRIORITAS: aturan keras ANIMACUAN dan Character Guide mengalahkan style reference. Style hanya mengatur medium, tekstur, palet, pencahayaan, komposisi, dan bahasa kamera."
+    "PRIORITAS: aturan keras ANIMACUAN dan Character Guide mengalahkan style reference. Style hanya mengatur medium, tekstur, palet, pencahayaan, komposisi, dan bahasa kamera.",
+    "Panel ini adalah frame kunci; gerakan diterapkan pada tahap pembuatan video, bukan dengan mengubah desain frame.",
+    "ARAHAN MOTION VIDEO: " + JSON.stringify(motionProfile)
   ].join("\n\n");
   return {
     schema: "ANIMACUAN_STORYBOARD_SCENE_V2",
@@ -191,6 +225,8 @@ function storyboardBuildPromptJson(scene, source, characterGuide, visualStyle) {
     visual_style: styleName,
     visual_style_lock: stylePrompt,
     visual_prompt: visualPrompt,
+    motion_storytelling: motionProfile,
+    motion_prompt: ["Buat klip bergerak selama " + motionProfile.duration_seconds + " detik, bukan gambar diam.", "Gaya gerak: " + motionProfile.motion_style + ".", "Kamera: " + motionProfile.camera_motion + ".", "Lingkungan: " + motionProfile.environment_motion + ".", "Karakter/objek: " + motionProfile.character_or_object_motion + ".", "Tempo: " + motionProfile.motion_pacing + ".", motionProfile.continuity, motionProfile.safety_lock].join(" "),
     camera_direction: "Pilih wide, medium, close-up objek, over-shoulder, atau sudut belakang sesuai narasi. Hindari framing yang memaksa detail mata. Jaga kesinambungan antarscene.",
     lighting_and_mood: "Ikuti style lock terpilih, lalu sesuaikan intensitas cahaya dan suasana dengan emosi serta waktu kejadian dalam naskah.",
     visual_restrictions: [
@@ -360,7 +396,7 @@ async function analyzeNarrationScenes() {
         '<div class="storyboard-metric"><strong>' + storyboardFormatTime(totalDuration) + '</strong><span>DURASI ' +
         (actualDuration > 0 ? "AUDIO" : "ESTIMASI") + '</span></div>';
     }
-    setStatus($("#sceneStatus"), "Selesai: " + storyboardScenes.length + " scene tersusun. JSON prompt awal dibuat dari naskah, Detail Karakter, dan gaya visual. Waktu scene dibagi proporsional berdasarkan jumlah kata; bukan transkripsi timestamp kata per kata.");
+    setStatus($("#sceneStatus"), "Selesai: " + storyboardScenes.length + " scene tersusun dengan Motion Storytelling. Setiap JSON memuat gerak kamera, lingkungan, dan karakter/objek sesuai durasi serta gaya visual. Ini arahan gerak untuk tahap pembuatan video; panel storyboard tetap berupa frame kunci. Waktu scene dibagi proporsional berdasarkan jumlah kata; bukan transkripsi timestamp kata per kata.");
   } catch (error) {
     setStatus($("#sceneStatus"), "Storyboard belum dapat dibuat: " + error.message);
   } finally {
