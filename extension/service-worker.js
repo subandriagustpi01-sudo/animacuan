@@ -633,9 +633,14 @@ async function ensureGeminiAppFrame(tabId) {
 
 async function ensureGeminiImageTab() {
   const tabs = await chrome.tabs.query({ url: GEMINI_IMAGE_URL_MATCHES });
-  let tab = tabs.find(item =>
-    String(item.url || "").startsWith("https://share.gemini.google/1p05SGetOek8")
-  ) || null;
+  // Share Canvas dapat dialihkan Google ke gemini.google.com/share/<id>.
+  // Kedua alamat ini adalah tab aplikasi yang sama; gunakan tab yang sudah
+  // terhubung, jangan membuat tab Canvas baru pada setiap permintaan scene.
+  let tab = tabs.find(item => {
+    const url = String(item.url || "");
+    return url.startsWith("https://share.gemini.google/1p05SGetOek8") ||
+      url.startsWith("https://gemini.google.com/share/");
+  }) || null;
 
   if (!tab) {
     tab = await chrome.tabs.create({ url: GEMINI_IMAGE_URL, active: true });
