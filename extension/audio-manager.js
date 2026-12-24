@@ -67,7 +67,13 @@ async function analyze(type){
    plans[type]=(Array.isArray(result.analysis?.items)?result.analysis.items:[]).map(x=>({...x,type,applied:false}));
    savePlan();renderResults(type);libraries[type]=result.library||libraries[type];
    const missing=plans[type].filter(x=>!x.libraryFile).length;
-   setStatus('Analisis '+(type==='music'?'Musik':'SFX')+' selesai: '+plans[type].length+' rekomendasi. '+(missing?missing+' kebutuhan belum memiliki file offline yang cocok.':'Semua rekomendasi memiliki kandidat file offline.'));
+   if(!plans[type].length){
+     setStatus(type==='music'
+       ? 'Analisis Musik selesai, tetapi AI belum menemukan momen yang direkomendasikan. Periksa hasil analisis atau coba jalankan kembali.'
+       : 'Analisis SFX selesai. Tidak ditemukan kejadian yang membutuhkan efek suara.');
+   }else{
+     setStatus('Analisis '+(type==='music'?'Musik':'SFX')+' selesai: '+plans[type].length+' rekomendasi. '+(missing?missing+' kebutuhan belum memiliki file offline yang cocok.':'Semua rekomendasi memiliki kandidat file offline.'));
+   }
  }catch(e){setStatus('Gagal menganalisis: '+e.message,true);}
  finally{busy[type]=false;if(btn){btn.disabled=!enabled.checked;btn.textContent=type==='music'?'MUSIC OTOMATIS':'SFX OTOMATIS';}}
 }
