@@ -690,62 +690,61 @@ function initializeGeminiAccountManager() {
 // STYLE LIBRARY
 // ==========================================
 
-function narrationThumbnailSpec(style) {
-  const name = String(style.name || '').toLowerCase();
-  const id = String(style.id || '').toLowerCase();
-
-  // Dua lembar referensi visual publik: 25 gaya animasi (5x5) dan 24 gaya ilustrasi (6x4).
-  // Setiap kartu mengambil satu sel yang paling dekat dengan karakter visual gayanya.
-  const animationSheet = 'https://pbs.twimg.com/media/HHHb2Z_aQAA-IRc.jpg';
-  const artSheet = 'https://media.licdn.com/dms/image/v2/D4D22AQF51Arnl79Llw/feedshare-shrink_800/feedshare-shrink_800/0/1702459167276?e=2147483647&t=hE6cAa_yJWRRWipoFpB0emgYw_NOXLmLyl66LiNi4C0&v=beta';
-
-  const pick = (sheet, cols, rows, index) => ({
-    url: sheet, cols, rows,
-    col: index % cols,
-    row: Math.floor(index / cols)
-  });
-
-  // Lembar 24 gaya: Art Nouveau, Pop Art, Psychedelic, Pixel, Bauhaus,
-  // Oil Painting, Photorealism, 3D, Ukiyo-e, Typography, Flat, Graffiti,
-  // Art Deco, Grunge, Anime, Neo Brutalism, Sketch, Collage, Swiss,
-  // Bold Minimalism, Organic, Doodle, Cyberpunk, Kitsch.
-  if (/watercolor|gouache|lukis|hand-painted|oilpaint|oil painting/.test(name + ' ' + id)) {
-    return pick(artSheet, 6, 4, /oil/.test(name + ' ' + id) ? 5 : 20);
-  }
-  if (/ink|crosshatch|comic|manhwa/.test(name + ' ' + id)) return pick(artSheet, 6, 4, 16);
-  if (/pixel/.test(name + ' ' + id)) return pick(artSheet, 6, 4, 3);
-  if (/doodle|stickman/.test(name + ' ' + id)) return pick(artSheet, 6, 4, 21);
-  if (/kolase|paper|kertas/.test(name + ' ' + id)) return pick(artSheet, 6, 4, 17);
-  if (/anime/.test(name + ' ' + id)) return pick(artSheet, 6, 4, 14);
-  if (/flat|vector|sejarah kartun|sains/.test(name + ' ' + id)) return pick(artSheet, 6, 4, 10);
-  if (/cyber|neon|darktech|infografis gelap/.test(name + ' ' + id)) return pick(artSheet, 6, 4, 22);
-  if (/realistis|photoreal|foto realistis/.test(name + ' ' + id)) return pick(artSheet, 6, 4, 6);
-  if (/vintage|tempo dulu/.test(name + ' ' + id)) return pick(artSheet, 6, 4, 13);
-  if (/minimal|tanpa wajah|faceless/.test(name + ' ' + id)) return pick(artSheet, 6, 4, 19);
-
-  // Lembar 25 gaya animasi: 2D limited, flash/vector, UPA, hand-drawn,
-  // anime, CalArts, storyboard, puppet, stylized/realistic 3D, clay,
-  // paper cutout, digital paint, retro cartoon, comic, graffiti,
-  // minimal, game art, pixel, watercolor, silhouette, sketch, toy, isometric.
-  if (/clay|plastisin/.test(name + ' ' + id)) return pick(animationSheet, 5, 5, 10);
-  if (/balok|block|game|isometrik|miniatur/.test(name + ' ' + id)) return pick(animationSheet, 5, 5, /isometrik|miniatur/.test(name + ' ' + id) ? 24 : 18);
-  if (/toy|mainan|patung|vinyl|statue/.test(name + ' ' + id)) return pick(animationSheet, 5, 5, 23);
-  if (/3d|dua setengah|2\.5d|islam|kitab|buah|benda bicara/.test(name + ' ' + id)) return pick(animationSheet, 5, 5, /realistic|foto|dokumenter/.test(name + ' ' + id) ? 9 : 8);
-  if (/siluet|silhouette/.test(name + ' ' + id)) return pick(animationSheet, 5, 5, 21);
-  if (/anak|kids|ceria/.test(name + ' ' + id)) return pick(animationSheet, 5, 5, 5);
-  if (/story|cinema|drama|mikrofilm|narasi|malam|misteri/.test(name + ' ' + id)) return pick(animationSheet, 5, 5, 13);
-  if (/dokumenter|documentary|foto/.test(name + ' ' + id)) return pick(animationSheet, 5, 5, 9);
-  if (/sejarah|nusantara|rakyat/.test(name + ' ' + id)) return pick(animationSheet, 5, 5, 12);
-  return pick(animationSheet, 5, 5, 3);
-}
+const NARRATION_STYLE_THUMBNAILS = {
+  "HP01": "nusantara.jpg",
+  "HP02": "oilpaint.jpg",
+  "HP03": "comic.jpg",
+  "C25-01": "facelessflat.jpg",
+  "C25-02": "historymap.jpg",
+  "CI01": "drakor.jpg",
+  "CI02": "cozynight.jpg",
+  "S3D01": "toy3d.jpg",
+  "S3D02": "fotonetral.jpg",
+  "TY-CAVEMAN": "caveman.jpg",
+  "TY-STICKMAN": "stickman.jpg",
+  "TY-BIBLE3D": "bible3d.jpg",
+  "TY-HISTORYMAP": "historymap.jpg",
+  "TY-KIDS": "kids.jpg",
+  "TY-HORROR": "horror.jpg",
+  "TY-SPACEINFO": "spaceinfo.jpg",
+  "TY-ANIMEPAINT": "animepaint.jpg",
+  "TY-ANIMEDARK": "animedark.jpg",
+  "TY-CLAY": "clay.jpg",
+  "TY-TOY3D": "toy3d.jpg",
+  "TY-BRICK": "brick.jpg",
+  "TY-DRAKOR": "drakor.jpg",
+  "TY-REALDOC": "realdoc.jpg",
+  "TY-OILPAINT": "oilpaint.jpg",
+  "TY-COMIC": "comic.jpg",
+  "TY-PIXEL": "pixel.jpg",
+  "TY-PAPERCUT": "papercut.jpg",
+  "TY-NUSANTARA": "nusantara.jpg",
+  "TY-ISLAMI3D": "islami3d.jpg",
+  "TY-ISLAMIFACE": "islamiface.jpg",
+  "TY-ISLAMILIGHT": "islamilight.jpg",
+  "TY-ISLAMIFLAT": "islamiflat.jpg",
+  "TY-FACELESSFLAT": "facelessflat.jpg",
+  "TY-SILHOUETTE": "silhouette.jpg",
+  "TY-STATUE": "statue.jpg",
+  "TY-FRUIT": "fruit.jpg",
+  "TY-TALKINGOBJECT": "talkingobject.jpg",
+  "TY-COZYNIGHT": "cozynight.jpg",
+  "TY-VIDEOESSAY": "videoessay.jpg",
+  "TY-DARKTECH": "darktech.jpg",
+  "TY-VINTAGEFOTO": "vintagefoto.jpg",
+  "TY-FOTONETRAL": "fotonetral.jpg",
+  "TY-GAMEBLOK": "gameblok.jpg",
+  "TY-ISOMETRIK": "isometrik.jpg",
+  "TY-STICKBAJU": "stickbaju.jpg"
+};
 
 function narrationThumbnailStyle(style) {
-  const spec = narrationThumbnailSpec(style);
-  const x = spec.cols === 1 ? 0 : (spec.col / (spec.cols - 1)) * 100;
-  const y = spec.rows === 1 ? 0 : (spec.row / (spec.rows - 1)) * 100;
-  return 'background-image:url(&quot;' + spec.url + '&quot;);background-size:' +
-    (spec.cols * 100) + '% ' + (spec.rows * 100) + '%;background-position:' +
-    x + '% ' + y + '%;';
+  const filename = NARRATION_STYLE_THUMBNAILS[String(style.id || '')];
+  if (!filename) {
+    return 'background:#17243a;';
+  }
+  const url = 'https://raw.githubusercontent.com/subandriagustpi01-sudo/icon/main/styles/' + filename;
+  return 'background-image:url("' + url + '");background-size:cover;background-position:center;';
 }
 
 function setNarrationStyle(family, style) {
