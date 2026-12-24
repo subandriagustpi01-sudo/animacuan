@@ -455,7 +455,8 @@ function storyboardReadImageFile(file) {
   });
 }
 async function storyboardPublishCanvasGallery(options = {}) {
-  const groupIndex = Math.max(0, storyboardEpisodeGroups.findIndex(group => group.key === storyboardSourceKey));
+  const foundIndex = Number.isInteger(options.groupIndex) ? options.groupIndex : storyboardEpisodeGroups.findIndex(group => group.key === storyboardSourceKey);
+  const groupIndex = Math.max(0, foundIndex);
   const group = storyboardEpisodeGroups[groupIndex] || { key: storyboardSourceKey, title: "Storyboard", scenes: storyboardScenes };
   const scenes = group.scenes.map(scene => ({
     sceneNumber: scene.sceneNumber,
@@ -493,7 +494,7 @@ async function storyboardUploadSceneImage(groupIndex, sceneIndex, file) {
   scene.imageKey = imageKey; scene.generated = true;
   scene.statusText = "Gambar manual berhasil diunggah dan menggantikan hasil sebelumnya.";
   saveStoryboardScenes();
-  await storyboardPublishCanvasGallery();
+  await storyboardPublishCanvasGallery({ groupIndex });
   renderStoryboardScenes();
   setStatus($("#sceneStatus"), "Gambar Scene " + (sceneIndex + 1) + " berhasil diunggah.");
 }
