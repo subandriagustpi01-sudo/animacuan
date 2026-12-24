@@ -608,7 +608,9 @@ async function storyboardOpenCanvasForScenes(groupIndex, sceneIndices, options =
   if (!selectedScenes.length) throw new Error("Tidak ada scene yang dapat disiapkan.");
 
   const connection = await storyboardOpenGeminiCanvasWithWorkspace();
-  if (!connection.ready) throw new Error(connection.message || "Canvas belum terhubung.");
+  if (options.autoStart && !connection.ready) {
+    throw new Error(connection.message || "Canvas sudah dibuka, tetapi bridge Image Generator belum siap. Tunggu halaman Canvas selesai dimuat, lalu coba generate lagi.");
+  }
 
   if (options.autoStart) {
     for (const { scene } of selectedScenes) {
