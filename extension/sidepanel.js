@@ -690,26 +690,62 @@ function initializeGeminiAccountManager() {
 // STYLE LIBRARY
 // ==========================================
 
-function narrationThumbnailData(style, index) {
-  const palettes = [
-    ['#14263f','#e9a84b','#e9d7b2','#4f796e'],
-    ['#25233d','#df7b58','#f0d9b5','#7188a6'],
-    ['#182d35','#d8b35a','#d9e2d0','#597c70'],
-    ['#35283c','#c77b8b','#f1d9c5','#7d719b'],
-    ['#1d2b4a','#55a5a0','#f1c66c','#b86d54'],
-    ['#302d29','#d18b45','#e6d4b7','#748b78']
-  ];
-  const hash = Array.from(String(style.id || style.name)).reduce((sum, ch) => sum + ch.charCodeAt(0), 0);
-  const colors = palettes[(hash + index) % palettes.length];
-  const isPixel = /pixel|balok|block|game/i.test(style.name);
-  const isPaper = /kolase|kertas|doodle|komik|manhwa/i.test(style.name);
-  const texture = isPixel
-    ? '<path d="M0 0h18v18H0zM18 18h18v18H18zM72 0h18v18H72zM108 36h18v18h-18z" fill="#fff" opacity=".10"/>'
-    : isPaper
-      ? '<path d="M0 22L140 0M12 92L160 52M82 120L220 72" stroke="#fff" stroke-width="2" opacity=".13"/>'
-      : '<circle cx="190" cy="24" r="28" fill="#fff" opacity=".14"/>';
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 150"><defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="${colors[0]}"/><stop offset="1" stop-color="${colors[1]}"/></linearGradient></defs><rect width="240" height="150" fill="url(#g)"/>${texture}<circle cx="188" cy="35" r="17" fill="${colors[2]}" opacity=".9"/><path d="M0 104L54 52 102 104 145 62 240 120V150H0Z" fill="${colors[3]}" opacity=".92"/><path d="M0 122Q52 88 108 120T240 112V150H0Z" fill="${colors[0]}" opacity=".72"/><path d="M28 112V76h28v36M38 76V61h8v15M164 111V84h23v27M170 84V72h10v12" fill="${colors[2]}" opacity=".8"/><path d="M0 137Q70 122 125 137T240 132" fill="none" stroke="${colors[2]}" stroke-width="3" opacity=".65"/></svg>`;
-  return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+function narrationThumbnailSpec(style) {
+  const name = String(style.name || '').toLowerCase();
+  const id = String(style.id || '').toLowerCase();
+
+  // Dua lembar referensi visual publik: 25 gaya animasi (5x5) dan 24 gaya ilustrasi (6x4).
+  // Setiap kartu mengambil satu sel yang paling dekat dengan karakter visual gayanya.
+  const animationSheet = 'https://pbs.twimg.com/media/HHHb2Z_aQAA-IRc.jpg';
+  const artSheet = 'https://media.licdn.com/dms/image/v2/D4D22AQF51Arnl79Llw/feedshare-shrink_800/feedshare-shrink_800/0/1702459167276?e=2147483647&t=hE6cAa_yJWRRWipoFpB0emgYw_NOXLmLyl66LiNi4C0&v=beta';
+
+  const pick = (sheet, cols, rows, index) => ({
+    url: sheet, cols, rows,
+    col: index % cols,
+    row: Math.floor(index / cols)
+  });
+
+  // Lembar 24 gaya: Art Nouveau, Pop Art, Psychedelic, Pixel, Bauhaus,
+  // Oil Painting, Photorealism, 3D, Ukiyo-e, Typography, Flat, Graffiti,
+  // Art Deco, Grunge, Anime, Neo Brutalism, Sketch, Collage, Swiss,
+  // Bold Minimalism, Organic, Doodle, Cyberpunk, Kitsch.
+  if (/watercolor|gouache|lukis|hand-painted|oilpaint|oil painting/.test(name + ' ' + id)) {
+    return pick(artSheet, 6, 4, /oil/.test(name + ' ' + id) ? 5 : 20);
+  }
+  if (/ink|crosshatch|comic|manhwa/.test(name + ' ' + id)) return pick(artSheet, 6, 4, 16);
+  if (/pixel/.test(name + ' ' + id)) return pick(artSheet, 6, 4, 3);
+  if (/doodle|stickman/.test(name + ' ' + id)) return pick(artSheet, 6, 4, 21);
+  if (/kolase|paper|kertas/.test(name + ' ' + id)) return pick(artSheet, 6, 4, 17);
+  if (/anime/.test(name + ' ' + id)) return pick(artSheet, 6, 4, 14);
+  if (/flat|vector|sejarah kartun|sains/.test(name + ' ' + id)) return pick(artSheet, 6, 4, 10);
+  if (/cyber|neon|darktech|infografis gelap/.test(name + ' ' + id)) return pick(artSheet, 6, 4, 22);
+  if (/realistis|photoreal|foto realistis/.test(name + ' ' + id)) return pick(artSheet, 6, 4, 6);
+  if (/vintage|tempo dulu/.test(name + ' ' + id)) return pick(artSheet, 6, 4, 13);
+  if (/minimal|tanpa wajah|faceless/.test(name + ' ' + id)) return pick(artSheet, 6, 4, 19);
+
+  // Lembar 25 gaya animasi: 2D limited, flash/vector, UPA, hand-drawn,
+  // anime, CalArts, storyboard, puppet, stylized/realistic 3D, clay,
+  // paper cutout, digital paint, retro cartoon, comic, graffiti,
+  // minimal, game art, pixel, watercolor, silhouette, sketch, toy, isometric.
+  if (/clay|plastisin/.test(name + ' ' + id)) return pick(animationSheet, 5, 5, 10);
+  if (/balok|block|game|isometrik|miniatur/.test(name + ' ' + id)) return pick(animationSheet, 5, 5, /isometrik|miniatur/.test(name + ' ' + id) ? 24 : 18);
+  if (/toy|mainan|patung|vinyl|statue/.test(name + ' ' + id)) return pick(animationSheet, 5, 5, 23);
+  if (/3d|dua setengah|2\.5d|islam|kitab|buah|benda bicara/.test(name + ' ' + id)) return pick(animationSheet, 5, 5, /realistic|foto|dokumenter/.test(name + ' ' + id) ? 9 : 8);
+  if (/siluet|silhouette/.test(name + ' ' + id)) return pick(animationSheet, 5, 5, 21);
+  if (/anak|kids|ceria/.test(name + ' ' + id)) return pick(animationSheet, 5, 5, 5);
+  if (/story|cinema|drama|mikrofilm|narasi|malam|misteri/.test(name + ' ' + id)) return pick(animationSheet, 5, 5, 13);
+  if (/dokumenter|documentary|foto/.test(name + ' ' + id)) return pick(animationSheet, 5, 5, 9);
+  if (/sejarah|nusantara|rakyat/.test(name + ' ' + id)) return pick(animationSheet, 5, 5, 12);
+  return pick(animationSheet, 5, 5, 3);
+}
+
+function narrationThumbnailStyle(style) {
+  const spec = narrationThumbnailSpec(style);
+  const x = spec.cols === 1 ? 0 : (spec.col / (spec.cols - 1)) * 100;
+  const y = spec.rows === 1 ? 0 : (spec.row / (spec.rows - 1)) * 100;
+  return 'background-image:url(&quot;' + spec.url + '&quot;);background-size:' +
+    (spec.cols * 100) + '% ' + (spec.rows * 100) + '%;background-position:' +
+    x + '% ' + y + '%;';
 }
 
 function setNarrationStyle(family, style) {
@@ -749,7 +785,7 @@ function renderNarrationStyleGallery() {
     const cards = family.styles.map((style, index) =>
       '<button type="button" class="narration-style-option" data-family-id="' + escapeHTML(family.id) +
       '" data-style-id="' + escapeHTML(style.id) + '" aria-pressed="false" title="' + escapeHTML(style.description || style.name) + '">' +
-      '<img class="narration-style-thumb" alt="" loading="lazy" src="' + narrationThumbnailData(style, index) + '">' +
+      '<span class="narration-style-thumb" role="img" aria-label="Contoh visual ' + escapeHTML(style.name) + '" style="' + narrationThumbnailStyle(style) + '"></span>' +
       '<span class="narration-style-name">' + escapeHTML(style.name) + '</span>' +
       '<span class="narration-style-family-name">' + escapeHTML(family.name) + '</span></button>'
     ).join('');
