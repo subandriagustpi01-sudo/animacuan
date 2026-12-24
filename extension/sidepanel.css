@@ -1557,3 +1557,64 @@ select,textarea,.connection input,.step input[type="text"],.step input[type="pas
   border-left-color:var(--gold);
   background:rgba(211,169,82,.07);
 }
+
+/* SUBTITLE STUDIO — kontrol konsisten dan rata kanan */
+#subtitleSection .sw-font-select{
+  width:100%;min-height:36px;padding:7px 34px 7px 10px;
+  border:1px solid var(--border);border-radius:8px;
+  color:var(--text);background:var(--surface-soft);font-size:12px;
+}
+#subtitleSection .sw-subtitle-controls,
+#subtitleSection .sw-watermark-controls{
+  display:grid;grid-template-columns:1fr 1fr;gap:9px;
+  align-items:stretch;
+}
+#subtitleSection .sw-subtitle-controls>.sw-control,
+#subtitleSection .sw-watermark-controls>.sw-control{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;justify-items:end;gap:6px 9px;
+  min-width:0;padding:8px 9px;text-align:right;
+  border:1px solid rgba(125,148,180,.2);border-radius:8px;
+  background:rgba(7,17,31,.34);
+}
+#subtitleSection .sw-control output{justify-self:end}
+#subtitleSection .sw-control input[type=range]{
+  grid-column:1/-1;justify-self:end;width:min(100%,190px);
+  margin:2px 0 0;accent-color:var(--gold);
+}
+#subtitleSection .sw-karaoke-control{
+  grid-template-columns:minmax(0,1fr) auto auto!important;
+}
+#subtitleSection .sw-karaoke-control .sw-inline-control{justify-self:end}
+#subtitleSection .sw-karaoke-control .sw-color-swatch{justify-self:end}
+#subtitleSection .sw-display-control select{
+  grid-column:1/-1;justify-self:end;width:min(100%,190px);
+  min-height:30px;padding:5px 8px;text-align:right;
+}
+#subtitleSection .sw-color-swatch{justify-self:end}
+#subtitleSection .sw-subtitle-preview{
+  writing-mode:horizontal-tb!important;
+  text-orientation:mixed!important;
+  white-space:normal;
+  width:max-content;max-width:90%;
+  background:rgba(0,0,0,.15)!important;
+  padding:5px 8px;
+}
+#subtitleSection .sw-subtitle-preview[style*="display: block"]{display:block}
+#subtitleSection .sw-watermark-preview[hidden],
+#subtitleSection .sw-watermark-preview img[hidden],
+#subtitleSection .sw-watermark-preview strong[hidden]{display:none!important}
+#subtitleSection .sw-watermark-preview{
+  width:auto;min-width:0;max-width:85%;height:auto;
+  align-items:center;justify-content:center;overflow:visible;
+}
+#subtitleSection .sw-watermark-preview img{
+  display:block;width:auto;max-width:90px;max-height:65px;object-fit:contain;
+}
+#subtitleSection .sw-watermark-preview strong{max-width:100%;white-space:normal}
+#subtitleSection .sw-watermark-controls .sw-control input[type=range]{width:min(100%,190px)}
+@media(max-width:420px){
+  #subtitleSection .sw-subtitle-controls,#subtitleSection .sw-watermark-controls{gap:6px}
+  #subtitleSection .sw-subtitle-controls>.sw-control,#subtitleSection .sw-watermark-controls>.sw-control{padding:6px}
+  #subtitleSection .sw-control input[type=range]{width:min(100%,135px)}
+}
