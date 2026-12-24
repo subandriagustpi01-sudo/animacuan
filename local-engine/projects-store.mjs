@@ -79,7 +79,7 @@ function publicMetadata(project) {
     title: project.title,
     videoType: project.videoType,
     status: project.status,
-    currentStage: project.currentStage || 'idea',
+    currentStage: project.currentStage || 'aiProviderSection',
     createdAt: project.createdAt,
     updatedAt: project.updatedAt,
     lastOpenedAt: project.lastOpenedAt || project.updatedAt
@@ -117,7 +117,7 @@ export async function createProject(input = {}) {
     title,
     videoType,
     status: 'in_progress',
-    currentStage: 'idea',
+    currentStage: 'aiProviderSection',
     createdAt: now,
     updatedAt: now,
     lastOpenedAt: now,
@@ -152,7 +152,7 @@ export async function saveProject(idValue, input = {}) {
     project.status = incoming.status;
   }
   if (incoming.currentStage !== undefined) {
-    project.currentStage = String(incoming.currentStage || 'idea').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 80) || 'idea';
+    project.currentStage = String(incoming.currentStage || 'aiProviderSection').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 80) || 'aiProviderSection';
   }
   if (incoming.snapshot !== undefined) {
     const serialized = JSON.stringify(incoming.snapshot);
