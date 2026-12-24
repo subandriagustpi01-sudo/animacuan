@@ -323,7 +323,7 @@ async function analyzeNarrationScenes() {
     const estimatedDuration = totalWords > 0 ? totalWords / wordsPerMinute * 60 : 0;
     const totalDuration = actualDuration > 0 ? actualDuration : estimatedDuration;
     let cursor = 0;
-    const visualStyle = typeof selectedStyle === "function" ? selectedStyle() : "Gaya visual yang dipilih";
+    const visualStyle = typeof selectedStoryboardVisualStyle === "function" ? selectedStoryboardVisualStyle() : "Gaya visual yang dipilih";
     storyboardScenes = chunks.map((chunk, index) => {
       const duration = index === chunks.length - 1
         ? Math.max(0.5, totalDuration - cursor)
@@ -379,6 +379,18 @@ function setStoryboardMode(mode) {
   }
   if (narrationPanel) narrationPanel.hidden = !narration;
   if (animationPanel) animationPanel.hidden = narration;
+}
+
+function selectedStoryboardVisualStyle() {
+  const familyId = $("#narrationFamilySelect")?.value || "";
+  const styleId = $("#narrationStyleSelect")?.value || "";
+  const catalog = window.__animacuanStyleLibrary;
+  if (catalog && Array.isArray(catalog.families)) {
+    const family = catalog.families.find(item => item.id === familyId);
+    const style = family?.styles?.find(item => item.id === styleId);
+    if (family) return `${family.name}${style ? " — " + style.name : ""}`;
+  }
+  return "Gaya visual yang dipilih";
 }
 
 function initializeStoryboard() {
