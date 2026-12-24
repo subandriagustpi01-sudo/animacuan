@@ -512,7 +512,8 @@ async function waitForGeminiTab(tabId, timeout = 45000) {
   while (Date.now() - started < timeout) {
     const tab = await chrome.tabs.get(tabId).catch(() => null);
     if (!tab) throw new Error("Tab Gemini tidak ditemukan.");
-    if (tab.status === "complete" && String(tab.url || "").startsWith("https://gemini.google.com/")) return tab;
+    const url = String(tab.url || "");
+    if (tab.status === "complete" && (url.startsWith("https://gemini.google.com/") || url.startsWith("https://accounts.google.com/"))) return tab;
     await delay(400);
   }
   throw new Error("Gemini belum selesai dimuat. Coba lagi sebentar.");
@@ -522,6 +523,9 @@ async function ensureGeminiImageTab() {
   let tab = tabs.find(item => item.url && item.url.startsWith("https://gemini.google.com/"));
   if (!tab) tab = await chrome.tabs.create({ url: GEMINI_IMAGE_URL, active: false });
   await waitForGeminiTab(tab.id);
+  if (String(tab.url || "").startsWith("https://accounts.google.com/")) {
+    return { tab, status: { ok: true, ready: false, loggedIn: false, loginRequired: true } };
+  }
   try {
     const ping = await sendGeminiTabMessage(tab.id, "PING");
     if (ping && ping.ok) return { tab, status: ping };
@@ -541,7 +545,7 @@ async function checkGeminiImageSession() {
   return {
     ok: true, ready: Boolean(status.ready), loggedIn: Boolean(status.loggedIn),
     message: status.loggedIn ? "Akun Gemini siap untuk membuat gambar." :
-      "Login akun Gemini satu kali di Chrome, lalu kembali ke Canvas ANIMACUAN.",
+      "Akun Gemini belum login. Tab Gemini dibuka di latar belakang; login satu kali, lalu kembali ke Canvas ANIMACUAN.",
     tabId: tab.id
   };
 }
@@ -553,7 +557,7 @@ async function generateStoryboardImage(prompt) {
     const { tab, status } = await ensureGeminiImageTab();
     activeGeminiImageTabId = tab.id;
     if (!status.loggedIn || !status.ready) {
-      throw new Error("Akun Gemini belum login. Login satu kali di gemini.google.com, lalu ulangi Generate di Canvas.");
+      throw new Error("Akun Gemini belum login. Tab Gemini sudah dibuka di latar belakang. Login satu kali di tab tersebut, kembali ke Canvas ANIMACUAN, lalu tekan GENERATE lagi.");
     }
     const result = await sendGeminiTabMessage(tab.id, "GENERATE_IMAGE", { prompt: String(prompt).trim() });
     if (!result || result.ok !== true || !result.dataUrl) {
