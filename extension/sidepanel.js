@@ -1688,6 +1688,10 @@ function selectIdea(id) {
 
   selectedIdea = idea;
 
+  window.dispatchEvent(new CustomEvent('animacuan:idea-selected', {
+    detail: { title: idea.title }
+  }));
+
   setStatus($('#selectedIdeaTitle'), idea.title);
   setStatus($('#selectedIdeaSummary'), idea.synopsis);
 
