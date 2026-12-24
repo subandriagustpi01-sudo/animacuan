@@ -1648,3 +1648,15 @@ select,textarea,.connection input,.step input[type="text"],.step input[type="pas
 @media(max-width:420px){
   #subtitleSection #swFontChoices.sw-font-choices{grid-template-columns:repeat(2,minmax(0,1fr));max-height:210px}
 }
+
+
+/* SUBTITLE PREVIEW — SKALA PROPORSIONAL, TETAP HORIZONTAL */
+#subtitleSection .sw-video-preview[data-ratio="9:16"]{width:min(230px,100%);aspect-ratio:9/16;max-height:none}
+#subtitleSection .sw-video-preview[data-ratio="16:9"]{width:min(360px,100%);aspect-ratio:16/9;max-height:none}
+#subtitleSection .sw-subtitle-preview{
+  width:max-content;min-width:0;max-width:94%;min-height:0;
+  display:block;padding:3px 5px;line-height:1.2;text-align:center;
+  white-space:normal;word-break:normal;overflow-wrap:normal;
+  font-weight:800;box-sizing:border-box;
+}
+#subtitleSection .sw-watermark-preview{touch-action:none}
