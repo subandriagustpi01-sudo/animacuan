@@ -1136,3 +1136,55 @@ footer span:last-child { color: var(--gold-light); }
 .storyboard-scene-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
 .storyboard-scene-actions button{min-height:40px}
 @media(max-width:520px){.storyboard-episode-heading{align-items:stretch;flex-direction:column}.storyboard-scene-actions{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+
+/* ANIMACUAN STORYBOARD — editor dan hasil gambar lebih ringkas */
+.storyboard-image-frame{
+  min-height:112px;
+  max-height:250px;
+  padding:8px;
+}
+.storyboard-generated-image{
+  width:auto;
+  max-width:min(100%,340px);
+  max-height:230px;
+  object-fit:contain;
+  border-radius:8px;
+}
+.storyboard-image-placeholder{
+  min-height:86px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:18px 10px;
+}
+.storyboard-scene-card textarea.storyboard-json-editor{
+  box-sizing:border-box;
+  min-height:96px;
+  height:112px;
+  max-height:150px;
+  resize:vertical;
+  overflow:auto;
+  white-space:pre;
+  overflow-wrap:normal;
+  tab-size:2;
+  scrollbar-width:thin;
+}
+.storyboard-json-editor::-webkit-scrollbar{width:8px;height:8px}
+.storyboard-json-editor::-webkit-scrollbar-thumb{background:#9aa9bc;border-radius:8px}
+.character-after-style-card{
+  margin:14px 0;
+  padding:14px;
+  border:1px solid var(--gold);
+  border-radius:12px;
+  background:#172840;
+}
+.character-after-style-card label{display:block;margin:12px 0 6px}
+.character-after-style-card textarea{
+  width:100%;
+  box-sizing:border-box;
+  min-height:145px;
+  max-height:260px;
+  resize:vertical;
+}
+#goToNarrationStyleButton{margin-top:10px}
