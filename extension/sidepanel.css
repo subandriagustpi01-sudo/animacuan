@@ -1192,3 +1192,6 @@ footer span:last-child { color: var(--gold-light); }
 
 /* ANIMACUAN CANVAS WINDOW */
 .canvas-window-note{margin:8px 0 12px;padding:10px;border:1px solid var(--gold);border-radius:9px;background:#172840;color:#dce6f2;font-size:11px;line-height:1.55}
+
+/* Editor utama Ide & Arahan Cerita — tetap luas untuk menulis bebas. */
+#storyDirection.story-direction-editor{display:block;width:100%;min-height:190px;height:190px;resize:vertical;line-height:1.65;padding:14px 16px;box-sizing:border-box;}
