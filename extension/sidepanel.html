@@ -608,23 +608,24 @@ Pilih gaya visual terlebih dahulu, lalu susun detail karakter yang akan menjadi 
       <p id="sceneStatus" class="hint" aria-live="polite"></p>
     </section>
 
-    <!-- 09. MUSIK DAN SFX -->
+    <!-- 09. STUDIO AUDIO -->
     <section id="audioSection" class="step">
-      <div class="step-title">
-        <span class="step-icon">09</span>
-        <div>
-          <h2>Musik dan efek suara</h2>
-          <p>Bangun suasana cerita melalui audio.</p>
-        </div>
+      <div class="step-title"><span class="step-icon">09</span><div><h2>Studio Audio</h2><p>Musik mengikuti emosi cerita; SFX mengikuti kejadian.</p></div></div>
+      <div class="audio-workflow-card">
+        <label class="audio-main-check"><input id="audioMusicEnabled" type="checkbox"> AKTIFKAN MUSIK</label>
+        <p class="hint">Musik tidak wajib selalu ada. Analisis naskah dan VO; musik hanya masuk saat emosi cerita membutuhkannya. Bagian biasa tetap tanpa musik.</p>
+        <button id="audioMusicAnalyze" class="primary" type="button" disabled>MUSIC OTOMATIS</button>
+        <div id="audioMusicResults" class="audio-results"><p class="hint">Rekomendasi musik akan tampil di sini setelah integrasi AI tersedia.</p></div>
+        <div class="audio-library-tools"><h3>LIBRARY MUSIK</h3><p class="hint">Koleksi lokal diperiksa terlebih dahulu. File baru yang diperoleh secara legal disimpan di sini.</p><input id="audioMusicImport" type="file" accept="audio/*,.wav,.mp3,.ogg,.m4a,.flac"><div id="audioMusicLibrary" class="audio-library-list"></div></div>
       </div>
-
-      <p class="hint">
-        Musik dan SFX dapat diatur untuk seluruh scene atau masing-masing scene. Prioritas utama adalah audio yang bebas digunakan secara komersial.
-      </p>
-
-      <p id="audioStatus" class="hint">
-        Menunggu implementasi pengelolaan musik dan SFX.
-      </p>
+      <div class="audio-workflow-card">
+        <label class="audio-main-check"><input id="audioSfxEnabled" type="checkbox"> AKTIFKAN SFX</label>
+        <p class="hint">AI memilih efek suara sesuai tindakan dan kejadian yang benar-benar terjadi.</p>
+        <button id="audioSfxAnalyze" class="primary" type="button" disabled>SFX OTOMATIS</button>
+        <div id="audioSfxResults" class="audio-results"><p class="hint">Rekomendasi SFX akan tampil di sini setelah integrasi AI tersedia.</p></div>
+        <div class="audio-library-tools"><h3>LIBRARY SFX</h3><p class="hint">Koleksi efek suara disimpan terpisah dari Library Musik.</p><input id="audioSfxImport" type="file" accept="audio/*,.wav,.mp3,.ogg,.m4a,.flac"><div id="audioSfxLibrary" class="audio-library-list"></div></div>
+      </div>
+      <p id="audioStatus" class="hint" aria-live="polite">Library lokal siap. Analisis AI dan pencarian online belum diaktifkan.</p>
     </section>
 
     <!-- 10. SUBTITLE DAN WATERMARK -->
@@ -700,6 +701,7 @@ Pilih gaya visual terlebih dahulu, lalu susun detail karakter yang akan menjadi 
 
   <script src="storyboard.js"></script>
   <script src="sidepanel.js"></script>
+  <script src="audio-manager.js"></script>
   <script src="project-manager.js"></script>
 </body>
 </html>
