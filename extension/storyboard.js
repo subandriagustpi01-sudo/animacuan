@@ -413,7 +413,7 @@ async function storyboardSaveImage(key, dataUrl) {
   return new Promise((resolve, reject) => {
     const tx = db.transaction("images", "readwrite");
     tx.objectStore("images").put(dataUrl, key);
-    tx.oncomplete = () => { db.close(); resolve(true); };
+    tx.oncomplete = () => { db.close(); window.dispatchEvent(new CustomEvent("animacuan:storyboard-image-saved", { detail: { key } })); resolve(true); };
     tx.onerror = () => { db.close(); reject(tx.error || new Error("Gambar gagal disimpan.")); };
   });
 }
@@ -581,7 +581,7 @@ async function copyStoryboardSceneJson(index, groupIndex = 0) {
   try { JSON.parse(editor.value); await navigator.clipboard.writeText(editor.value); setStatus($("#sceneStatus"), "JSON scene berhasil disalin."); }
   catch (error) { setStatus($("#sceneStatus"), "Tidak dapat menyalin JSON: " + error.message); }
 }
-const ANIMACUAN_GEMINI_CANVAS_URL = "https://gemini.google.com/share/8ce6f56ebe10500bd85c00de43b20032?skid=ccfc4374-1e38-4d7a-98f2-cdca0b0fba6d";
+const ANIMACUAN_GEMINI_CANVAS_URL = "https://share.gemini.google/1p05SGetOek8";
 
 function storyboardEngineRequest(action, payload = {}) {
   return new Promise((resolve, reject) => {
