@@ -115,7 +115,7 @@
         },
         {
           "id": "ANV-02",
-          "name": "Figur Garis Minimal",
+          "name": "stickman old",
           "description": "2D Doodle • Figur stickman putih minimalis dengan garis tegas dan aksen warna.",
           "prompt": "minimal hand-drawn white stick-figure illustration, bold black linework, round plain blank heads with absolutely no eye marks, blue yellow and orange accent props, clean light background, generous negative space, vertical 9:16, no text, no watermark. ANIMACUAN hard rule: absolutely no eyes or eye-like marks, no eyeballs, pupils, irises, sclera, eyelids, eyelashes, eye sockets, eye lines, dots, highlights or eye-shaped shadows; eye area must remain smooth, plain and continuous with face material. Expressions only through eyebrows, mouth, head direction, shoulders, hands, gestures and body language. Preserve the locked Character Guide exactly; do not redesign identity, face shape, hair, head covering, clothing, colors, proportions or signature traits."
         },
@@ -247,7 +247,7 @@
         },
         {
           "id": "ANV-24",
-          "name": "Figur Polos Minimalis",
+          "name": "FAceless",
           "description": "Tanpa Wajah • Vektor minimalis dengan figur tanpa fitur wajah, bentuk geometris, krem, koral, dan navy.",
           "prompt": "minimal modern flat vector illustration, people with smooth completely blank heads and no facial features, clean geometric bodies, limited cream coral and navy palette, everyday props, generous empty space, soft long shadows, vertical 9:16, no text, no watermark. ANIMACUAN hard rule: absolutely no eyes or eye-like marks, no eyeballs, pupils, irises, sclera, eyelids, eyelashes, eye sockets, eye lines, dots, highlights or eye-shaped shadows; eye area must remain smooth, plain and continuous with face material. Expressions only through eyebrows, mouth, head direction, shoulders, hands, gestures and body language. Preserve the locked Character Guide exactly; do not redesign identity, face shape, hair, head covering, clothing, colors, proportions or signature traits."
         },
@@ -295,7 +295,7 @@
         },
         {
           "id": "ANV-32",
-          "name": "Arsip Foto Vintage",
+          "name": "foto jadul",
           "description": "Realis • Foto Indonesia tempo dulu yang diwarnai ulang, grain lembut, warna pudar, dan pakaian periode.",
           "prompt": "hand-colorized vintage photograph aesthetic from early twentieth-century Indonesia, soft film grain, faded warm colors, slight scratches and vignette, period-accurate clothing and streets, documentary mood, no frame or text, vertical 9:16, no text, no watermark. ANIMACUAN hard rule: absolutely no eyes or eye-like marks, no eyeballs, pupils, irises, sclera, eyelids, eyelashes, eye sockets, eye lines, dots, highlights or eye-shaped shadows; eye area must remain smooth, plain and continuous with face material. Expressions only through eyebrows, mouth, head direction, shoulders, hands, gestures and body language. Preserve the locked Character Guide exactly; do not redesign identity, face shape, hair, head covering, clothing, colors, proportions or signature traits."
         },
