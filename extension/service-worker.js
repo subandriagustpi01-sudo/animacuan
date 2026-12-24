@@ -501,25 +501,31 @@ const GEMINI_IMAGE_URL_MATCHES = [
 ];
 const GEMINI_CONTENT_TARGET = "ANIMACUAN_GEMINI_CONTENT";
 let activeGeminiImageTabId = null;
+let activeGeminiImageFrameId = null;
 let geminiImageBusy = false;
 
-function sendGeminiTabMessage(tabId, action, payload = {}) {
+function sendGeminiTabMessage(tabId, action, payload = {}, frameId = null) {
   return new Promise((resolve, reject) => {
-    chrome.tabs.sendMessage(tabId, { target: GEMINI_CONTENT_TARGET, action, ...payload }, response => {
+    const message = { target: GEMINI_CONTENT_TARGET, action, ...payload };
+    const callback = response => {
       const error = chrome.runtime.lastError;
       if (error) reject(new Error(error.message));
       else resolve(response || {});
-    });
+    };
+    if (Number.isInteger(frameId)) {
+      chrome.tabs.sendMessage(tabId, message, { frameId }, callback);
+    } else {
+      chrome.tabs.sendMessage(tabId, message, callback);
+    }
   });
 }
+
 async function waitForGeminiTab(tabId, timeout = 45000) {
   const started = Date.now();
   while (Date.now() - started < timeout) {
     const tab = await chrome.tabs.get(tabId).catch(() => null);
     if (!tab) throw new Error("Tab Gemini tidak ditemukan.");
     const url = String(tab.url || "");
-    // Gemini dapat mengalihkan share link ke jalur /app/ atau jalur internal lain.
-    // Jangan membatasi pemeriksaan hanya pada /share/; bridge akan memvalidasi aplikasi yang benar.
     if (tab.status === "complete" && (
       url.startsWith("https://gemini.google.com/") ||
       url.startsWith("https://share.gemini.google/") ||
@@ -529,69 +535,103 @@ async function waitForGeminiTab(tabId, timeout = 45000) {
   }
   throw new Error("Gemini belum selesai dimuat. Coba lagi sebentar.");
 }
-async function ensureGeminiImageTab() {
-  const tabs = await chrome.tabs.query({ url: GEMINI_IMAGE_URL_MATCHES });
-  let tab = tabs.find(item => String(item.url || "").startsWith("https://gemini.google.com/share/8ce6f56ebe10500bd85c00de43b20032")) || null;
-  let status = null;
 
-  // Jika tab aplikasi yang tepat tidak ditemukan, periksa tab Gemini lain hanya bila bridge aplikasi terdeteksi.
-  if (!tab) {
-    for (const candidate of tabs) {
+async function ensureGeminiAppFrame(tabId) {
+  if (!chrome.webNavigation?.getAllFrames) {
+    throw new Error("API pemeriksaan frame tidak tersedia. Muat ulang extension setelah memperbarui manifest.");
+  }
+
+  const frames = await chrome.webNavigation.getAllFrames({ tabId }) || [];
+  const appFrame = frames.find(frame => {
+    try {
+      const url = new URL(frame.url);
+      return url.hostname.endsWith(".scf.usercontent.goog") &&
+        url.pathname.includes("/gemini-code-immersive/shim.html");
+    } catch {
+      return false;
+    }
+  });
+
+  if (!appFrame) {
+    const previewFrames = frames
+      .filter(frame => String(frame.url || "").includes("scf.usercontent.goog"))
+      .map(frame => frame.url);
+    throw new Error(
+      previewFrames.length
+        ? "Frame pratinjau Gemini ditemukan, tetapi alamatnya tidak cocok dengan frame aplikasi yang diharapkan: " + previewFrames.join(" | ")
+        : "Frame pratinjau ANIMACUAN (scf.usercontent.goog) belum ditemukan. Pastikan pratinjau Image Generator sudah tampil, lalu coba lagi."
+    );
+  }
+
+  let status = null;
+  try {
+    status = await sendGeminiTabMessage(tabId, "PING", {}, appFrame.frameId);
+  } catch {}
+
+  if (!status?.ok || !status?.ready) {
+    await chrome.scripting.executeScript({
+      target: { tabId, frameIds: [appFrame.frameId] },
+      files: ["gemini-content.js"]
+    }).catch(error => {
+      throw new Error("Gagal memasang bridge pada frame pratinjau: " + error.message);
+    });
+
+    for (let attempt = 0; attempt < 24; attempt++) {
+      await delay(500);
       try {
-        await waitForGeminiTab(candidate.id, 12000);
-        const ping = await sendGeminiTabMessage(candidate.id, "PING");
-        if (ping?.ok && ping?.ready && ping?.app === "ANIMACUAN Image Generator") {
-          tab = candidate;
-          status = ping;
-          break;
-        }
+        status = await sendGeminiTabMessage(tabId, "PING", {}, appFrame.frameId);
+        if (status?.ok && status?.ready) break;
       } catch {}
     }
   }
 
-  if (!tab) tab = await chrome.tabs.create({ url: GEMINI_IMAGE_URL, active: true });
-  else tab = await chrome.tabs.update(tab.id, { active: true });
-
-  if (tab.windowId != null) await chrome.windows.update(tab.windowId, { focused: true }).catch(() => {});
-  await waitForGeminiTab(tab.id);
-
-  if (String(tab.url || "").startsWith("https://accounts.google.com/")) {
-    return { tab, status: { ok: true, ready: false, loggedIn: false, loginRequired: true } };
-  }
-
-  if (!status?.ready) {
-    try { status = await sendGeminiTabMessage(tab.id, "PING"); } catch {}
-    if (!status?.ready) {
-      await chrome.scripting.executeScript({
-        target: { tabId: tab.id },
-        files: ["gemini-content.js"]
-      }).catch(() => {});
-      for (let i = 0; i < 24; i++) {
-        await delay(500);
-        try {
-          status = await sendGeminiTabMessage(tab.id, "PING");
-          if (status?.ok && status?.ready && status?.app === "ANIMACUAN Image Generator") break;
-        } catch {}
-      }
-    }
-  }
-
   if (!status?.ok || status?.app !== "ANIMACUAN Image Generator" || status?.ready !== true) {
-    throw new Error("Canvas ANIMACUAN belum merespons bridge. Pastikan halaman yang dibuka adalah aplikasi ANIMACUAN Image Generator, bukan halaman Gemini biasa.");
+    throw new Error(
+      "Frame pratinjau ditemukan (frameId " + appFrame.frameId +
+      "), tetapi bridge aplikasi belum merespons. Pastikan aplikasi Image Generator sudah selesai dimuat."
+    );
   }
-  return { tab, status };
+
+  return { frameId: appFrame.frameId, status };
 }
+
+async function ensureGeminiImageTab() {
+  const tabs = await chrome.tabs.query({ url: GEMINI_IMAGE_URL_MATCHES });
+  let tab = tabs.find(item =>
+    String(item.url || "").startsWith("https://gemini.google.com/share/8ce6f56ebe10500bd85c00de43b20032")
+  ) || null;
+
+  if (!tab) {
+    tab = await chrome.tabs.create({ url: GEMINI_IMAGE_URL, active: true });
+  } else {
+    tab = await chrome.tabs.update(tab.id, { active: true });
+  }
+
+  if (tab.windowId != null) {
+    await chrome.windows.update(tab.windowId, { focused: true }).catch(() => {});
+  }
+
+  await waitForGeminiTab(tab.id);
+  if (String(tab.url || "").startsWith("https://accounts.google.com/")) {
+    return { tab, frameId: null, status: { ok: true, ready: false, loggedIn: false, loginRequired: true } };
+  }
+
+  const bridge = await ensureGeminiAppFrame(tab.id);
+  return { tab, frameId: bridge.frameId, status: bridge.status };
+}
+
 async function openGeminiImageCanvas() {
-  const { tab, status } = await ensureGeminiImageTab();
-  return { ok: true, ready: Boolean(status.ready), loggedIn: Boolean(status.loggedIn), tabId: tab.id, message: "Canvas ANIMACUAN terhubung." };
+  const { tab, frameId, status } = await ensureGeminiImageTab();
+  return { ok: true, ready: Boolean(status.ready), loggedIn: Boolean(status.loggedIn), tabId: tab.id, frameId, message: "Canvas ANIMACUAN terhubung." };
 }
 async function checkGeminiImageSession() {
-  const { tab, status } = await ensureGeminiImageTab();
+  const { tab, frameId, status } = await ensureGeminiImageTab();
   return {
     ok: true, ready: Boolean(status.ready), loggedIn: Boolean(status.loggedIn),
     message: status.loggedIn ? "Akun Gemini siap untuk membuat gambar." :
       "Akun Google belum siap pada Canvas ANIMACUAN. Pastikan Anda sudah login di browser.",
-    tabId: tab.id
+    tabId: tab.id,
+    frameId
   };
 }
 async function generateStoryboardImage(prompt, sceneNumber = null, ratio = "9:16") {
@@ -599,27 +639,29 @@ async function generateStoryboardImage(prompt, sceneNumber = null, ratio = "9:16
   if (!String(prompt || "").trim()) throw new Error("Prompt gambar kosong.");
   geminiImageBusy = true;
   try {
-    const { tab, status } = await ensureGeminiImageTab();
+    const { tab, frameId, status } = await ensureGeminiImageTab();
     activeGeminiImageTabId = tab.id;
+    activeGeminiImageFrameId = frameId;
     if (!status.ready) throw new Error("Canvas ANIMACUAN belum siap. Periksa koneksi Canvas terlebih dahulu.");
     const result = await sendGeminiTabMessage(tab.id, "GENERATE_IMAGE", {
       prompt: String(prompt).trim(),
       sceneNumber: Number(sceneNumber) || undefined,
       ratio: ["9:16", "16:9", "4:3", "1:1", "3:4"].includes(ratio) ? ratio : "9:16"
-    });
+    }, frameId);
     if (!result || result.ok !== true || !result.dataUrl) {
       throw new Error(result?.message || "Canvas tidak mengembalikan gambar. Periksa tab Canvas untuk melihat pesan error.");
     }
     return { ok: true, dataUrl: result.dataUrl, mimeType: result.mimeType || "image/png", tabId: tab.id };
   } finally {
     activeGeminiImageTabId = null;
+    activeGeminiImageFrameId = null;
     geminiImageBusy = false;
   }
 }
 async function cancelStoryboardImage() {
   if (activeGeminiImageTabId === null) return { ok: true, cancelled: false, message: "Tidak ada proses gambar aktif." };
   try {
-    const result = await sendGeminiTabMessage(activeGeminiImageTabId, "CANCEL_GENERATION");
+    const result = await sendGeminiTabMessage(activeGeminiImageTabId, "CANCEL_GENERATION", {}, activeGeminiImageFrameId);
     chrome.runtime.sendMessage({ target: "ANIMACUAN_CANVAS_UI", action: "CANCEL_REQUESTED" }, () => void chrome.runtime.lastError);
     return { ok: true, cancelled: true, message: result?.message || "Permintaan batal dikirim." };
   } catch (error) {
