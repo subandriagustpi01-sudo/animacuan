@@ -647,7 +647,7 @@ Pilih gaya visual terlebih dahulu, lalu susun detail karakter yang akan menjadi 
 
         <div class="sw-editor-group">
           <h4>PILIH FONT</h4>
-          
+          <p class="hint">Klik contoh nama font untuk memilih. Hanya 10 font yang umum digunakan untuk subtitle.</p>
           <div id="swFontChoices" class="sw-font-choices">
             <button type="button" data-font="Arial" style="font-family:Arial">Arial</button>
             <button type="button" data-font="Roboto" style="font-family:Roboto,Arial">Roboto</button>
@@ -664,7 +664,7 @@ Pilih gaya visual terlebih dahulu, lalu susun detail karakter yang akan menjadi 
 
         <div class="sw-settings-grid">
           <label>UKURAN FONT <output id="swFontSizeValue">42 px</output><input id="swFontSize" type="range" min="18" max="72" value="42"></label>
-          <label>POSISI VERTIKAL <input id="swSubtitleY" type="range" min="5" max="95" value="82"></label>
+          <label>POSISI VERTIKAL <span class="hint">Bisa juga digeser langsung di preview</span><input id="swSubtitleY" type="range" min="5" max="95" value="82"></label>
           <label>WARNA TEKS <button type="button" class="sw-color-swatch" id="swTextColorSwatch" data-palette="swTextPalette" aria-label="Pilih warna teks"><span></span></button><div class="sw-palette" id="swTextPalette" hidden></div></label>
           <label>WARNA OUTLINE <button type="button" class="sw-color-swatch" id="swOutlineColorSwatch" data-palette="swOutlinePalette" aria-label="Pilih warna outline"><span></span></button><div class="sw-palette" id="swOutlinePalette" hidden></div></label>
           <label>WARNA BACKGROUND <button type="button" class="sw-color-swatch" id="swSubtitleBgSwatch" data-palette="swSubtitleBgPalette" aria-label="Pilih warna background"><span></span></button><div class="sw-palette" id="swSubtitleBgPalette" hidden></div></label>
@@ -696,7 +696,7 @@ Pilih gaya visual terlebih dahulu, lalu susun detail karakter yang akan menjadi 
         <div class="sw-settings-grid">
           <label>UKURAN WATERMARK <output id="swWatermarkSizeValue">14%</output><input id="swWatermarkSize" type="range" min="5" max="35" value="14"></label>
           <label>TRANSPARANSI WATERMARK <output id="swWatermarkOpacityValue">70%</output><input id="swWatermarkOpacity" type="range" min="10" max="100" value="70"></label>
-          <label>POSISI VERTIKAL <input id="swWatermarkY" type="range" min="5" max="95" value="15"></label>
+          <label>POSISI VERTIKAL <span class="hint">Bisa digeser langsung pada preview</span><input id="swWatermarkY" type="range" min="5" max="95" value="15"></label>
           <label>WARNA TULISAN <button type="button" class="sw-color-swatch" id="swWatermarkColorSwatch" data-palette="swWatermarkPalette" aria-label="Pilih warna watermark"><span></span></button><div class="sw-palette" id="swWatermarkPalette" hidden></div></label>
         </div>
         <div class="sw-preview-block"><div class="sw-preview-toolbar"><strong>PREVIEW WATERMARK</strong><span id="swWatermarkPreviewRatio">9:16</span></div>
