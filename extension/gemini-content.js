@@ -5,31 +5,46 @@
   const TARGET = "ANIMACUAN_GEMINI_CONTENT";
   let active = false;
   let cancelRequested = false;
-
   const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+
   function visible(el) {
     if (!el) return false;
     const r = el.getBoundingClientRect(), s = getComputedStyle(el);
-    return r.width > 0 && r.height > 0 && s.display !== "none" && s.visibility !== "hidden";
+    return r.width > 0 && r.height > 0 && s.display !== "none" &&
+      s.visibility !== "hidden" && Number(s.opacity || 1) > 0;
   }
-  function composer() {
+  function textOf(el) {
+    return [el?.innerText, el?.textContent, el?.getAttribute?.("aria-label"),
+      el?.getAttribute?.("title"), el?.getAttribute?.("placeholder")]
+      .filter(Boolean).join(" ").replace(/\s+/g, " ").trim().toLowerCase();
+  }
+
+  // TuyulKonten is a Gemini shared app, not the ordinary Gemini chat composer.
+  function appComposer() {
     const selectors = [
-      'rich-textarea [contenteditable="true"]',
-      '[contenteditable="true"][role="textbox"]',
-      'div[contenteditable="true"]',
-      'textarea',
-      '[role="textbox"]'
+      'textarea[placeholder*="Tulis gambar"]',
+      'textarea[placeholder*="gambar yang mau dibuat"]',
+      'input[placeholder*="Tulis gambar"]',
+      '[contenteditable="true"][aria-label*="Tulis gambar"]',
+      '[role="textbox"][aria-label*="Tulis gambar"]',
+      'textarea[placeholder*="gambar"]',
+      'input[placeholder*="gambar"]'
     ];
     for (const selector of selectors) {
-      const el = [...document.querySelectorAll(selector)].filter(visible).filter(x => !x.hasAttribute("disabled")).pop();
-      if (el) return el;
+      const found = [...document.querySelectorAll(selector)].filter(visible)
+        .filter(el => !el.disabled && !el.readOnly);
+      if (found.length) return found[found.length - 1];
     }
-    return null;
+    // Placeholder text may be rendered on a wrapper or changed slightly.
+    const generic = [...document.querySelectorAll("textarea,input,[contenteditable=true],[role=textbox]")]
+      .filter(visible).filter(el => !el.disabled && !el.readOnly);
+    return generic.find(el => /tulis gambar|gambar yang mau dibuat/.test(textOf(el))) || null;
   }
-  function setComposerValue(el, value) {
+
+  function setValue(el, value) {
     el.focus();
-    if (el.tagName === "TEXTAREA" || el.tagName === "INPUT") {
-      const proto = el.tagName === "TEXTAREA" ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+    if (el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement) {
+      const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
       const setter = Object.getOwnPropertyDescriptor(proto, "value")?.set;
       if (setter) setter.call(el, value); else el.value = value;
       el.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText", data: value }));
@@ -39,17 +54,21 @@
       el.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText", data: value }));
     }
   }
-  function labelOf(el) {
-    return [el.getAttribute("aria-label"), el.getAttribute("data-tooltip"), el.getAttribute("title"), el.innerText, el.textContent]
-      .filter(Boolean).join(" ").toLowerCase();
+
+  function buttons() { return [...document.querySelectorAll("button,[role=button]")].filter(visible); }
+  function createButton() {
+    return buttons().find(el => /buat gambar/.test(textOf(el))) || null;
   }
-  function sendButton(el) {
-    const scope = el.closest("form") || document;
-    const buttons = [...scope.querySelectorAll("button")].filter(visible).filter(b => !b.disabled);
-    return buttons.find(b => /send|kirim|submit/.test(labelOf(b))) || buttons.find(b => b.querySelector("svg")) || null;
-  }
-  function stopButton() {
-    return [...document.querySelectorAll("button")].filter(visible).find(b => /stop|hentikan/.test(labelOf(b))) || null;
+  function choosePortraitRatio() {
+    const candidates = [...document.querySelectorAll("button,[role=radio],[role=option],label")]
+      .filter(visible);
+    const ratio = candidates.find(el => /^9\s*:\s*16$/.test(textOf(el)) ||
+      /9\s*:\s*16/.test(textOf(el)));
+    if (ratio && !/selected|checked|true/.test(
+      [ratio.getAttribute("aria-pressed"), ratio.getAttribute("aria-checked"),
+       ratio.getAttribute("data-state"), ratio.className].join(" ").toLowerCase()
+    )) ratio.click();
+    return Boolean(ratio);
   }
   function imageSnapshot() {
     const map = new Map();
@@ -57,70 +76,74 @@
     return map;
   }
   function newImageCandidates(before) {
-    return [...document.images].map(img => ({img, src: img.currentSrc || img.src || ""}))
-      .filter(x => x.src && !x.src.startsWith("data:image/svg") &&
+    return [...document.images].map(img => ({ img, src: img.currentSrc || img.src || "" }))
+      .filter(x => x.src && !/^data:image\/svg/i.test(x.src) &&
         x.img.complete && x.img.naturalWidth >= 256 && x.img.naturalHeight >= 256 &&
-        (before.get(x.img) !== x.src));
+        before.get(x.img) !== x.src && visible(x.img));
   }
   async function imageToDataUrl(src) {
-    const attempts = [
-      () => fetch(src, { credentials: "include", cache: "no-store" }),
-      () => fetch(src, { credentials: "omit", cache: "no-store" })
-    ];
-    let lastError;
-    for (const attempt of attempts) {
-      try {
-        const response = await attempt();
-        if (!response.ok) throw new Error("Gambar Gemini tidak dapat diambil (HTTP " + response.status + ").");
-        const blob = await response.blob();
-        if (!blob.type.startsWith("image/")) throw new Error("Hasil Gemini bukan berkas gambar.");
-        if (blob.size > 18 * 1024 * 1024) throw new Error("Ukuran gambar melebihi batas penyimpanan ANIMACUAN.");
-        return await new Promise((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(String(reader.result || ""));
-          reader.onerror = () => reject(reader.error || new Error("Gambar gagal dibaca."));
-          reader.readAsDataURL(blob);
-        });
-      } catch (error) { lastError = error; }
-    }
-    throw lastError || new Error("Gambar hasil Gemini tidak dapat diimpor.");
+    if (src.startsWith("data:image/")) return src;
+    const response = await fetch(src, { credentials: "include", cache: "no-store" });
+    if (!response.ok) throw new Error("Gambar TuyulKonten tidak dapat diambil (HTTP " + response.status + ").");
+    const blob = await response.blob();
+    if (!blob.type.startsWith("image/")) throw new Error("Hasil TuyulKonten bukan berkas gambar.");
+    if (blob.size > 18 * 1024 * 1024) throw new Error("Ukuran gambar melebihi batas penyimpanan ANIMACUAN.");
+    return await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ""));
+      reader.onerror = () => reject(reader.error || new Error("Gambar gagal dibaca."));
+      reader.readAsDataURL(blob);
+    });
+  }
+  function generationInProgress() {
+    const t = buttons().map(textOf).join(" ");
+    return /membuat gambar|sedang membuat|generating|proses\.\.\.|mohon tunggu/.test(t);
   }
   async function generate(prompt) {
     if (active) throw new Error("Proses pembuatan gambar sebelumnya masih berjalan.");
-    if (!composer()) throw new Error("Kolom Gemini belum tersedia. Pastikan akun Gemini sudah login.");
+    if (!location.href.startsWith("https://gemini.google.com/share/")) {
+      throw new Error("Tab bukan halaman Gemini TuyulKonten. Buka halaman share TuyulKonten terlebih dahulu.");
+    }
+    const input = appComposer();
+    if (!input) throw new Error("Kolom 'Tulis gambar yang mau dibuat...' pada TuyulKonten tidak ditemukan. Pastikan aplikasi selesai dimuat dan akun Google sudah login.");
+    const make = createButton();
+    if (!make) throw new Error("Tombol 'Buat Gambar' TuyulKonten tidak ditemukan. Halaman yang terbuka bukan aplikasi yang diharapkan atau belum selesai dimuat.");
+
     active = true; cancelRequested = false;
     const before = imageSnapshot();
     try {
-      const input = composer();
-      if (!input) throw new Error("Kolom prompt Gemini tidak ditemukan.");
-      setComposerValue(input, prompt);
-      await wait(300);
-      const send = sendButton(input);
-      if (send) send.click();
-      else input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", code: "Enter", keyCode: 13, which: 13, bubbles: true }));
-      let candidate = null, stable = 0, lastSrc = "";
+      setValue(input, prompt);
+      await wait(350);
+      choosePortraitRatio(); // Default produksi ANIMACUAN: vertikal 9:16.
+      await wait(200);
+      const button = createButton();
+      if (!button || button.disabled || button.getAttribute("aria-disabled") === "true") {
+        throw new Error("Tombol Buat Gambar belum aktif setelah prompt dimasukkan.");
+      }
+      button.click();
+
+      let candidate = null, lastSrc = "", stable = 0;
       const started = Date.now();
-      while (Date.now() - started < 240000) {
+      while (Date.now() - started < 300000) {
         if (cancelRequested) throw new Error("Pembuatan gambar dibatalkan.");
         const candidates = newImageCandidates(before);
         if (candidates.length) {
           const next = candidates[candidates.length - 1];
-          const src = next.src;
-          if (src === lastSrc) stable++; else { lastSrc = src; stable = 1; }
+          if (next.src === lastSrc) stable++; else { lastSrc = next.src; stable = 1; }
           candidate = next;
-          if (stable >= 3 && !stopButton()) {
-            await wait(900);
+          if (stable >= 3 && !generationInProgress()) {
+            await wait(1200);
             if (cancelRequested) throw new Error("Pembuatan gambar dibatalkan.");
-            return { ok: true, dataUrl: await imageToDataUrl(candidate.src), mimeType: "image/png" };
+            const finalCandidates = newImageCandidates(before);
+            const finalImage = finalCandidates.find(x => x.src === candidate.src) || candidate;
+            return { ok: true, dataUrl: await imageToDataUrl(finalImage.src),
+              mimeType: finalImage.img.currentSrc?.startsWith("data:") ? "image/png" : "image/png",
+              source: "gemini-tuyulkonten", page: location.href };
           }
         }
-        const bodyText = (document.body?.innerText || "").toLowerCase();
-        if (/something went wrong|terjadi kesalahan|unable to generate|tidak dapat membuat gambar/.test(bodyText.slice(-5000)) && !stopButton()) {
-          // Jangan berhenti karena pesan lama; tetap beri kesempatan respons terbaru.
-        }
-        await wait(900);
+        await wait(1000);
       }
-      throw new Error("Gemini belum mengembalikan gambar dalam 4 menit. Periksa tab Gemini atau coba lagi.");
+      throw new Error("TuyulKonten belum menampilkan gambar baru dalam 5 menit. Periksa halaman Gemini; prompt mungkin belum diproses atau proses gambar masih berjalan.");
     } finally {
       active = false;
       cancelRequested = false;
@@ -128,26 +151,34 @@
   }
   function cancel() {
     cancelRequested = true;
-    const stop = stopButton();
+    const stop = buttons().find(el => /batal|stop|hentikan/.test(textOf(el)));
     if (stop) stop.click();
-    return { ok: true, stopped: Boolean(stop), message: stop ? "Perintah berhenti dikirim ke Gemini." : "Pembatalan dicatat." };
+    return { ok: true, stopped: Boolean(stop), message: stop ?
+      "Perintah berhenti dikirim ke TuyulKonten." :
+      "Pembatalan dicatat; proses di halaman Gemini mungkin tetap berjalan." };
   }
   function status() {
-    const input = composer();
+    const isShare = location.href.startsWith("https://gemini.google.com/share/");
+    const input = appComposer();
+    const make = createButton();
     const body = (document.body?.innerText || "").toLowerCase();
-    const loginRequired = !input && (/sign in|masuk|login/.test(body.slice(0, 4000)));
-    return { ok: true, ready: Boolean(input), loggedIn: Boolean(input) && !loginRequired, active, url: location.href };
+    const loginRequired = !input && /sign in|masuk ke akun|login/.test(body.slice(0, 2500));
+    return { ok: true, ready: Boolean(isShare && input && make),
+      loggedIn: Boolean(isShare && input), loginRequired, active,
+      app: isShare ? "TuyulKonten" : "Gemini bukan halaman TuyulKonten",
+      url: location.href };
   }
   chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (!message || message.target !== TARGET) return false;
     if (message.action === "PING") { sendResponse(status()); return false; }
     if (message.action === "CANCEL_GENERATION") { sendResponse(cancel()); return false; }
     if (message.action === "GENERATE_IMAGE") {
-      generate(String(message.prompt || "")).then(sendResponse).catch(error => sendResponse({ ok: false, message: error.message || "Gemini gagal membuat gambar." }));
+      generate(String(message.prompt || "")).then(sendResponse)
+        .catch(error => sendResponse({ ok: false, message: error.message || "TuyulKonten gagal membuat gambar." }));
       return true;
     }
     sendResponse({ ok: false, message: "Perintah Gemini tidak dikenal." });
     return false;
   });
-  console.info("[ANIMACUAN] Gemini image bridge aktif.");
+  console.info("[ANIMACUAN] Bridge Gemini TuyulKonten aktif.");
 })();
