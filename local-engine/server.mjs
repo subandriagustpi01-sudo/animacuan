@@ -1069,10 +1069,9 @@ async function repairSerialEpisodeDurations(episodes, body) {
     const seconds = settings.episodeDurations[index] || settings.episodeDuration;
     const minimumWords = Math.round(seconds / 60 * 120);
     const maximumWords = Math.round(seconds / 60 * 140);
-    const midpointWords = Math.round((minimumWords + maximumWords) / 2);
-    // Untuk naskah yang kurang, arahkan model ke bagian atas rentang agar
-    // hasil tidak kembali sedikit di bawah batas minimum.
-    const targetWords = Math.min(maximumWords - 5, Math.max(midpointWords, minimumWords + 25));
+    // Arahkan hasil perbaikan ke dekat batas atas rentang agar ada jarak aman
+    // dari batas minimum, tanpa melewati durasi maksimal.
+    const targetWords = maximumWords - 5;
     const title = getText(episode.title, 300) || `Episode ${index + 1}`;
     let script = cleanNarrativeReadAloud(episode.script || '');
     let words = countSpokenWords(script);
