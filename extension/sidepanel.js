@@ -690,45 +690,52 @@ function initializeGeminiAccountManager() {
 
 async function loadLibrary() {
   const response = await fetch(chrome.runtime.getURL('styles.json'));
-
-  if (!response.ok) {
-    throw new Error('Katalog gaya tidak dapat dibaca.');
-  }
-
+  if (!response.ok) throw new Error('Katalog gaya tidak dapat dibaca.');
   library = await response.json();
-
-  if (!Array.isArray(library.families)) {
-    throw new Error('Struktur katalog gaya tidak valid.');
-  }
-
+  if (!Array.isArray(library.families)) throw new Error('Struktur katalog gaya tidak valid.');
   window.__animacuanStyleLibrary = library;
-  [narrationFamilySelect, animationFamilySelect].forEach(select => {
+
+  const narrationFamilies = library.families.filter(item => item.mode === 'narration');
+  const animationFamilies = library.families.filter(item => item.mode === 'animation');
+  const populate = (select, families) => {
     if (!select) return;
-    select.innerHTML = library.families.map(family => `
-      <option value="${escapeHTML(family.id)}">${escapeHTML(family.name)}</option>
-    `).join('');
-  });
+    select.innerHTML = families.map(family =>
+      `<option value="${escapeHTML(family.id)}">${escapeHTML(family.name)}</option>`
+    ).join('');
+  };
+  populate(narrationFamilySelect, narrationFamilies);
+  populate(animationFamilySelect, animationFamilies);
   renderStyles(narrationFamilySelect, narrationStyleSelect, narrationStyleNote);
   renderStyles(animationFamilySelect, animationStyleSelect, animationStyleNote);
+
+  narrationFamilySelect?.addEventListener('change', () =>
+    renderStyles(narrationFamilySelect, narrationStyleSelect, narrationStyleNote));
+  animationFamilySelect?.addEventListener('change', () =>
+    renderStyles(animationFamilySelect, animationStyleSelect, animationStyleNote));
+  narrationStyleSelect?.addEventListener('change', () =>
+    updateStyleNote(narrationFamilySelect, narrationStyleSelect, narrationStyleNote));
+  animationStyleSelect?.addEventListener('change', () =>
+    updateStyleNote(animationFamilySelect, animationStyleSelect, animationStyleNote));
+}
+
+function updateStyleNote(familyElement, styleElement, noteElement) {
+  if (!library || !familyElement || !styleElement || !noteElement) return;
+  const family = library.families.find(item => item.id === familyElement.value);
+  const style = family?.styles?.find(item => item.id === styleElement.value);
+  noteElement.textContent = style?.description || family?.description || 'Paket gaya ANIMACUAN.';
 }
 
 function renderStyles(familyElement, styleElement, noteElement) {
   if (!library || !familyElement || !styleElement) return;
   const family = library.families.find(item => item.id === familyElement.value);
-  if (!family) return;
-  const styles = Array.isArray(family.styles) && family.styles.length
-    ? family.styles
-    : [{ id: 'default', name: 'Gaya dasar' }];
-  styleElement.innerHTML = styles.map(style => {
-    const label = style.id === 'default' ? style.name : `${style.id} · ${style.name}`;
-    return `<option value="${escapeHTML(style.id)}">${escapeHTML(label)}</option>`;
-  }).join('');
-  if (noteElement) {
-    noteElement.textContent = family.id === 'stickman'
-      ? `${styles.length} pilihan gaya Stickman tersedia.`
-      : 'Pilih paket gaya visual untuk sub-alur ini.';
-  }
+  if (!family) { styleElement.innerHTML = ''; if (noteElement) noteElement.textContent = ''; return; }
+  const styles = Array.isArray(family.styles) ? family.styles : [];
+  styleElement.innerHTML = styles.map(style =>
+    `<option value="${escapeHTML(style.id)}">${escapeHTML(style.id)} · ${escapeHTML(style.name)}</option>`
+  ).join('');
+  if (noteElement) noteElement.textContent = styles[0]?.description || family.description || '';
 }
+
 
 function selectedVisualFormat() {
   return document.querySelector(
