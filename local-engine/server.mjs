@@ -856,7 +856,8 @@ function buildScriptPrompt(body) {
   const characterGuide = buildCharacterGuide(body.characterGuide);
   const storytellingStyle = buildStorytellingStyle(body.storytellingStyle);
   const settings = getEpisodeSettings(body);
-  const scriptMode = body.scriptMode === 'dialog' ? 'dialog' : 'narrative';
+  // Mode DIALOG ditunda. Video Narasi selalu menghasilkan naskah siap dibacakan.
+  const scriptMode = 'narrative';
 
   const narrativeOnlyInstructions = `
 MODE NARASI — ATURAN MUTLAK, BUKAN OPSIONAL:
@@ -1213,7 +1214,7 @@ async function generateScript(body) {
   });
 
   let finalScript = getFullScript(result);
-  if (body.scriptMode !== 'dialog') {
+  {
     if (Array.isArray(result.episodes)) {
       result.episodes = result.episodes.map(episode => ({ ...episode, script: cleanNarrativeReadAloud(episode.script) }));
       finalScript = result.episodes.map(episode => episode.script).filter(Boolean).join('\n\n');
@@ -1231,12 +1232,12 @@ async function generateScript(body) {
 
   const episodeSettings = getEpisodeSettings(body);
 
-  if (body.scriptMode !== 'dialog' && episodeSettings.format === 'serial') {
+  if (episodeSettings.format === 'serial') {
     result.episodes = await repairSerialEpisodeDurations(result.episodes, body);
     finalScript = result.episodes
       .map(episode => episode.script)
       .filter(Boolean)
-      .join('\\n\\n');
+      .join('\n\n');
     result.fullScript = finalScript;
   } else if (body.scriptMode !== 'dialog') {
     finalScript = await repairSingleVideoDuration(finalScript, body);
