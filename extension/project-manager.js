@@ -702,6 +702,7 @@
       if (!snapshot || (!snapshot.controls && !snapshot.appState && !snapshot.localStorage)) await resetWorkspaceForEmptyProject();
       for(const [key,value] of Object.entries(snapshot.localStorage||{})) localStorage.setItem(key,value);
       restoreAppState(snapshot.appState||{});
+      try { if (typeof renderMasterVoiceProfile === 'function') renderMasterVoiceProfile(); } catch {}
       restoreControls(snapshot.controls||{});
       try { if (typeof updateAIProviderUI === 'function') updateAIProviderUI(); } catch {}
       await restoreAssets(snapshot);
