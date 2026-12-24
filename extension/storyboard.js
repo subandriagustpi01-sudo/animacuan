@@ -856,10 +856,16 @@ function initializeStoryboard() {
   $("#videoAnimasiButton")?.addEventListener("click", () => setStoryboardMode("animation"));
   $("#analyzeNarrationScenesButton")?.addEventListener("click", analyzeNarrationScenes);
   function storyboardSetCanvasConnection(state, message) {
+    const button = $("#openAnimacuanCanvasButton");
     const dot = $("#canvasConnectionDot");
     const label = $("#canvasConnectionText");
     if (dot) dot.className = "canvas-connection-dot " + state;
     if (label) label.textContent = message;
+    if (button) {
+      button.classList.toggle("is-connected", state === "connected");
+      button.classList.toggle("is-connecting", state === "connecting");
+      button.setAttribute("aria-label", "Buka Canvas ANIMACUAN — " + message);
+    }
   }
   function storyboardCheckCanvasConnection() {
     return new Promise((resolve, reject) => {
@@ -871,11 +877,12 @@ function initializeStoryboard() {
       });
     });
   }
+  storyboardSetCanvasConnection("disconnected", "Belum terhubung");
   $("#openAnimacuanCanvasButton")?.addEventListener("click", async () => {
     const button = $("#openAnimacuanCanvasButton");
     try {
       if (button) button.disabled = true;
-      storyboardSetCanvasConnection("connecting", "Menghubungkan ke Canvas...");
+      storyboardSetCanvasConnection("connecting", "Menghubungkan...");
       const status = await storyboardOpenGeminiCanvasWithWorkspace();
       if (status.ready) {
         storyboardSetCanvasConnection("connected", "Canvas terhubung");
