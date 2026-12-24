@@ -19,7 +19,7 @@
       .filter(Boolean).join(" ").replace(/\s+/g, " ").trim().toLowerCase();
   }
 
-  // TuyulKonten is a Gemini shared app, not the ordinary Gemini chat composer.
+  // Canvas ANIMACUAN is a Gemini shared app, not the ordinary Gemini chat composer.
   function appComposer() {
     const selectors = [
       'textarea[placeholder*="Tulis gambar"]',
@@ -38,7 +38,8 @@
     // Placeholder text may be rendered on a wrapper or changed slightly.
     const generic = [...document.querySelectorAll("textarea,input,[contenteditable=true],[role=textbox]")]
       .filter(visible).filter(el => !el.disabled && !el.readOnly);
-    return generic.find(el => /tulis gambar|gambar yang mau dibuat/.test(textOf(el))) || null;
+    return generic.find(el => /tulis gambar|gambar yang mau dibuat|prompt|deskripsi gambar|instruksi gambar/.test(textOf(el))) ||
+      (generic.length === 1 ? generic[0] : generic.find(el => el instanceof HTMLTextAreaElement) || null);
   }
 
   function setValue(el, value) {
@@ -57,7 +58,7 @@
 
   function buttons() { return [...document.querySelectorAll("button,[role=button]")].filter(visible); }
   function createButton() {
-    return buttons().find(el => /buat gambar/.test(textOf(el))) || null;
+    return buttons().find(el => /buat gambar|generate gambar|generate image/.test(textOf(el))) || null;
   }
   function choosePortraitRatio() {
     const candidates = [...document.querySelectorAll("button,[role=radio],[role=option],label")]
@@ -84,9 +85,9 @@
   async function imageToDataUrl(src) {
     if (src.startsWith("data:image/")) return src;
     const response = await fetch(src, { credentials: "include", cache: "no-store" });
-    if (!response.ok) throw new Error("Gambar TuyulKonten tidak dapat diambil (HTTP " + response.status + ").");
+    if (!response.ok) throw new Error("Gambar Canvas ANIMACUAN tidak dapat diambil (HTTP " + response.status + ").");
     const blob = await response.blob();
-    if (!blob.type.startsWith("image/")) throw new Error("Hasil TuyulKonten bukan berkas gambar.");
+    if (!blob.type.startsWith("image/")) throw new Error("Hasil Canvas ANIMACUAN bukan berkas gambar.");
     if (blob.size > 18 * 1024 * 1024) throw new Error("Ukuran gambar melebihi batas penyimpanan ANIMACUAN.");
     return await new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -101,13 +102,13 @@
   }
   async function generate(prompt) {
     if (active) throw new Error("Proses pembuatan gambar sebelumnya masih berjalan.");
-    if (!location.href.startsWith("https://gemini.google.com/share/")) {
-      throw new Error("Tab bukan halaman Gemini TuyulKonten. Buka halaman share TuyulKonten terlebih dahulu.");
+    if (!(location.href.startsWith("https://share.gemini.google/") || location.href.startsWith("https://gemini.google.com/share/"))) {
+      throw new Error("Tab bukan halaman Gemini Canvas ANIMACUAN. Buka halaman share Canvas ANIMACUAN terlebih dahulu.");
     }
     const input = appComposer();
-    if (!input) throw new Error("Kolom 'Tulis gambar yang mau dibuat...' pada TuyulKonten tidak ditemukan. Pastikan aplikasi selesai dimuat dan akun Google sudah login.");
+    if (!input) throw new Error("Kolom 'Tulis gambar yang mau dibuat...' pada Canvas ANIMACUAN tidak ditemukan. Pastikan aplikasi selesai dimuat dan akun Google sudah login.");
     const make = createButton();
-    if (!make) throw new Error("Tombol 'Buat Gambar' TuyulKonten tidak ditemukan. Halaman yang terbuka bukan aplikasi yang diharapkan atau belum selesai dimuat.");
+    if (!make) throw new Error("Tombol 'Buat Gambar' Canvas ANIMACUAN tidak ditemukan. Halaman yang terbuka bukan aplikasi yang diharapkan atau belum selesai dimuat.");
 
     active = true; cancelRequested = false;
     const before = imageSnapshot();
@@ -143,7 +144,7 @@
         }
         await wait(1000);
       }
-      throw new Error("TuyulKonten belum menampilkan gambar baru dalam 5 menit. Periksa halaman Gemini; prompt mungkin belum diproses atau proses gambar masih berjalan.");
+      throw new Error("Canvas ANIMACUAN belum menampilkan gambar baru dalam 5 menit. Periksa halaman Gemini; prompt mungkin belum diproses atau proses gambar masih berjalan.");
     } finally {
       active = false;
       cancelRequested = false;
@@ -154,18 +155,18 @@
     const stop = buttons().find(el => /batal|stop|hentikan/.test(textOf(el)));
     if (stop) stop.click();
     return { ok: true, stopped: Boolean(stop), message: stop ?
-      "Perintah berhenti dikirim ke TuyulKonten." :
+      "Perintah berhenti dikirim ke Canvas ANIMACUAN." :
       "Pembatalan dicatat; proses di halaman Gemini mungkin tetap berjalan." };
   }
   function status() {
-    const isShare = location.href.startsWith("https://gemini.google.com/share/");
+    const isShare = location.href.startsWith("https://share.gemini.google/") || location.href.startsWith("https://gemini.google.com/share/");
     const input = appComposer();
     const make = createButton();
     const body = (document.body?.innerText || "").toLowerCase();
     const loginRequired = !input && /sign in|masuk ke akun|login/.test(body.slice(0, 2500));
     return { ok: true, ready: Boolean(isShare && input && make),
       loggedIn: Boolean(isShare && input), loginRequired, active,
-      app: isShare ? "TuyulKonten" : "Gemini bukan halaman TuyulKonten",
+      app: isShare ? "ANIMACUAN Image Generator" : "Halaman Gemini bukan Canvas ANIMACUAN",
       url: location.href };
   }
   chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
@@ -174,11 +175,11 @@
     if (message.action === "CANCEL_GENERATION") { sendResponse(cancel()); return false; }
     if (message.action === "GENERATE_IMAGE") {
       generate(String(message.prompt || "")).then(sendResponse)
-        .catch(error => sendResponse({ ok: false, message: error.message || "TuyulKonten gagal membuat gambar." }));
+        .catch(error => sendResponse({ ok: false, message: error.message || "Canvas ANIMACUAN gagal membuat gambar." }));
       return true;
     }
     sendResponse({ ok: false, message: "Perintah Gemini tidak dikenal." });
     return false;
   });
-  console.info("[ANIMACUAN] Bridge Gemini TuyulKonten aktif.");
+  console.info("[ANIMACUAN] Bridge Gemini Canvas ANIMACUAN aktif.");
 })();
