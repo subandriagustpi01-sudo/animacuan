@@ -8,8 +8,10 @@
 
   let activeProject = null;
   let saving = false;
+  let saveQueued = false;
   let restoring = false;
   let saveTimer = null;
+  let stageScrollTimer = null;
   let observer = null;
   let lastSaveError = '';
   const uploadedAssetFingerprints = new Map();
@@ -170,7 +172,7 @@
       const result = await api('/projects');
       const projects = Array.isArray(result.projects) ? result.projects : [];
       const recent = [...projects].sort((a, b) =>
-        new Date(b.lastOpenedAt || b.updatedAt || 0) - new Date(a.lastOpenedAt || a.updatedAt || 0)
+        new Date(b.updatedAt || b.lastOpenedAt || 0) - new Date(a.updatedAt || a.lastOpenedAt || 0)
       )[0];
       $pm('#pmRecentProject').innerHTML = recent ? projectCard(recent, true) : '<div class="pm-empty">Belum ada project. Klik PROJECT BARU untuk memulai.</div>';
       $pm('#pmHistoryProjects').innerHTML = projects.length
@@ -432,7 +434,8 @@
   }
 
   async function saveNow() {
-    if (!activeProject || saving || restoring) return;
+    if (!activeProject || restoring) return;
+    if (saving) { saveQueued = true; return; }
     saving = true;
     const state = $pm('#pmSaveState');
     if (state) state.textContent = 'Menyimpan...';
@@ -458,6 +461,10 @@
     } finally {
       saving = false;
       updateWorkspaceBar();
+      if (saveQueued && activeProject && !restoring) {
+        saveQueued = false;
+        scheduleSave();
+      }
     }
   }
 
@@ -492,6 +499,21 @@
       if (section?.id && !event.target.closest('#projectWorkspaceBar')) activeProject.currentStage = section.id;
       scheduleSave();
     }, true);
+    window.addEventListener('scroll', () => {
+      if (!activeProject || restoring) return;
+      clearTimeout(stageScrollTimer);
+      stageScrollTimer = setTimeout(() => {
+        const stages = [...document.querySelectorAll('#workspaceMain > .step, #workspaceMain .step[id]')]
+          .filter(section => section.id && !section.hidden && section.getClientRects().length);
+        const visible = stages.map(section => ({ section, top: section.getBoundingClientRect().top }))
+          .filter(item => item.top < window.innerHeight * 0.65)
+          .sort((a, b) => Math.abs(a.top - 110) - Math.abs(b.top - 110))[0];
+        if (visible && activeProject.currentStage !== visible.section.id) {
+          activeProject.currentStage = visible.section.id;
+          scheduleSave();
+        }
+      }, 250);
+    }, { passive: true });
     observer = new MutationObserver(mutations => {
       const appChanged = mutations.some(mutation => {
         const target = mutation.target.nodeType === 1 ? mutation.target : mutation.target.parentElement;
@@ -704,6 +726,8 @@
       localStorage.setItem(ACTIVE_KEY,id);
       showWorkspace();
       await restoreSnapshot(result.snapshot||{});
+      const savedStage = result.snapshot?.currentStage || activeProject.currentStage;
+      activeProject.currentStage = savedStage && $pm('#' + CSS.escape(savedStage)) ? savedStage : 'aiProviderSection';
       const titleInput = $pm('#storyTitle');
       if (titleInput && !String(titleInput.value || '').trim()) titleInput.value = activeProject.title || '';
       if (options.startAtTop) {
