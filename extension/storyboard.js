@@ -888,12 +888,14 @@ function initializeStoryboard() {
         storyboardSetCanvasConnection("connected", "Canvas terhubung");
         setStatus($("#sceneStatus"), "Canvas ANIMACUAN siap menerima prompt dan membuat gambar.");
       } else {
-        storyboardSetCanvasConnection("disconnected", "Belum terhubung");
-        setStatus($("#sceneStatus"), status.message || "Canvas belum siap. Pastikan aplikasi ANIMACUAN Image Generator sudah dimuat.");
+        const detail = status.message || status.error || "Canvas belum siap. Pastikan aplikasi ANIMACUAN Image Generator sudah dimuat.";
+        storyboardSetCanvasConnection("disconnected", "Gagal: " + detail);
+        setStatus($("#sceneStatus"), detail);
       }
     } catch (error) {
-      storyboardSetCanvasConnection("disconnected", "Belum terhubung");
-      setStatus($("#sceneStatus"), "Koneksi Canvas gagal: " + error.message);
+      const detail = error.message || String(error);
+      storyboardSetCanvasConnection("disconnected", "Gagal: " + detail);
+      setStatus($("#sceneStatus"), "Koneksi Canvas gagal: " + detail);
     } finally {
       if (button) button.disabled = false;
     }
