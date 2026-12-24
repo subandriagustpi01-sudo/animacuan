@@ -2135,6 +2135,12 @@ async function generateCharacterDetails() {
   if (busy) return;
   if (!await requireAvailableAI($('#storyBibleStatus'))) return;
 
+  if (!window.__animacuanSelectedNarrationStyle) {
+    setStatus($('#storyBibleStatus'), 'Pilih satu gaya visual pada GALERI GAYA VISUAL VIDEO NARASI terlebih dahulu.');
+    $('#narrationStyleGallery')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
+
   const idea = getCharacterGenerationIdea();
   const genre = selectedGenre();
 
