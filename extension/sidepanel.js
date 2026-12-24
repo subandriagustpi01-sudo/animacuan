@@ -4301,18 +4301,7 @@ function buildVoiceOverWorkspace() {
   $('#voiceOverVoice')?.addEventListener('change', () => { if (voiceStyleData) saveMasterVoiceProfile(); });
   $('#voiceOverLanguage')?.addEventListener('change', () => { if (voiceStyleData) saveMasterVoiceProfile(); });
 
-  // Sinkronkan pilihan jenis produksi pada Format Cerita dengan tombol di Storyboard.
-  const syncProductionType = mode => {
-    const narration = mode !== 'animation';
-    const n = $('#formatNarrationButton');
-    const a = $('#formatAnimationButton');
-    if (n) { n.classList.toggle('active', narration); n.classList.toggle('primary', narration); n.classList.toggle('secondary', !narration); n.setAttribute('aria-pressed', String(narration)); }
-    if (a) { a.classList.toggle('active', !narration); a.classList.toggle('primary', !narration); a.classList.toggle('secondary', narration); a.setAttribute('aria-pressed', String(!narration)); }
-  };
-  $('#formatNarrationButton')?.addEventListener('click', () => $('#videoNarrasiButton')?.click());
-  $('#formatAnimationButton')?.addEventListener('click', () => $('#videoAnimasiButton')?.click());
-  window.addEventListener('animacuan:video-mode-changed', event => syncProductionType(event.detail?.mode));
-  syncProductionType('narration');
+
 }
 
 function applySeriesVoiceProfile(profile) {
