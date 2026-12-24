@@ -613,9 +613,30 @@ async function storyboardOpenCanvasForScenes(groupIndex, sceneIndices, options =
   }
 
   if (options.autoStart) {
+    let generatedCount = 0;
+    let existingCount = 0;
     for (const { scene } of selectedScenes) {
-      if (scene.generated && !options.regenerateExisting) continue;
-      scene.statusText = "Mengirim prompt ke Canvas ANIMACUAN...";
+      const imageKey = scene.imageKey || storyboardImageKey(group.key, scene.sceneNumber);
+      let existingImage = "";
+      if (!options.regenerateExisting) {
+        try {
+          existingImage = await storyboardLoadImage(imageKey);
+        } catch (error) {
+          console.warn("Gambar storyboard gagal diperiksa; scene akan dibuat ulang:", imageKey, error);
+        }
+      }
+      // Jangan percaya generated=true sendirian. Hanya gambar yang benar-benar
+      // ditemukan di IndexedDB yang boleh dilewati.
+      if (!options.regenerateExisting && existingImage && String(existingImage).startsWith("data:image/")) {
+        scene.imageKey = imageKey;
+        scene.generated = true;
+        scene.statusText = "Gambar tersedia dan tersimpan di perangkat.";
+        existingCount++;
+        continue;
+      }
+      scene.imageKey = imageKey;
+      scene.generated = false;
+      scene.statusText = "Gambar belum tersedia. Menyiapkan pembuatan ulang...";
       saveStoryboardScenes();
       renderStoryboardScenes();
       setStatus($("#sceneStatus"), "Mengirim prompt Scene " + scene.sceneNumber + " ke Canvas...");
@@ -629,15 +650,22 @@ async function storyboardOpenCanvasForScenes(groupIndex, sceneIndices, options =
         if (!result.dataUrl || !String(result.dataUrl).startsWith("data:image/")) {
           throw new Error("Canvas tidak mengembalikan file gambar yang valid.");
         }
-        const imageKey = scene.imageKey || storyboardImageKey(group.key, scene.sceneNumber);
         await storyboardSaveImage(imageKey, result.dataUrl);
+        // Verifikasi ulang setelah penyimpanan agar status tidak menyatakan
+        // berhasil bila IndexedDB gagal menyimpan gambar.
+        const savedImage = await storyboardLoadImage(imageKey);
+        if (!savedImage || !String(savedImage).startsWith("data:image/")) {
+          throw new Error("Gambar diterima tetapi tidak ditemukan setelah disimpan ke penyimpanan lokal.");
+        }
         scene.imageKey = imageKey;
         scene.generated = true;
-        scene.statusText = "Gambar berhasil dibuat dan disimpan.";
+        scene.statusText = "Gambar berhasil dibuat dan diverifikasi tersimpan.";
+        generatedCount++;
         saveStoryboardScenes();
         renderStoryboardScenes();
-        setStatus($("#sceneStatus"), "Gambar Scene " + scene.sceneNumber + " berhasil dibuat.");
+        setStatus($("#sceneStatus"), "Gambar Scene " + scene.sceneNumber + " berhasil dibuat (" + generatedCount + "/" + selectedScenes.length + ").");
       } catch (error) {
+        scene.generated = false;
         scene.statusText = "Generate gagal: " + (error.message || String(error));
         saveStoryboardScenes();
         renderStoryboardScenes();
@@ -645,10 +673,11 @@ async function storyboardOpenCanvasForScenes(groupIndex, sceneIndices, options =
         throw error;
       }
     }
+    return { generated: generatedCount, existing: existingCount, total: selectedScenes.length };
   } else {
     setStatus($("#sceneStatus"), "Canvas ANIMACUAN siap. Pilih Generate pada scene untuk membuat gambar.");
+    return { generated: 0, existing: 0, total: selectedScenes.length };
   }
-  return selectedScenes.length;
 }
 function storyboardPromptFromJson(json) {
   const composition = storyboardIsVertical() ? "vertikal 9:16" : "horizontal 16:9";
@@ -678,8 +707,8 @@ async function generateStoryboardEpisode(groupIndex) {
   storyboardCanvasCancel = false;
   setStatus($("#sceneStatus"), "Tombol GENERATE OTOMATIS diterima. Menyiapkan " + group.scenes.length + " scene...");
   try {
-    const count = await storyboardOpenCanvasForScenes(groupIndex, group.scenes.map((_, index) => index), { autoStart: true, queueAll: true });
-    setStatus($("#sceneStatus"), "Selesai memproses " + count + " scene secara berurutan.");
+    const result = await storyboardOpenCanvasForScenes(groupIndex, group.scenes.map((_, index) => index), { autoStart: true, queueAll: true });
+    setStatus($("#sceneStatus"), "Selesai. " + result.generated + " gambar baru dibuat, " + result.existing + " gambar yang sudah tersedia dipertahankan dari total " + result.total + " scene.");
   } catch (error) {
     setStatus($("#sceneStatus"), "Generate otomatis gagal: " + error.message);
   }
