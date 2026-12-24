@@ -715,20 +715,6 @@ function setStoryboardMode(mode) {
       videoType: narration ? "Video Narasi" : "Video Animasi"
     }
   }));
-  const formatNarrationButton = $("#formatNarrationButton");
-  const formatAnimationButton = $("#formatAnimationButton");
-  if (formatNarrationButton) {
-    formatNarrationButton.classList.toggle("active", narration);
-    formatNarrationButton.classList.toggle("primary", narration);
-    formatNarrationButton.classList.toggle("secondary", !narration);
-    formatNarrationButton.setAttribute("aria-pressed", String(narration));
-  }
-  if (formatAnimationButton) {
-    formatAnimationButton.classList.toggle("active", !narration);
-    formatAnimationButton.classList.toggle("primary", !narration);
-    formatAnimationButton.classList.toggle("secondary", narration);
-    formatAnimationButton.setAttribute("aria-pressed", String(!narration));
-  }
 }
 
 function selectedStoryboardVisualStyle() {
