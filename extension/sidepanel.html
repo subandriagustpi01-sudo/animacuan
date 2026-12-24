@@ -670,9 +670,9 @@ Pilih gaya visual terlebih dahulu, lalu susun detail karakter yang akan menjadi 
           <label class="sw-control">WARNA TEKS <button type="button" class="sw-color-swatch" id="swTextColorSwatch" aria-label="Pilih warna teks"><span></span></button><div class="sw-palette" id="swTextPalette" hidden></div></label>
           <label class="sw-control">WARNA OUTLINE <button type="button" class="sw-color-swatch" id="swOutlineColorSwatch" aria-label="Pilih warna outline"><span></span></button><div class="sw-palette" id="swOutlinePalette" hidden></div></label>
         </div>
-        <div class="sw-preview-block"><div class="sw-preview-toolbar"><strong>PREVIEW SUBTITLE</strong><span id="swSubtitlePreviewRatio">9:16</span></div>
-          <div class="sw-preview-wrap"><div id="swSubtitlePreviewFrame" class="sw-video-preview" data-ratio="9:16"><div class="sw-preview-scene"><div class="sw-scene-light"></div><div class="sw-scene-horizon"></div></div><div id="swSubtitlePreview" class="sw-subtitle-preview" role="button" tabindex="0" aria-label="Geser subtitle ke kiri atau kanan">Aku pulang ke rumah</div></div></div>
-          <p class="hint">Subtitle disusun horizontal. Geser ke kiri atau kanan untuk mengatur posisi.</p>
+        <div class="sw-preview-block"><div class="sw-preview-toolbar"><strong>PREVIEW VIDEO — SUBTITLE + WATERMARK</strong><span id="swSubtitlePreviewRatio">9:16</span></div>
+          <div class="sw-preview-wrap"><div id="swSubtitlePreviewFrame" class="sw-video-preview" data-ratio="9:16"><div class="sw-preview-scene"><div class="sw-scene-light"></div><div class="sw-scene-horizon"></div></div><div id="swSubtitlePreview" class="sw-subtitle-preview" role="button" tabindex="0" aria-label="Geser subtitle">Aku pulang ke rumah</div><div id="swWatermarkPreview" class="sw-watermark-preview" role="button" tabindex="0" aria-label="Geser watermark"><img id="swWatermarkLogoPreview" alt="Logo watermark" hidden><strong id="swWatermarkTextPreview">DI BALIK PINTU RUMAH</strong></div></div></div>
+          <p class="hint">Geser subtitle dan watermark langsung pada satu preview video.</p>
         </div>
         <div class="sw-list-heading"><strong>BARIS SUBTITLE</strong><span id="swCueCount" class="hint">0 baris</span></div>
         <div id="swSubtitleList" class="sw-cue-list"></div>
@@ -696,11 +696,6 @@ Pilih gaya visual terlebih dahulu, lalu susun detail karakter yang akan menjadi 
           <label class="sw-control">TRANSPARANSI WATERMARK <output id="swWatermarkOpacityValue">70%</output><input id="swWatermarkOpacity" type="range" min="10" max="100" value="70"></label>
           <label class="sw-control">POSISI WATERMARK <output id="swWatermarkYValue">15%</output><input id="swWatermarkY" type="range" min="5" max="95" value="15"></label>
           <label class="sw-control">WARNA TULISAN <button type="button" class="sw-color-swatch" id="swWatermarkColorSwatch" aria-label="Pilih warna watermark"><span></span></button><div class="sw-palette" id="swWatermarkPalette" hidden></div></label>
-        </div>
-        <div class="sw-preview-block"><div class="sw-preview-toolbar"><strong>PREVIEW WATERMARK</strong><span id="swWatermarkPreviewRatio">9:16</span></div>
-          <div class="sw-preview-wrap"><div id="swWatermarkPreviewFrame" class="sw-video-preview" data-ratio="9:16"><div class="sw-preview-scene"><div class="sw-scene-light"></div><div class="sw-scene-horizon"></div></div>
-            <div id="swWatermarkPreview" class="sw-watermark-preview" role="button" tabindex="0" aria-label="Geser watermark"><img id="swWatermarkLogoPreview" alt="Logo watermark" hidden><strong id="swWatermarkTextPreview">DI BALIK PINTU RUMAH</strong></div>
-          </div></div><p class="hint">Tarik watermark untuk mengatur posisi di video.</p>
         </div>
         <p id="swWatermarkStatus" class="hint" aria-live="polite">Pilih jenis watermark, lalu atur tampilannya di preview.</p>
       </div>
