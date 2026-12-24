@@ -1831,7 +1831,7 @@ async function scanAudioLibrary(type) {
   }
   return files.sort((a,b)=>a.fileName.localeCompare(b.fileName,'id'));
 }
-async function findAndDownloadFreeAudio(type, searchTerms) {
+async function findAndDownloadWikimediaAudio(type, searchTerms) {
   const terms = getText(searchTerms,240).trim();
   if (!terms || !['music','sfx'].includes(type)) return null;
   const folder = pathModule.join(AUDIO_LIBRARY_ROOT,type);
@@ -1915,6 +1915,93 @@ async function findAndDownloadFreeAudio(type, searchTerms) {
   if(lastError) throw new Error('Tidak berhasil mencari/mengunduh audio: '+lastError.message);
   return null;
 }
+
+async function findAndDownloadOpenverseAudio(type, searchTerms) {
+  const terms = getText(searchTerms,240).trim();
+  if (!terms) return null;
+  const params = new URLSearchParams({
+    q: terms,
+    license: 'cc0,by,by-sa',
+    page_size: '20',
+    mature: 'false'
+  });
+  const endpoint = 'https://api.openverse.org/v1/audio/?' + params.toString();
+  let response;
+  for (let attempt=0; attempt<3; attempt++) {
+    response = await fetch(endpoint, {
+      headers: {'Accept':'application/json','User-Agent':'ANIMACUAN/1.0 (free licensed audio library)'},
+      signal: AbortSignal.timeout(30000)
+    });
+    if (response.status !== 429 && response.status < 500) break;
+    const retryAfter = Number(response.headers.get('retry-after')) || (2 ** (attempt+1));
+    if (attempt < 2) await new Promise(resolve => setTimeout(resolve, Math.min(retryAfter,12)*1000));
+  }
+  if (!response?.ok) throw new Error('Openverse gagal (HTTP '+(response?.status||'network')+').');
+  const data = await response.json();
+  const results = Array.isArray(data.results) ? data.results : [];
+  for (const item of results) {
+    const license = String(item.license || '').toLowerCase();
+    if (!['cc0','by','by-sa'].includes(license)) continue;
+    const fileUrl = String(item.url || item.foreign_landing_url || '').trim();
+    if (!/^https?:\/\//i.test(fileUrl) || !item.url) continue;
+    let ext;
+    try { ext = pathModule.extname(new URL(fileUrl).pathname).toLowerCase(); } catch { continue; }
+    if (!AUDIO_EXTENSIONS.has(ext)) continue;
+    let audioResponse;
+    try {
+      audioResponse = await fetch(fileUrl, {
+        headers: {'User-Agent':'ANIMACUAN/1.0 (licensed audio downloader)'},
+        signal: AbortSignal.timeout(45000)
+      });
+    } catch { continue; }
+    if (!audioResponse.ok) continue;
+    const bytes = Buffer.from(await audioResponse.arrayBuffer());
+    if (!bytes.length || bytes.length > 40*1024*1024) continue;
+    const base = String(item.title || 'audio').replace(/\.[^.]+$/,'')
+      .normalize('NFKD').replace(/[^a-zA-Z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,70) || 'audio';
+    const fileName = base+'-'+Date.now().toString(36)+ext;
+    const folder = pathModule.join(AUDIO_LIBRARY_ROOT,type);
+    await fs.mkdir(folder,{recursive:true});
+    const filePath = pathModule.join(folder,fileName);
+    const tempPath = filePath+'.download';
+    const licenseName = license === 'cc0' ? 'CC0' : license === 'by' ? 'CC BY' : 'CC BY-SA';
+    const metadata = {
+      title:item.title || fileName, source:'Openverse', sourceUrl:fileUrl,
+      pageUrl:item.foreign_landing_url || item.detail_url || '',
+      license:licenseName, licenseUrl:item.license_url || '',
+      artist:item.creator || '', attribution:item.attribution || item.creator || '',
+      downloadedAt:new Date().toISOString(), searchTerms:terms
+    };
+    try {
+      await fs.writeFile(tempPath,bytes);
+      await fs.rename(tempPath,filePath);
+      await fs.writeFile(filePath+'.license.json',JSON.stringify(metadata,null,2),'utf8');
+    } catch(error) {
+      try { await fs.unlink(tempPath); } catch {}
+      try { await fs.unlink(filePath); } catch {}
+      throw error;
+    }
+    return {fileName,size:bytes.length,extension:ext,license:licenseName,sourceUrl:fileUrl,attribution:metadata.attribution};
+  }
+  return null;
+}
+async function findAndDownloadFreeAudio(type, searchTerms) {
+  let openverseError = null;
+  try {
+    const file = await findAndDownloadOpenverseAudio(type, searchTerms);
+    if (file) return file;
+  } catch (error) { openverseError = error; }
+  try {
+    const file = await findAndDownloadWikimediaAudio(type, searchTerms);
+    if (file) return file;
+  } catch (error) {
+    if (openverseError) throw new Error('Openverse: '+openverseError.message+'; Wikimedia Commons: '+error.message);
+    throw error;
+  }
+  if (openverseError) throw openverseError;
+  return null;
+}
+
 async function downloadAudioForApply(body) {
   const type=getText(body.type,10).toLowerCase();
   if(!['music','sfx'].includes(type)) throw new Error('Jenis audio tidak valid.');
