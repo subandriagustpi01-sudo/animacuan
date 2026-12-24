@@ -165,16 +165,21 @@ function storyboardSplitText(script, targetWords) {
 }
 
 function storyboardBuildPromptJson(scene, source, characterGuide, visualStyle) {
+  const styleName = visualStyle && visualStyle.name ? visualStyle.name : "Gaya visual ANIMACUAN";
+  const stylePrompt = visualStyle && visualStyle.prompt ? visualStyle.prompt : "cinematic narrative illustration, vertical 9:16, no text, no watermark";
   const visualPrompt = [
-    "Buat satu panel storyboard yang menggambarkan momen inti dari narasi scene ini.",
-    "Narasi: " + scene.narration,
-    "Gunakan Detail Karakter sebagai satu-satunya sumber desain karakter. Pertahankan identitas, pakaian, proporsi, dan ciri yang sudah ditetapkan; jangan menciptakan atau mendesain ulang karakter.",
-    "Gaya visual: " + visualStyle + ".",
-    "Pilih komposisi, latar, pencahayaan, dan sudut kamera yang paling sesuai dengan kejadian narasi. Jangan menambahkan peristiwa yang tidak ada di naskah.",
-    "Aturan visual ANIMACUAN: tanpa mata, pupil, iris, bola mata, atau tanda yang menyerupai mata. Hindari penggambaran makhluk hidup secara utuh; utamakan lingkungan, benda, siluet, detail tangan, atau potongan tubuh sesuai kebutuhan cerita. Jika ekspresi diperlukan, gunakan alis, mulut, gestur, dan bahasa tubuh. Kacamata hanya bingkai solid."
+    "BUAT SATU PANEL STORYBOARD untuk momen inti narasi scene ini.",
+    "NARASI SCENE: " + scene.narration,
+    "STYLE LOCK (medium, tekstur, palet, pencahayaan, komposisi): " + stylePrompt,
+    "DETAIL KARAKTER TERKUNCI — gunakan Character Guide sebagai satu-satunya sumber desain. Salin identitas, pakaian, warna, proporsi, usia visual, rambut/penutup kepala, dan ciri khas persis. Jangan menciptakan ulang atau mengubah karakter. Setiap scene memakai referensi karakter yang sama; hanya pose, gestur, ekspresi non-mata, aktivitas, sudut kamera, pencahayaan, dan latar boleh berubah.",
+    "ATURAN KERAS AREA MATA: area mata wajib polos, rata, dan menyatu dengan material wajah. DILARANG menggambar mata dalam bentuk apa pun: bola mata, pupil, iris, sklera, kelopak, bulu mata, rongga mata, garis, titik, highlight, bayangan, lubang, atau tanda menyerupai mata. Kacamata hanya bingkai solid; tidak boleh ada mata atau bentuk mata di belakang bingkai.",
+    "KOMPOSISI: utamakan lingkungan, benda penting, detail tangan, objek, sudut belakang/samping, siluet, atau potongan tubuh. Hindari menampilkan seluruh makhluk hidup secara utuh jika adegan dapat disampaikan melalui komposisi alternatif.",
+    "EKSPRESI: hanya melalui alis, mulut, arah kepala, bahu, tangan, gestur, dan bahasa tubuh. Jangan memberi tanda apa pun di area mata.",
+    "KESETIAAN CERITA: jangan menambah tokoh, benda penting, lokasi, kejadian, atau tindakan yang tidak didukung naskah dan Character Guide.",
+    "PRIORITAS: aturan keras ANIMACUAN dan Character Guide mengalahkan style reference. Style hanya mengatur medium, tekstur, palet, pencahayaan, komposisi, dan bahasa kamera."
   ].join("\n\n");
   return {
-    schema: "ANIMACUAN_STORYBOARD_SCENE_V1",
+    schema: "ANIMACUAN_STORYBOARD_SCENE_V2",
     episode: source.title,
     scene_number: scene.sceneNumber,
     time_start: storyboardFormatTime(scene.startSeconds),
@@ -182,18 +187,21 @@ function storyboardBuildPromptJson(scene, source, characterGuide, visualStyle) {
     duration_seconds: Number(scene.durationSeconds.toFixed(2)),
     narration: scene.narration,
     character_reference: characterGuide,
-    character_consistency: "Detail Karakter di atas adalah sumber tunggal. Jangan mengubah atau menambah karakter.",
-    visual_style: visualStyle,
+    character_consistency: "Character Guide adalah sumber tunggal dan terkunci; identitas dan desain tidak boleh berubah antar-scene.",
+    visual_style: styleName,
+    visual_style_lock: stylePrompt,
     visual_prompt: visualPrompt,
-    camera_direction: "Tentukan framing dan sudut kamera berdasarkan momen narasi; jaga kesinambungan antarscene.",
-    lighting_and_mood: "Sesuaikan pencahayaan dan suasana dengan emosi serta waktu kejadian dalam naskah.",
+    camera_direction: "Pilih wide, medium, close-up objek, over-shoulder, atau sudut belakang sesuai narasi. Hindari framing yang memaksa detail mata. Jaga kesinambungan antarscene.",
+    lighting_and_mood: "Ikuti style lock terpilih, lalu sesuaikan intensitas cahaya dan suasana dengan emosi serta waktu kejadian dalam naskah.",
     visual_restrictions: [
-      "Tanpa mata, pupil, iris, bola mata, atau tanda menyerupai mata.",
-      "Hindari penggambaran makhluk hidup secara utuh.",
-      "Jangan menambah karakter atau kejadian baru.",
-      "Ekspresi melalui alis, mulut, gestur, dan bahasa tubuh; kacamata hanya bingkai solid."
+      "Area mata polos dan rata; tidak ada mata, bola mata, pupil, iris, sklera, kelopak, bulu mata, rongga, garis, titik, highlight, bayangan, atau tanda menyerupai mata.",
+      "Kacamata hanya bingkai solid tanpa mata atau bentuk mata di belakangnya.",
+      "Character Guide adalah sumber tunggal; jangan ubah identitas, wajah, rambut, pakaian, warna, proporsi, atau ciri khas.",
+      "Utamakan lingkungan, objek, detail tangan, siluet, sudut belakang/samping, atau potongan tubuh; hindari penggambaran seluruh makhluk hidup secara utuh jika tidak diperlukan.",
+      "Ekspresi melalui alis, mulut, arah kepala, bahu, gestur, dan bahasa tubuh.",
+      "Jangan menambah karakter, lokasi, benda, atau peristiwa di luar naskah."
     ],
-    negative_prompt: "eyes, eyeballs, pupils, iris, eye-like marks, extra characters, redesigned character, inconsistent costume, unrelated events"
+    negative_prompt: "eyes, eyeballs, pupils, iris, sclera, eyelids, eyelashes, eye sockets, eye lines, eye dots, eye highlights, eye shadows, eye-like marks, eyes behind glasses, extra characters, redesigned character, changed face, changed hairstyle, changed clothes, changed proportions, inconsistent costume, unrelated events, text, watermark"
   };
 }
 
