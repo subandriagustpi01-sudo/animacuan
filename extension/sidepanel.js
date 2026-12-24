@@ -1028,7 +1028,11 @@ CATATAN KONSISTENSI:
 // ==========================================
 
 function selectedScriptMode() {
-  return document.querySelector('input[name=\"scriptMode\"]:checked')?.value || 'narrative';
+  const narrator = document.querySelector('input[name="scriptMode"][value="narrative"]');
+  const dialog = document.querySelector('input[name="scriptMode"][value="dialog"]');
+  if (narrator) narrator.checked = true;
+  if (dialog) { dialog.checked = false; dialog.disabled = true; }
+  return 'narrative';
 }
 
 function selectedStoryFormat() {
@@ -4592,6 +4596,12 @@ function readEditedEpisode(episodeId) {
 
 async function generateEpisodeBlob(episode) {
   if (!episode.script) throw new Error(`Naskah episode ${episode.episode} kosong.`);
+  const durationSeconds = Math.max(60, Number(episode.duration) || 180);
+  const spokenWords = countWords(episode.script);
+  const minimumWords = Math.floor((durationSeconds / 60) * 120 * 0.9);
+  if (spokenWords < minimumWords) {
+    throw new Error(`Naskah Episode ${episode.episode} hanya ${spokenWords} kata. Untuk durasi ${formatDuration(durationSeconds)}, minimal ${minimumWords} kata agar audio tidak jauh lebih pendek. Kembali ke tahap Naskah dan susun ulang dalam mode NARATOR.`);
+  }
   const profile = await ensureSeriesVoiceProfile();
   const lockedVoice = profile.voice_id;
   const delivery = await analyzeEpisodeVoiceDelivery(episode);
