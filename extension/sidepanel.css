@@ -1660,3 +1660,14 @@ select,textarea,.connection input,.step input[type="text"],.step input[type="pas
   font-weight:800;box-sizing:border-box;
 }
 #subtitleSection .sw-watermark-preview{touch-action:none}
+
+
+/* SATU PREVIEW VIDEO BERSAMA — subtitle dan watermark tampil di kanvas yang sama */
+#subtitleSection .sw-preview-block{width:100%;min-width:0}
+#subtitleSection .sw-preview-wrap{width:100%;max-width:100%;display:flex;justify-content:center;box-sizing:border-box}
+#subtitleSection .sw-video-preview[data-ratio="9:16"]{width:min(230px,100%);aspect-ratio:9/16;height:auto}
+#subtitleSection .sw-video-preview[data-ratio="16:9"]{width:min(360px,100%);aspect-ratio:16/9;height:auto}
+#subtitleSection .sw-preview-scene{position:absolute;inset:0}
+#subtitleSection .sw-subtitle-preview{position:absolute;z-index:4;left:50%;top:82%;transform:translate(-50%,-50%);max-width:92%;min-width:0;white-space:normal;writing-mode:horizontal-tb;box-sizing:border-box}
+#subtitleSection .sw-watermark-preview{position:absolute;z-index:5;left:84%;top:15%;transform:translate(-50%,-50%);width:max-content;min-width:0;max-width:85%;height:auto;box-sizing:border-box}
+#subtitleSection .sw-watermark-preview img{display:block;width:auto!important;height:auto!important;max-width:90px;max-height:65px;object-fit:contain}
