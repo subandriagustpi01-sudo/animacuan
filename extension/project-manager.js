@@ -12,6 +12,7 @@
   let saveTimer = null;
   let observer = null;
   let lastSaveError = '';
+  const uploadedAssetFingerprints = new Map();
 
   const $pm = (selector, root = document) => root.querySelector(selector);
   const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({
@@ -361,10 +362,16 @@
   }
 
   async function uploadAsset(name, blobOrDataUrl) {
+    const cacheKey = activeProject.id + ':' + name;
+    const fingerprint = blobOrDataUrl instanceof Blob
+      ? blobOrDataUrl
+      : String(blobOrDataUrl).length + ':' + String(blobOrDataUrl).slice(0,96) + ':' + String(blobOrDataUrl).slice(-96);
+    if (uploadedAssetFingerprints.get(cacheKey) === fingerprint) return;
     const dataUrl = typeof blobOrDataUrl === 'string' ? blobOrDataUrl : await blobToDataUrl(blobOrDataUrl);
     await api('/projects/' + activeProject.id + '/assets/' + encodeURIComponent(name), {
       method:'PUT', body:JSON.stringify({ dataUrl })
     });
+    uploadedAssetFingerprints.set(cacheKey, fingerprint);
   }
 
   async function downloadAsset(name) {
@@ -646,10 +653,55 @@
     }catch(error){console.warn('Audio serial project tidak dapat dipulihkan:',error);}
   }
 
+  async function resetWorkspaceForEmptyProject() {
+    const main = $pm('#workspaceMain') || document.querySelector('main');
+    main?.querySelectorAll('input,textarea,select').forEach(el => {
+      if (el.type === 'password' || el.type === 'file' || el.type === 'button' || el.type === 'submit') return;
+      if ('checked' in el) el.checked = el.defaultChecked;
+      if (el.tagName === 'SELECT') el.selectedIndex = 0;
+      else if ('defaultValue' in el) el.value = el.defaultValue;
+    });
+    generatedIdeas = [];
+    selectedIdea = null;
+    originalScript = '';
+    improvedScript = '';
+    scriptSourceMode = 'original';
+    originalSerialEpisodes = [];
+    improvedSerialEpisodes = [];
+    serialEpisodes = [];
+    serialStoryTitle = '';
+    voiceStyleData = null;
+    activeSeriesId = '';
+    activeSeriesVoiceProfile = null;
+    episodeVoiceDelivery = new Map();
+    cleanedVoiceScript = '';
+    lastGeneratedScriptMode = null;
+    generatedVoiceBlob = null;
+    if (generatedVoiceUrl) { URL.revokeObjectURL(generatedVoiceUrl); generatedVoiceUrl = null; }
+    selectedNarrationStyle = null;
+    window.__animacuanSelectedNarrationStyle = null;
+    storyboardScenes = [];
+    storyboardEpisodeGroups = [];
+    storyboardSourceKey = '';
+    storyboardAudioDuration = 0;
+    storyboardImportedAudioBlob = null;
+    if (storyboardImportedAudioUrl) { URL.revokeObjectURL(storyboardImportedAudioUrl); storyboardImportedAudioUrl = null; }
+    if (typeof seriesVoiceAudioResults !== 'undefined') {
+      for (const item of seriesVoiceAudioResults.values()) if (item.url) URL.revokeObjectURL(item.url);
+      seriesVoiceAudioResults.clear();
+    }
+    try { await replaceStoryboardImageEntries([]); } catch {}
+    try { if (typeof renderIdeas === 'function') renderIdeas(); } catch {}
+    try { if (typeof renderSerialEpisodes === 'function') renderSerialEpisodes(); } catch {}
+    try { if (typeof renderStoryboardScenes === 'function') renderStoryboardScenes(); } catch {}
+    try { if (typeof setStoryboardMode === 'function') setStoryboardMode('narration'); } catch {}
+  }
+
   async function restoreSnapshot(snapshot={}) {
     restoring=true;
     try{
       clearProjectLocalStorage();
+      if (!snapshot || (!snapshot.controls && !snapshot.appState && !snapshot.localStorage)) await resetWorkspaceForEmptyProject();
       for(const [key,value] of Object.entries(snapshot.localStorage||{})) localStorage.setItem(key,value);
       restoreAppState(snapshot.appState||{});
       restoreControls(snapshot.controls||{});
