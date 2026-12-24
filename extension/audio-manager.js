@@ -21,7 +21,7 @@ function renderResults(type){
  '<strong>'+esc(x.title||'Rekomendasi audio')+'</strong>'+
  '<p>'+esc(x.placement||x.scene||x.action||'Penempatan mengikuti kebutuhan cerita.')+'</p>'+
  '<p>'+esc(x.reason||x.emotion||'Dipilih berdasarkan konteks naskah.')+'</p>'+
- '<p class="audio-rec-meta">'+(x.libraryFile?'FILE OFFLINE: '+esc(x.libraryFile):(x.onlineSearch?'FILE OFFLINE TIDAK DITEMUKAN · PERLU PENCARIAN ONLINE':'BELUM ADA FILE YANG DIPASANG'))+(x.volumeDb!==undefined?' · Level '+esc(x.volumeDb)+' dB':'')+'</p>'+
+ '<p class="audio-rec-meta">'+(x.libraryFile?'FILE OFFLINE: '+esc(x.libraryFile):(x.onlineSearch?'FILE OFFLINE TIDAK DITEMUKAN · PERLU PENCARIAN ONLINE':'BELUM ADA FILE YANG DIPASANG'))+(x.volumeDb!==undefined?' · Level '+esc(x.volumeDb)+' dB':'')+(x.license?' · '+esc(x.license):'')+'</p>'+
  (x.applied?'<p class="audio-rec-meta">✓ DITERAPKAN KE RENCANA AUDIO</p>':'')+
  '<div class="audio-recommendation-actions"><button class="secondary" type="button" data-apply="'+i+'" '+(x.applied?'disabled':'')+'>TERAPKAN</button></div></article>').join('')+
  '<button class="primary audio-apply-all" type="button" data-apply-all '+(list.every(x=>x.applied)?'disabled':'')+'>TERAPKAN SEMUA</button>';
