@@ -747,6 +747,7 @@ function selectedStoryboardVisualStyle() {
 }
 
 function initializeStoryboard() {
+  $("#goToNarrationStyleButton")?.addEventListener("click", () => $("#narrationStyleGallery")?.scrollIntoView({ behavior: "smooth", block: "center" }));
   $("#videoNarrasiButton")?.addEventListener("click", () => setStoryboardMode("narration"));
   $("#videoAnimasiButton")?.addEventListener("click", () => setStoryboardMode("animation"));
   $("#analyzeNarrationScenesButton")?.addEventListener("click", analyzeNarrationScenes);
