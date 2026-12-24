@@ -1962,12 +1962,25 @@ async function analyzeAudio(body) {
     let file = validNames.has(item.libraryFile) ? library.find(x=>x.fileName===item.libraryFile) : null;
     const searchTerms=getText(item.searchTerms || [item.title,item.emotion,item.reason,item.action].filter(Boolean).join(' '),240);
     let downloadError=null;
+    // Pencarian lokal kedua: cocokkan kata kunci dengan nama file Library sebelum akses internet.
+    if (!file && searchTerms) {
+      const stop=new Set(['musik','music','audio','sound','effect','efek','background','suara','untuk','dengan','yang','dan','the','from','into']);
+      const words=[...new Set(searchTerms.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,' ').split(/\s+/).filter(w=>w.length>=4&&!stop.has(w)))];
+      let best=null,bestScore=0;
+      for (const candidate of library) {
+        const name=candidate.fileName.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,' ');
+        const score=words.reduce((sum,w)=>sum+(name.includes(w)?1:0),0);
+        if(score>bestScore){best=candidate;bestScore=score;}
+      }
+      if(best&&(bestScore>=2||(bestScore===1&&words.some(w=>w.length>=8&&best.fileName.toLowerCase().includes(w)))))file=best;
+    }
     if (!file && searchTerms) {
       try { file = await findAndDownloadFreeAudio(type,searchTerms); }
       catch(error) {
         downloadError=error.message;
         console.warn('[ANIMACUAN AUDIO DOWNLOAD]',downloadError);
       }
+      if(!file&&!downloadError)downloadError='Tidak ditemukan file audio yang cocok dengan lisensi CC BY/CC BY-SA, CC0, atau Public Domain.';
     }
     finalItems.push({
       id:String(item.id||type+'_'+(index+1)),
