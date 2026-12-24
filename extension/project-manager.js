@@ -281,6 +281,7 @@
       const key = localStorage.key(i);
       if (key && (
         key.startsWith('animacuan_storyboard_v2_') ||
+        key.startsWith('animacuan_audio_') ||
         key === 'animacuan_master_voice_profile_v1' ||
         key === 'animacuan_narration_style_id' || key === 'animacuan_selected_ai_provider'
       )) saved[key] = localStorage.getItem(key);
@@ -416,6 +417,7 @@
       await uploadAsset(assetName,item.blob);
       assets.seriesAudio.push({id,assetName});
     }
+    if (window.ANIMACUAN_AUDIO?.captureProjectAssets) assets.audioLibrary = await window.ANIMACUAN_AUDIO.captureProjectAssets(uploadAsset);
     return assets;
   }
 
@@ -649,6 +651,7 @@
         }
       }
     }catch(error){console.warn('Audio serial project tidak dapat dipulihkan:',error);}
+    try { if (window.ANIMACUAN_AUDIO?.restoreProjectAssets) await window.ANIMACUAN_AUDIO.restoreProjectAssets(assets.audioLibrary || [], downloadAsset); } catch (error) { console.warn('Library audio gagal dipulihkan:', error); }
   }
 
   async function resetWorkspaceForEmptyProject() {
@@ -689,6 +692,7 @@
       seriesVoiceAudioResults.clear();
     }
     try { await replaceStoryboardImageEntries([]); } catch {}
+    try { if (window.ANIMACUAN_AUDIO?.resetProjectState) await window.ANIMACUAN_AUDIO.resetProjectState(); } catch {}
     try { if (typeof renderIdeas === 'function') renderIdeas(); } catch {}
     try { if (typeof renderSerialEpisodes === 'function') renderSerialEpisodes(); } catch {}
     try { if (typeof renderStoryboardScenes === 'function') renderStoryboardScenes(); } catch {}
@@ -706,6 +710,7 @@
       restoreControls(snapshot.controls||{});
       try { if (typeof updateAIProviderUI === 'function') updateAIProviderUI(); } catch {}
       await restoreAssets(snapshot);
+      try { if (window.ANIMACUAN_AUDIO?.render) await window.ANIMACUAN_AUDIO.render(); } catch {}
       try{ if(typeof updateStoryFormatUI==='function') updateStoryFormatUI(); }catch{}
       try{ if(typeof renderIdeas==='function') renderIdeas(); }catch{}
       try{ if(typeof renderSerialEpisodes==='function') renderSerialEpisodes(); }catch{}
