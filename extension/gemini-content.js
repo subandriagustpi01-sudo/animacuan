@@ -73,10 +73,10 @@
   }
 
   async function status() {
-    const isCanvasShare = location.href.startsWith("https://share.gemini.google/") ||
-      location.href.startsWith("https://gemini.google.com/share/");
-    if (!isCanvasShare) {
-      return { ok: true, ready: false, loggedIn: false, app: "Bukan halaman Canvas ANIMACUAN", url: location.href };
+    const isGeminiPage = location.hostname === "gemini.google.com" ||
+      location.hostname === "share.gemini.google";
+    if (!isGeminiPage) {
+      return { ok: true, ready: false, loggedIn: false, app: "Bukan halaman Gemini", url: location.href };
     }
     const ready = await probeApp();
     return {
@@ -93,9 +93,9 @@
 
   async function generate(message) {
     if (pending.size > 0) throw new Error("Masih ada scene yang sedang dikirim ke Canvas.");
-    if (!location.href.startsWith("https://share.gemini.google/") &&
-        !location.href.startsWith("https://gemini.google.com/share/")) {
-      throw new Error("Tab yang aktif bukan halaman Canvas ANIMACUAN.");
+    if (location.hostname !== "gemini.google.com" &&
+        location.hostname !== "share.gemini.google") {
+      throw new Error("Tab yang aktif bukan halaman Gemini.");
     }
     if (!await probeApp()) {
       throw new Error("Bridge aplikasi ANIMACUAN Image Generator belum merespons. Muat ulang halaman Canvas dan coba lagi.");
