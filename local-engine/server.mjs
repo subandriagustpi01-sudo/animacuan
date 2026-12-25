@@ -1075,27 +1075,81 @@ async function repairSingleVideoDuration(script, body) {
   const seconds = getDuration(body.duration, 300);
   const targetWords = Math.round(seconds * 140 / 60);
   const minimumWords = Math.floor(targetWords * 0.9);
-  const currentWords = countSpokenWords(script);
-  if (currentWords >= minimumWords) return script;
+  const maximumWords = Math.ceil(targetWords * 1.1);
+  let bestScript = cleanNarrativeReadAloud(script);
+  let bestWords = countSpokenWords(bestScript);
 
-  const prompt = `
-Kamu adalah editor naskah voice-over profesional.
-Naskah berikut terlalu pendek untuk durasi target. Kembangkan naskah yang sama secara organik tanpa mengubah inti cerita, tokoh, konflik, urutan peristiwa, atau akhir cerita.
-Jangan mengulang kalimat untuk mengejar jumlah kata. Tambahkan detail narasi, reaksi, transisi, motivasi, dan perkembangan emosi yang relevan.
-Hasil harus berupa teks narasi siap dibacakan, tanpa judul scene, timestamp, arahan visual, musik, SFX, atau catatan produksi.
-Durasi target: ${seconds} detik.
-Target sekitar ${targetWords} kata; minimal ${minimumWords} kata.
-Jumlah kata saat ini: ${currentWords}.
-Keluarkan JSON valid dengan bentuk {"fullScript":"naskah lengkap"}.
+  if (bestWords >= minimumWords && bestWords <= maximumWords) return bestScript;
+
+  const MAX_REPAIR_ATTEMPTS = 5;
+
+  for (let attempt = 1; attempt <= MAX_REPAIR_ATTEMPTS; attempt++) {
+    const isShort = bestWords < minimumWords;
+    const requiredAddition = Math.max(0, minimumWords - bestWords);
+    const requestedWords = isShort
+      ? Math.min(maximumWords, Math.max(targetWords, bestWords + requiredAddition + 150))
+      : maximumWords;
+
+    console.warn(
+      `[ANIMACUAN DURATION] Perbaikan naskah ${attempt}/${MAX_REPAIR_ATTEMPTS}: ${bestWords} kata; target ${minimumWords}-${maximumWords}.`
+    );
+
+    const prompt = `
+Kamu editor naskah voice-over profesional Bahasa Indonesia.
+
+TUGAS:
+${isShort
+  ? 'KEMBANGKAN naskah berikut secara substansial. Hasil sebelumnya terlalu pendek. Tulis ulang SELURUH naskah, jangan hanya menambah satu atau dua paragraf.'
+  : 'Ringkas naskah berikut secara terukur agar masuk rentang kata.'}
+
+DURASI VIDEO: ${seconds} detik (${(seconds / 60).toFixed(1)} menit).
+TARGET IDEAL: ${targetWords} kata.
+RENTANG WAJIB: ${minimumWords}-${maximumWords} kata.
+JUMLAH SAAT INI: ${bestWords} kata.
+${isShort
+  ? `HASIL BARU WAJIB minimal ${minimumWords} kata dan targetkan sekitar ${requestedWords} kata. Tambahkan sekitar ${requiredAddition + 150} kata bermakna, bukan pengulangan.`
+  : `HASIL BARU WAJIB maksimal ${maximumWords} kata.`}
+
+Kembangkan alur dengan adegan yang diceritakan melalui narasi, dialog alami, reaksi batin, konsekuensi, konflik bertahap, dan transisi emosional. Pertahankan tokoh, hubungan, latar, sudut pandang, urutan kejadian utama, klimaks, dan akhir cerita. Jangan mengubah inti cerita atau mengulang informasi. Jangan menambahkan arahan visual, scene, timestamp, musik, SFX, label pembicara, atau catatan produksi. Hanya teks yang dibacakan narator.
+
+Sebelum mengirim, periksa jumlah kata. Jangan kirim hasil yang masih di bawah ${minimumWords} kata.
+
+Keluarkan hanya JSON valid:
+{ "fullScript": "naskah lengkap hasil revisi" }
+
 NASKAH:
-${script}
+${bestScript}
 `;
-  const repaired = await callAIJson(prompt, body, { maxOutputTokens: 16384 });
-  const expanded = cleanNarrativeReadAloud(getFullScript(repaired) || repaired?.fullScript || '');
-  if (countSpokenWords(expanded) < minimumWords) {
-    throw new Error(`Naskah masih terlalu pendek untuk target ${seconds} detik. Hasil ${countSpokenWords(expanded)} kata, minimal ${minimumWords} kata. Coba buat ulang naskah.`);
+
+    try {
+      const repaired = await callAIJson(prompt, body, { maxOutputTokens: 16384 });
+      const candidateText =
+        repaired?.fullScript ||
+        repaired?.script ||
+        repaired?.text ||
+        repaired?.episodes?.[0]?.script ||
+        getFullScript(repaired) ||
+        '';
+      const candidate = cleanNarrativeReadAloud(candidateText);
+      const candidateWords = countSpokenWords(candidate);
+
+      if (candidateWords > bestWords) {
+        bestScript = candidate;
+        bestWords = candidateWords;
+      }
+
+      if (bestWords >= minimumWords && bestWords <= maximumWords) {
+        console.log(`[ANIMACUAN DURATION] Naskah diterima: ${bestWords} kata.`);
+        return bestScript;
+      }
+    } catch (error) {
+      console.warn('[ANIMACUAN DURATION] Perbaikan naskah gagal:', error.message);
+    }
   }
-  return expanded;
+
+  throw new Error(
+    `Naskah masih terlalu pendek untuk target ${seconds} detik. Hasil terbaik ${bestWords} kata, minimal ${minimumWords} kata setelah ${MAX_REPAIR_ATTEMPTS} tahap pengembangan otomatis. Silakan coba ulangi; naskah terbaik tidak ditimpa.`
+  );
 }
 
 async function repairSerialEpisodeDurations(episodes, body) {
