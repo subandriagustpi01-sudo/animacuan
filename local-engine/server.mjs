@@ -1826,7 +1826,25 @@ async function scanAudioLibrary(type) {
       fileName:entry.name, size:info.size, extension:ext,
       license:license?.license || 'Belum dicatat',
       sourceUrl:license?.sourceUrl || '',
-      attribution:license?.attribution || ''
+      attribution:license?.attribution || '',
+      licenseType:license?.licenseType || 'Tidak diketahui',
+      licenseCheckedAt:license?.licenseEvidence?.checkedAt || null,
+      licenseStatus: (() => {
+        if (license?.licenseType === 'Restricted License') return 'restricted';
+        const expectedPath = type === 'music' ? '/free-stock-music/' : '/free-sound-effects/';
+        const expectedLicenseUrl = type === 'music'
+          ? 'https://mixkit.co/license/modal/musicFree/'
+          : 'https://mixkit.co/license/modal/sfxFree/';
+        const source = String(license?.sourceUrl || '');
+        let parsed;
+        try { parsed = new URL(source); } catch {}
+        if (license?.licenseType === 'Free License' &&
+            license?.licenseEvidence?.userConfirmedFreeLicense === true &&
+            parsed?.protocol === 'https:' && parsed.hostname === 'mixkit.co' &&
+            parsed.pathname.startsWith(expectedPath) &&
+            license?.licenseUrl === expectedLicenseUrl) return 'eligible_user_confirmed';
+        return 'needs_verification';
+      })()
     });
   }
   return files.sort((a,b)=>a.fileName.localeCompare(b.fileName,'id'));
@@ -1837,7 +1855,12 @@ async function importMixkitAudio(body) {
   if (!['music', 'sfx'].includes(type)) throw new Error('Jenis audio tidak valid.');
   if (body.licenseConfirmed !== true) throw new Error('Konfirmasi Mixkit Free License wajib diberikan.');
   const sourceUrl = getText(body.sourceUrl, 1000);
-  if (!/^https:\/\/mixkit\.co\//i.test(sourceUrl)) throw new Error('Sumber harus berasal dari halaman resmi Mixkit.');
+  const expectedAssetPath = type === 'music' ? '/free-stock-music/' : '/free-sound-effects/';
+  let parsedSource;
+  try { parsedSource = new URL(sourceUrl); } catch {}
+  if (!parsedSource || parsedSource.protocol !== 'https:' || parsedSource.hostname !== 'mixkit.co' || !parsedSource.pathname.startsWith(expectedAssetPath)) {
+    throw new Error('URL aset harus berasal dari kategori Mixkit yang benar: ' + (type === 'music' ? 'Free Stock Music' : 'Free Sound Effects') + '.');
+  }
   const originalName = getText(body.fileName, 240);
   const ext = pathModule.extname(originalName).toLowerCase();
   if (!AUDIO_EXTENSIONS.has(ext)) throw new Error('Format audio tidak didukung.');
@@ -1864,7 +1887,14 @@ async function importMixkitAudio(body) {
   const metadata = {
     title, source: 'Mixkit', sourceUrl, pageUrl: sourceUrl,
     license: 'Mixkit Free License',
+    licenseType: 'Free License',
     licenseUrl: type === 'music' ? 'https://mixkit.co/license/modal/musicFree/' : 'https://mixkit.co/license/modal/sfxFree/',
+    licenseEvidence: {
+      method: 'user_confirmation',
+      userConfirmedFreeLicense: true,
+      checkedAt: new Date().toISOString(),
+      note: 'Konfirmasi pengguna saat impor; bukan verifikasi otomatis oleh Mixkit.'
+    },
     artist: getText(body.artist, 160), attribution: getText(body.artist, 160),
     downloadedAt: new Date().toISOString(), importedByUser: true
   };
@@ -1877,7 +1907,9 @@ async function importMixkitAudio(body) {
     try { await fs.unlink(filePath); } catch {}
     throw error;
   }
-  return { fileName, size: bytes.length, extension: ext, license: metadata.license, sourceUrl, attribution: metadata.attribution, library: await scanAudioLibrary(type) };
+  const library = await scanAudioLibrary(type);
+  const saved = library.find(item => item.fileName === fileName);
+  return { fileName, size: bytes.length, extension: ext, license: metadata.license, licenseStatus: saved?.licenseStatus || 'needs_verification', sourceUrl, attribution: metadata.attribution, library };
 }
 
 async function analyzeAudio(body) {
