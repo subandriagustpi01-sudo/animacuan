@@ -2000,6 +2000,7 @@ async function findAndDownloadOpenverseAudio(type, searchTerms) {
   const headers = {'Accept':'application/json','User-Agent':'ANIMACUAN/1.0 (licensed audio library)'};
   if (token) headers.Authorization = 'Bearer '+token;
   let lastApiError = null;
+  let rateLimited = false;
   const rejected = {license:0,format:0,size:0,download:0,content:0};
   let totalResults=0;
   const searchStartedAt=Date.now();
@@ -2012,11 +2013,15 @@ async function findAndDownloadOpenverseAudio(type, searchTerms) {
     for (let attempt=0; attempt<2; attempt++) {
       try {
         const response=await fetch(endpoint,{headers,signal:AbortSignal.timeout(12000)});
-        if (response.status===429 || response.status>=500) {
-          const retryAfter=Number(response.headers.get('retry-after'));
-          const delay=Number.isFinite(retryAfter)&&retryAfter>0?Math.min(retryAfter,15)*1000:Math.min(1000*(2**attempt),8000);
+        if (response.status===429) {
+          const detail=(await response.text().catch(()=>'' )).slice(0,500);
+          lastApiError='HTTP 429'+(detail?' — '+detail:'');
+          rateLimited = true;
+          break;
+        }
+        if (response.status>=500) {
           lastApiError='HTTP '+response.status;
-          if (attempt<1) { await new Promise(resolve=>setTimeout(resolve,Math.min(delay,2500))); continue; }
+          if (attempt<1) { await new Promise(resolve=>setTimeout(resolve,1000)); continue; }
         }
         if (!response.ok) {
           const detail=(await response.text().catch(()=>'' )).slice(0,300);
@@ -2029,7 +2034,10 @@ async function findAndDownloadOpenverseAudio(type, searchTerms) {
         if (attempt<1) await new Promise(resolve=>setTimeout(resolve,1000));
       }
     }
-    if (!data) continue;
+    if (!data) {
+      if (rateLimited) break;
+      continue;
+    }
     const results=Array.isArray(data.results)?data.results:[];
     totalResults+=results.length;
     for (const item of results) {
@@ -2082,7 +2090,10 @@ async function findAndDownloadOpenverseAudio(type, searchTerms) {
   }
   const reason=Object.entries(rejected).filter(([,count])=>count).map(([key,count])=>key+': '+count).join(', ');
   if (lastApiError) console.warn('[ANIMACUAN OPENVERSE] API/source error:',lastApiError);
-  console.warn('[ANIMACUAN OPENVERSE] Tidak ada file lolos:',{type,totalResults,rejected:reason||'tidak ada penolakan tercatat',queries});
+  console.warn('[ANIMACUAN OPENVERSE] Tidak ada file lolos:',{type,totalResults,rejected:reason||'tidak ada penolakan tercatat',queries,rateLimited});
+  // HTTP 429 berarti kuota/rate limit Openverse sedang habis. Jangan mengulang
+  // permintaan dan jangan menggagalkan impor: lanjutkan ke Wikimedia Commons.
+  if (rateLimited) return null;
   if (lastApiError && totalResults===0) throw new Error('Openverse tidak dapat diakses: '+lastApiError);
   return null;
 }
