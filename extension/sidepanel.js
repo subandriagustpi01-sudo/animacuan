@@ -1782,8 +1782,9 @@ ATURAN DURASI WAJIB:
 - Durasi hanya menentukan target kata, bukan perkiraan waktu.
 - Hitung hanya kata yang diucapkan; jangan menghitung judul, arahan visual, timestamp, atau catatan produksi.
 - Untuk episode 3 menit, targetnya 240 kata.
-- Setiap episode wajib memenuhi target katanya sendiri; maksimal 30 menit.
-- Jangan gunakan patokan kecepatan kata lain.
+- Setiap episode menargetkan jumlah kata tersebut dengan toleransi fleksibel ±10%; sedikit lebih atau kurang tidak masalah.
+- Jangan memotong adegan, dialog, konflik, perkembangan emosi, klimaks, atau penyelesaian hanya demi mengejar jumlah kata. Jika cerita utuh membutuhkan lebih banyak kata, pertahankan kualitas storytelling.
+- Maksimal 30 menit per episode; jangan gunakan patokan kecepatan kata lain.
 - Jika ada banyak episode, bagi cerita secara merata sesuai target durasi masing-masing.
 
 STRUKTUR CERITA:
@@ -2439,14 +2440,14 @@ async function generate(task) {
           const words = countWords(episode.script);
           const seconds = storyStructure.episodeDurations[index];
           const target = Math.round(seconds / 60 * WORDS_PER_MINUTE);
-          const tolerance = Math.max(2, Math.ceil(target * 0.02));
+          const tolerance = Math.max(2, Math.ceil(target * 0.10));
           const min = target - tolerance, max = target + tolerance;
           if (words < min || words > max) needsRepair.push(`Episode ${index + 1}: ${words} kata; target ${target} kata (batas ${min}-${max}).`);
         });
       } else {
         const words = countWords(typeof result.text === 'string' ? result.text : '');
         const target = Math.round(storyStructure.duration / 60 * WORDS_PER_MINUTE);
-        const tolerance = Math.max(2, Math.ceil(target * 0.02));
+        const tolerance = Math.max(2, Math.ceil(target * 0.10));
         const min = target - tolerance, max = target + tolerance;
         if (words < min || words > max) needsRepair.push(`Naskah tunggal: ${words} kata; target ${target} kata (batas ${min}-${max}).`);
       }
@@ -4616,9 +4617,9 @@ async function generateEpisodeBlob(episode) {
   const durationSeconds = Math.max(60, Number(episode.duration) || 180);
   const spokenWords = countWords(episode.script);
   const targetMinimumWords = Math.round((durationSeconds / 60) * WORDS_PER_MINUTE);
-  const minimumWords = Math.max(1, targetMinimumWords - Math.max(2, Math.ceil(targetMinimumWords * 0.02)));
+  const minimumWords = Math.max(1, targetMinimumWords - Math.max(2, Math.ceil(targetMinimumWords * 0.10)));
   if (spokenWords < minimumWords) {
-    throw new Error(`Naskah Episode ${episode.episode} hanya ${spokenWords} kata. Untuk durasi ${formatDuration(durationSeconds)}, targetnya ${targetMinimumWords} kata (80 kata per menit); batas minimum pemeriksaan ${minimumWords} kata. Kembali ke tahap Naskah dan susun ulang dalam mode NARATOR.`);
+    throw new Error(`Naskah Episode ${episode.episode} hanya ${spokenWords} kata. Untuk durasi ${formatDuration(durationSeconds)}, targetnya sekitar ${targetMinimumWords} kata (80 kata per menit), dengan toleransi fleksibel ±10%. Naskah boleh sedikit lebih pendek atau panjang; jangan mengurangi bagian cerita penting hanya demi angka. Kembali ke tahap Naskah hanya jika naskah memang terlalu pendek sehingga konflik dan emosi cerita tidak berkembang.`);
   }
   const profile = await ensureSeriesVoiceProfile();
   const lockedVoice = profile.voice_id;
