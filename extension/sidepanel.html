@@ -618,14 +618,15 @@ Pilih gaya visual terlebih dahulu, lalu susun detail karakter yang akan menjadi 
         <input id="soundzaApiKeyInput" type="password" autocomplete="off" spellcheck="false" placeholder="Tempel API Key Soundza di sini">
         <div class="api-actions"><button id="soundzaSaveKeyButton" class="secondary" type="button">UJI &amp; SIMPAN API KEY</button></div>
         <p id="soundzaKeyStatus" class="hint" aria-live="polite">Status API Key Soundza sedang diperiksa...</p>
-        <p class="hint"><a href="https://soundza.com" target="_blank" rel="noopener noreferrer">Powered by Soundza</a> · Audio dicari dan diunduh satu per satu hanya saat tombol UNDUH ditekan.</p>
+        <p class="hint"><a href="https://soundza.com" target="_blank" rel="noopener noreferrer">Powered by Soundza</a> · Music dan SFX dicari lalu diunduh otomatis ke Library melalui antrean terpisah.</p>
       </div>
       <div class="audio-workflow-card">
         <label class="audio-main-check"><input id="audioMusicEnabled" type="checkbox"> AKTIFKAN MUSIK</label>
         <p class="hint">Musik tidak wajib selalu ada. Analisis naskah dan VO; musik hanya masuk saat emosi cerita membutuhkannya. Bagian biasa tetap tanpa musik.</p>
         <button id="audioMusicAnalyze" class="primary" type="button" disabled>MUSIC OTOMATIS</button>
         <div id="audioMusicResults" class="audio-results"><p class="hint">Centang Aktifkan Musik, lalu tekan MUSIC OTOMATIS untuk menganalisis naskah dan Library Musik.</p></div>
-        <p class="hint">Jika Library Musik tidak memiliki file yang cocok, klik UNDUH DARI SOUNDZA pada rekomendasi. ANIMACUAN mencari dan menyimpan musik secara otomatis ke Library Musik.</p>
+        <button id="audioMusicApply" class="secondary" type="button">TERAPKAN OTOMATIS</button>
+        <p class="hint">MUSIC OTOMATIS menganalisis kebutuhan cerita, memeriksa Library Musik, lalu mengunduh file yang belum tersedia dari Soundza secara berurutan. TERAPKAN OTOMATIS memasang file Library yang tersedia ke rencana timeline render MP4.</p>
         <div id="audioMusicLibraryStatus" class="audio-library-status hint">ANIMACUAN akan memeriksa koleksi musik lokal secara otomatis.</div>
       </div>
       <div class="audio-workflow-card">
@@ -633,7 +634,8 @@ Pilih gaya visual terlebih dahulu, lalu susun detail karakter yang akan menjadi 
         <p class="hint">AI memilih efek suara sesuai tindakan dan kejadian yang benar-benar terjadi.</p>
         <button id="audioSfxAnalyze" class="primary" type="button" disabled>SFX OTOMATIS</button>
         <div id="audioSfxResults" class="audio-results"><p class="hint">Centang Aktifkan SFX, lalu tekan SFX OTOMATIS untuk menganalisis kejadian dan Library SFX.</p></div>
-        <p class="hint">Jika Library SFX tidak memiliki file yang cocok, klik UNDUH DARI SOUNDZA pada rekomendasi. ANIMACUAN mencari dan menyimpan SFX/ambience secara otomatis ke Library SFX.</p>
+        <button id="audioSfxApply" class="secondary" type="button">TERAPKAN OTOMATIS</button>
+        <p class="hint">SFX OTOMATIS menganalisis kejadian, memeriksa Library SFX, lalu mengunduh file yang belum tersedia dari Soundza secara berurutan. TERAPKAN OTOMATIS memasang file Library yang tersedia ke rencana timeline render MP4.</p>
         <div id="audioSfxLibraryStatus" class="audio-library-status hint">ANIMACUAN akan memeriksa koleksi SFX lokal secara otomatis.</div>
       </div>
       <p id="audioStatus" class="hint" aria-live="polite">Siap memeriksa Library lokal dan menganalisis kebutuhan audio.</p>
