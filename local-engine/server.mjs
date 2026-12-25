@@ -1074,79 +1074,60 @@ function countSpokenWords(script) {
 async function repairSingleVideoDuration(script, body) {
   const seconds = getDuration(body.duration, 300);
   const targetWords = Math.round(seconds * 140 / 60);
-  const minimumWords = Math.floor(targetWords * 0.9);
-  const maximumWords = Math.ceil(targetWords * 1.1);
+  // Durasi adalah sasaran, bukan alasan menggagalkan cerita yang sudah utuh.
+  // Batas lunak 55% menjaga agar hasil tidak terlalu pendek, tetapi tidak memaksa
+  // model mengisi cerita dengan dialog/adegan yang berulang.
+  const softMinimumWords = Math.floor(targetWords * 0.55);
   const originalScript = cleanNarrativeReadAloud(script);
   const originalWords = countSpokenWords(originalScript);
 
-  if (originalWords >= minimumWords && originalWords <= maximumWords) {
+  if (originalWords >= softMinimumWords) {
     return originalScript;
   }
 
-  if (originalWords > maximumWords) {
-    throw new Error(
-      `Naskah terlalu panjang: ${originalWords} kata; batas maksimal ${maximumWords} kata. Naskah asli tetap dipertahankan.`
-    );
-  }
-
-  // Jangan meminta model menulis ulang 2.000 kata sekaligus.
-  // Pecah menjadi empat bagian berurutan agar setiap respons lebih mudah mencapai panjangnya.
   const PARTS = 4;
-  const partMinimum = Math.ceil(minimumWords / PARTS);
   const partTarget = Math.ceil(targetWords / PARTS);
-  const partMaximum = Math.floor(maximumWords / PARTS);
+  const partSoftMinimum = Math.max(120, Math.floor(partTarget * 0.55));
   const partNames = [
-    'BAGIAN 1 — PEMBUKAAN, PENGENALAN TOKOH, LATAR, DAN PEMICU KONFLIK',
-    'BAGIAN 2 — KONFLIK MULAI BERKEMBANG, TEKANAN MENINGKAT, DAN PILIHAN TOKOH',
-    'BAGIAN 3 — KONFLIK MEMUNCAK, FAKTA/EMOSI TERUNGKAP, DAN KONSEKUENSI',
-    'BAGIAN 4 — KLIMAKS AKHIR, PENYELESAIAN, DAN PENUTUP CERITA'
+    'BAGIAN 1 — HOOK, PENGENALAN TOKOH, LATAR, DAN PEMICU KONFLIK',
+    'BAGIAN 2 — KONFLIK BERKEMBANG, TEKANAN, DAN PILIHAN TOKOH',
+    'BAGIAN 3 — KONFLIK MEMUNCAK, RAHASIA/FAKTA TERUNGKAP, DAN KONSEKUENSI',
+    'BAGIAN 4 — KLIMAKS, PENYELESAIAN, DAN PENUTUP EMOSIONAL'
   ];
   const generatedParts = [];
 
   for (let index = 0; index < PARTS; index++) {
     const previousText = generatedParts.join('\n\n');
-    let acceptedPart = '';
-    let acceptedWords = 0;
-    let lastError = null;
+    let bestPart = '';
+    let bestWords = 0;
 
     for (let attempt = 1; attempt <= 3; attempt++) {
       const prompt = `
-Kamu adalah penulis naskah voice-over profesional Bahasa Indonesia.
+Kamu penulis drama/storytelling profesional Bahasa Indonesia. Tulis bagian ${index + 1} dari ${PARTS} bagian cerita berdurasi sasaran ${seconds} detik.
 
-TUGAS:
-Tulis HANYA ${partNames[index]} dari sebuah cerita utuh berdurasi ${seconds} detik.
-Ini adalah bagian ${index + 1} dari ${PARTS}. Setiap bagian akan digabungkan berurutan menjadi satu naskah narasi.
+FUNGSI BAGIAN:
+${partNames[index]}
 
-PANJANG WAJIB BAGIAN INI:
-- Minimal ${partMinimum} kata yang benar-benar diucapkan.
-- Target sekitar ${partTarget} kata.
-- Maksimal ${partMaximum} kata.
-- Jangan berhenti sebelum mencapai minimal ${partMinimum} kata.
-- Panjang dihitung dari narasi/dialog yang terdengar, bukan judul atau instruksi.
-
-SUMBER CERITA ASLI (WAJIB DIPERTAHANKAN):
+SUMBER CERITA DAN FAKTA YANG WAJIB DIPERTAHANKAN:
 ${originalScript}
 
-BAGIAN YANG SUDAH SELESAI — JANGAN DIULANG:
-${previousText || '(Belum ada. Ini bagian pembuka.)'}
+BAGIAN SEBELUMNYA — LANJUTKAN, JANGAN ULANGI:
+${previousText || '(Belum ada. Mulai dengan hook yang kuat.)'}
 
-ATURAN KONTINUITAS:
-- Pertahankan nama tokoh, hubungan, karakter, latar, sudut pandang, konflik, dan inti cerita dari sumber.
-- Ikuti kronologi cerita. Bagian ini harus melanjutkan bagian sebelumnya secara alami.
-- Sebarkan kejadian utama sumber cerita ke empat bagian secara berurutan; jangan menuntaskan konflik terlalu dini.
-- Kembangkan melalui dialog alami, reaksi batin, alasan, konsekuensi, detail suasana yang relevan, dan transisi emosional.
-- Jangan membuat pengulangan, basa-basi, atau kalimat berputar hanya untuk menambah kata.
-- Jangan menambah tokoh utama, konflik besar, lokasi, atau kejadian yang mengubah inti cerita.
-- Jangan mengulang paragraf atau kejadian yang sudah ada pada bagian sebelumnya.
-- Bagian 1 harus membuka cerita dengan hook yang kuat.
-- Bagian 2 harus meningkatkan konflik.
-- Bagian 3 harus membawa cerita menuju puncak konflik.
-- Bagian 4 harus menyelesaikan konflik dan menutup cerita sesuai sumber.
-- Hanya teks yang dibacakan satu narator. Tanpa judul, label pembicara, scene, timestamp, arahan visual, musik, SFX, atau catatan produksi.
-- Gunakan bahasa Indonesia yang natural dan nyaman dibacakan.
+PRIORITAS MUTLAK:
+1. Cerita harus terasa hidup, masuk akal, utuh, dan menyentuh penonton.
+2. Konflik harus jelas: apa masalahnya, siapa yang terdampak, mengapa sulit diselesaikan, dan apa taruhannya.
+3. Emosi harus terasa melalui tindakan, pilihan, dialog alami, reaksi batin, dan konsekuensi — bukan hanya menyebut "sedih", "marah", atau "kecewa".
+4. Bangun ketegangan secara bertahap. Beri ruang bagi penonton untuk memahami dan merasakan keadaan tokoh.
+5. Pertahankan karakter, hubungan, sudut pandang, latar, inti konflik, dan kronologi sumber.
+6. Bagian 1 memancing rasa ingin tahu; bagian 2 memperdalam konflik; bagian 3 memberi tekanan dan titik balik; bagian 4 menghadirkan klimaks serta penutup yang emosional dan memuaskan.
+7. Jangan mengulang informasi, membuat dialog berputar, atau menambah kejadian yang tidak masuk akal hanya untuk memperpanjang naskah.
+8. Jika cerita sudah tersampaikan dengan kuat, jangan memanjangkannya secara paksa. Kualitas lebih penting daripada jumlah kata.
+9. Sambungkan bagian ini secara alami dengan bagian sebelumnya. Jangan merangkum bagian sebelumnya.
+10. Hanya teks yang dibacakan satu narator. Tanpa judul, label pembicara, scene, timestamp, arahan visual, musik, SFX, atau catatan produksi.
 
-PEMERIKSAAN SEBELUM MENGIRIM:
-Pastikan bagian ini sendiri memiliki ${partMinimum}-${partMaximum} kata. Jika masih kurang, kembangkan adegan dan dialog yang relevan sebelum mengirim.
+PANJANG:
+Usahakan sekitar ${partTarget} kata untuk bagian ini, tetapi jangan mengorbankan kualitas, emosi, atau kelogisan demi mengejar angka. Bagian yang lebih pendek tetap boleh jika alurnya sudah kuat dan lengkap untuk tahap cerita ini.
 
 Keluarkan hanya JSON valid:
 { "fullScript": "isi bagian ini saja" }
@@ -1162,52 +1143,59 @@ Keluarkan hanya JSON valid:
         );
         const words = countSpokenWords(candidate);
 
-        if (words > acceptedWords) {
-          acceptedPart = candidate;
-          acceptedWords = words;
+        // Simpan kandidat terbaik, tetapi jangan menolak bagian yang lebih pendek
+        // bila isinya tetap lebih baik dan relevan.
+        if (words > bestWords) {
+          bestPart = candidate;
+          bestWords = words;
         }
 
-        if (words >= partMinimum && words <= partMaximum) {
-          break;
-        }
-
-        lastError = new Error(
-          `Bagian ${index + 1} menghasilkan ${words} kata; perlu ${partMinimum}-${partMaximum} kata.`
-        );
+        if (words >= partSoftMinimum) break;
       } catch (error) {
-        lastError = error;
         console.warn(
-          `[ANIMACUAN DURATION] Bagian ${index + 1}, percobaan ${attempt} gagal:`,
+          `[ANIMACUAN STORY] Bagian ${index + 1}, percobaan ${attempt} gagal:`,
           error.message
         );
       }
     }
 
-    if (acceptedWords < partMinimum || acceptedWords > partMaximum) {
-      throw new Error(
-        `Penyusunan naskah bertahap belum berhasil pada bagian ${index + 1}: ${acceptedWords} kata; target bagian ${partMinimum}-${partMaximum} kata. ${lastError?.message || ''} Naskah sebelumnya tetap dipertahankan. Coba susun ulang.`
+    if (bestPart && bestWords >= 60) {
+      generatedParts.push(bestPart);
+      console.log(
+        `[ANIMACUAN STORY] Bagian ${index + 1}/${PARTS} dipakai: ${bestWords} kata.`
       );
+    } else {
+      console.warn(
+        `[ANIMACUAN STORY] Bagian ${index + 1} tidak menghasilkan teks yang layak; proses dihentikan agar tidak membuat sambungan cerita yang asal.`
+      );
+      break;
     }
+  }
 
-    generatedParts.push(acceptedPart);
+  const generatedScript = generatedParts.join('\n\n').trim();
+  const generatedWords = countSpokenWords(generatedScript);
+
+  // Jika pengembangan bertahap belum mencapai ambang lunak, jangan gagalkan
+  // seluruh proses: gunakan versi yang lebih panjang dan tetap terbaca.
+  if (generatedWords > originalWords && generatedWords >= softMinimumWords) {
     console.log(
-      `[ANIMACUAN DURATION] Bagian ${index + 1}/${PARTS} selesai: ${acceptedWords} kata.`
+      `[ANIMACUAN STORY] Naskah akhir diterima: ${generatedWords} kata untuk sasaran ${seconds} detik (ambang lunak ${softMinimumWords}).`
     );
+    return generatedScript;
   }
 
-  const finalScript = generatedParts.join('\n\n').trim();
-  const finalWords = countSpokenWords(finalScript);
-
-  if (finalWords < minimumWords || finalWords > maximumWords) {
-    throw new Error(
-      `Naskah hasil penyusunan bertahap berjumlah ${finalWords} kata; rentang wajib ${minimumWords}-${maximumWords} kata. Naskah sebelumnya tetap dipertahankan.`
+  if (originalWords > 0) {
+    console.warn(
+      `[ANIMACUAN STORY] Mempertahankan naskah awal ${originalWords} kata; pengembangan belum menghasilkan versi yang lebih utuh.`
     );
+    return originalScript;
   }
 
-  console.log(
-    `[ANIMACUAN DURATION] Naskah akhir diterima: ${finalWords} kata untuk ${seconds} detik.`
+  if (generatedWords > 0) return generatedScript;
+
+  throw new Error(
+    'AI belum menghasilkan naskah yang dapat digunakan. Silakan coba susun ulang.'
   );
-  return finalScript;
 }
 
 async function repairSerialEpisodeDurations(episodes, body) {
