@@ -37,7 +37,7 @@ function renderResults(type){
  target.querySelectorAll('[data-audio-import]').forEach(b=>b.addEventListener('click',()=>importMixkitFile(type,Number(b.dataset.audioImport))));
 }
 async function importMixkitFile(type,index){
- const item=plans[type]?.[index];if(!item||item.applied)return;
+ const item=plans[type]?.[index]||{title:'Audio Mixkit'};if(item.applied)return;
  const fileInput=document.createElement('input');
  fileInput.type='file';fileInput.accept='audio/mpeg,audio/wav,audio/ogg,audio/mp4,audio/aac,audio/flac,.mp3,.wav,.ogg,.oga,.opus,.m4a,.aac,.flac';
  fileInput.onchange=async()=>{
@@ -128,6 +128,8 @@ function bind(){
  const musicOptIn=$('#audioMusicEnabled'),sfxOptIn=$('#audioSfxEnabled');
  const musicButton=$('#audioMusicAnalyze'),sfxButton=$('#audioSfxAnalyze');
  if(musicOptIn&&musicButton)musicOptIn.addEventListener('change',e=>{musicButton.disabled=!e.target.checked;});
+ $('#audioMusicImport')?.addEventListener('click',()=>importMixkitFile('music',-1));
+ $('#audioSfxImport')?.addEventListener('click',()=>importMixkitFile('sfx',-1));
  if(sfxOptIn&&sfxButton)sfxOptIn.addEventListener('change',e=>{sfxButton.disabled=!e.target.checked;});
 }
 // Tangkap klik dari level dokumen agar tombol Music tetap terlayani meski listener elemen gagal terpasang.
