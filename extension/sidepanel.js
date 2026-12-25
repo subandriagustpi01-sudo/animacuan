@@ -1389,6 +1389,7 @@ function renderSerialEpisodes() {
   });
 
   updateScriptEditorMode();
+  window.dispatchEvent(new Event('animacuan:episodes-updated'));
 }
 
 async function improveSingleSerialEpisode(index, textarea, button) {
