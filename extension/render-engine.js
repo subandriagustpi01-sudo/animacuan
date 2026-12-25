@@ -119,23 +119,46 @@ async function mixProjectAudio(voice,plan,scenes,onStatus){
   try{
     const channels=Array.from({length:voice.numberOfChannels},(_,i)=>voice.getChannelData(i));
     const total=Math.max(voice.duration,Number(scenes[scenes.length-1]?.endSeconds)||0);
+    // Detect narrator speech in 20 ms blocks and smoothly duck background audio.
+    const blockSize=Math.max(1,Math.round(voice.sampleRate*.02));
+    const blockCount=Math.ceil(channels[0].length/blockSize);
+    const duckMusic=new Float32Array(blockCount),duckSfx=new Float32Array(blockCount);
+    let musicState=1,sfxState=1;
+    for(let block=0;block<blockCount;block++){
+      const start=block*blockSize,end=Math.min(channels[0].length,start+blockSize);
+      let energy=0,count=0;
+      for(let frame=start;frame<end;frame++)for(let c=0;c<channels.length;c++){const v=channels[c][frame];energy+=v*v;count++;}
+      const speaking=Math.sqrt(energy/Math.max(1,count))>=.012;
+      const musicTarget=speaking?.28:1,sfxTarget=speaking?.68:1;
+      musicState+=(musicTarget-musicState)*(speaking?.72:.14);
+      sfxState+=(sfxTarget-sfxState)*(speaking?.58:.18);
+      duckMusic[block]=musicState;duckSfx[block]=sfxState;
+    }
     const items=[...(plan.music||[]).filter(x=>x.applied&&x.libraryFile).map(x=>({...x,kind:"music"})),...(plan.sfx||[]).filter(x=>x.applied&&x.libraryFile).map(x=>({...x,kind:"sfx"}))];
     for(let i=0;i<items.length;i++){
       const item=items[i];onStatus?.("Memuat "+(item.kind==="music"?"musik":"SFX")+" Library "+(i+1)+"/"+items.length+"...");
       const blob=await loadLibraryAudio(item.kind,item.libraryFile),decoded=await context.decodeAudioData(await blob.arrayBuffer());
       const range=sceneRange(item,scenes,total,item.kind),startFrame=Math.floor(range.start*voice.sampleRate),endFrame=Math.min(channels[0].length,Math.floor(range.end*voice.sampleRate));
-      const gain=Math.pow(10,clamp(item.volumeDb??(item.kind==="music"?-24:-20),-60,0)/20);
-      const fadeIn=Math.max(0,Number(item.fadeInSeconds)||(item.kind==="music"?1.5:0)),fadeOut=Math.max(0,Number(item.fadeOutSeconds)||(item.kind==="music"?1.5:0));
+      // Music is at least -8 dB; event SFX is at least -5 dB.
+      const floorDb=item.kind==="music"?-8:-5,requestedDb=Number(item.volumeDb);
+      const volumeDb=Number.isFinite(requestedDb)?Math.max(floorDb,requestedDb):floorDb;
+      const linearGain=Math.pow(10,clamp(volumeDb,-18,0)/20);
+      const fadeIn=Math.max(0,Number(item.fadeInSeconds)||(item.kind==="music"?1.5:0));
+      const fadeOut=Math.max(0,Number(item.fadeOutSeconds)||(item.kind==="music"?1.5:0));
       for(let frame=startFrame;frame<endFrame;frame++){
         const elapsed=frame/voice.sampleRate-range.start;
         const sourceFrame=item.kind==="music"?Math.floor((elapsed*decoded.sampleRate)%Math.max(1,decoded.length)):Math.floor(elapsed*decoded.sampleRate);
         if(sourceFrame<0||sourceFrame>=decoded.length)continue;
         const fade=Math.max(0,Math.min(1,fadeIn?elapsed/fadeIn:1,fadeOut?(range.end-frame/voice.sampleRate)/fadeOut:1));
-        const level=gain*fade*(item.kind==="music"?.22:1);
+        const block=Math.min(blockCount-1,Math.floor(frame/blockSize));
+        const duck=item.kind==="music"?duckMusic[block]:duckSfx[block];
+        const level=linearGain*fade*duck;
         for(let c=0;c<channels.length;c++)channels[c][frame]+=decoded.getChannelData(Math.min(c,decoded.numberOfChannels-1))[sourceFrame]*level;
       }
     }
-    for(const channel of channels)for(let i=0;i<channel.length;i++)channel[i]=Math.max(-.98,Math.min(.98,channel[i]));
+    // Soft limiting avoids harsh clipping after the volume increase.
+    const limiter=Math.tanh(1.08);
+    for(const channel of channels)for(let i=0;i<channel.length;i++)channel[i]=Math.tanh(channel[i]*1.08)/limiter;
     return voice;
   }finally{await context.close();}
 }
