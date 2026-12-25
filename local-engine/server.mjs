@@ -64,7 +64,7 @@ const HOST = '127.0.0.1';
 const PORT = 8765;
 
 const GEMINI_MODEL = 'gemini-3.5-flash-lite';
-const VERSION = '0.18.9';
+const VERSION = '0.18.10';
 const EXTENSION_ID = 'iheagobdobifmmhnkidfhhpcelaegebm';
 
 const MAX_BODY = 500_000;
@@ -2343,7 +2343,7 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'GET' && path === '/soundza/status') {
     try {
       const apiKey = await getSoundzaApiKey();
-      jsonResponse(res,200,{ configured:Boolean(apiKey), provider:'Soundza' });
+      jsonResponse(res,200,{ ok:true, configured:Boolean(apiKey), provider:'Soundza' });
     } catch(error) { handleError(res,error,500); }
     return;
   }
@@ -2355,7 +2355,7 @@ const server = http.createServer(async (req, res) => {
       if (!apiKey) throw new Error('API Key Soundza wajib diisi.');
       await testSoundzaApiKey(apiKey);
       await saveSoundzaApiKey(apiKey);
-      jsonResponse(res,200,{ saved:true, configured:true, message:'API Key Soundza valid dan tersimpan terenkripsi di Windows DPAPI.' });
+      jsonResponse(res,200,{ ok:true, saved:true, configured:true, message:'API Key Soundza valid dan tersimpan terenkripsi di Windows DPAPI.' });
     } catch(error) { handleError(res,error,400); }
     return;
   }
@@ -2363,7 +2363,7 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'DELETE' && path === '/soundza/key') {
     try {
       await deleteSoundzaApiKey();
-      jsonResponse(res,200,{ deleted:true, configured:false });
+      jsonResponse(res,200,{ ok:true, deleted:true, configured:false });
     } catch(error) { handleError(res,error,400); }
     return;
   }
