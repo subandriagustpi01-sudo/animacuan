@@ -2471,11 +2471,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (req.method === 'POST' && path === '/audio/download') {
-    try {
-      const body=await readBody(req);
-      const result=await downloadAudioForApply(body);
-      jsonResponse(res,result.ok?200:207,result);
-    } catch(error) { handleError(res,error,400); }
+    jsonResponse(res, 410, { ok:false, message:'Unduhan otomatis dari sumber pihak ketiga telah dinonaktifkan. Unduh audio secara manual dari Mixkit, lalu impor melalui Studio Audio.' });
     return;
   }
 
