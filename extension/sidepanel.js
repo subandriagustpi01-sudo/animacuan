@@ -3459,27 +3459,82 @@ function splitTextForTTS(value, maxLength = 28000) {
 async function generateSingleTTS(script, overrides = {}) {
   const cleanScript = String(script || '').trim();
   if (!cleanScript) throw new Error('Naskah VO tidak boleh kosong.');
+
   const voice = overrides.voice || getVoiceOverVoice();
   const languageCode = overrides.languageCode || getVoiceOverLanguage();
   const style = overrides.style ?? getVoiceOverStyle();
-  const chunks = splitTextForTTS(cleanScript);
 
-  if (chunks.length === 1) {
-    return requestTTS({ mode: 'single', script: chunks[0], voice, languageCode, style });
+  // Potongan kecil membatasi ukuran audio WAV per respons, bukan hanya ukuran teks.
+  const chunks = splitTextForTTS(cleanScript, 4000);
+  const audioParts = [];
+  let completedParts = 0;
+
+  async function synthesizePart(text, depth = 0) {
+    try {
+      const result = await requestTTS({
+        mode: 'single',
+        script: text,
+        voice,
+        languageCode,
+        style
+      });
+      return [getAudioFromTTSResult(result)];
+    } catch (error) {
+      const oversized = /Ukuran audio(?: WAV hasil konversi)? melebihi batas/i.test(
+        String(error?.message || '')
+      );
+
+      // Jika satu bagian tetap terlalu besar, pecah lagi secara adaptif.
+      if (!oversized || depth >= 6 || text.length < 350) {
+        throw error;
+      }
+
+      const smallerChunks = splitTextForTTS(
+        text,
+        Math.max(150, Math.floor(text.length / 2))
+      );
+
+      if (smallerChunks.length < 2) {
+        throw error;
+      }
+
+      setStatus(
+        $('#acVoGenerateStatus') || $('#voiceOverGenerateStatus'),
+        'Respons audio terlalu besar. ANIMACUAN otomatis memperkecil bagian dan mencoba kembali...'
+      );
+
+      const recoveredParts = [];
+      for (const smallerChunk of smallerChunks) {
+        recoveredParts.push(...await synthesizePart(smallerChunk, depth + 1));
+      }
+      return recoveredParts;
+    }
   }
 
-  const audioParts = [];
   for (let index = 0; index < chunks.length; index++) {
     setStatus(
       $('#acVoGenerateStatus') || $('#voiceOverGenerateStatus'),
-      `Membuat bagian audio ${index + 1}/${chunks.length} agar naskah panjang tetap utuh...`
+      `Membuat audio bagian ${index + 1}/${chunks.length} agar ukuran respons tetap aman...`
     );
-    const result = await requestTTS({ mode: 'single', script: chunks[index], voice, languageCode, style });
-    audioParts.push(getAudioFromTTSResult(result));
+
+    const parts = await synthesizePart(chunks[index]);
+    audioParts.push(...parts);
+    completedParts++;
   }
+
+  if (!audioParts.length) {
+    throw new Error('Gemini tidak menghasilkan audio untuk naskah ini.');
+  }
+
+  const audioBlob = audioParts.length === 1
+    ? audioParts[0]
+    : await mergeWavBlobs(audioParts);
+
   return {
-    audioBlob: await mergeWavBlobs(audioParts),
-    model: 'Gemini TTS · audio disusun dari beberapa bagian'
+    audioBlob,
+    model: chunks.length === 1 && completedParts === 1 && audioParts.length === 1
+      ? 'Gemini TTS'
+      : 'Gemini TTS · audio disusun dari beberapa bagian'
   };
 }
 
