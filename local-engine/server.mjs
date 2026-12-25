@@ -23,7 +23,10 @@ import {
   saveGeminiAccount,
   setActiveGeminiAccount,
   getGeminiApiKeyFor,
-  deleteGeminiAccount
+  deleteGeminiAccount,
+  saveSoundzaApiKey,
+  getSoundzaApiKey,
+  deleteSoundzaApiKey
 } from './secure-store.mjs';
 
 import {
@@ -1824,6 +1827,8 @@ async function scanAudioLibrary(type) {
     try { license = JSON.parse(await fs.readFile(fullPath + '.license.json','utf8')); } catch {}
     files.push({
       fileName:entry.name, size:info.size, extension:ext,
+      source:license?.source || '',
+      soundzaId:license?.soundId || '',
       license:license?.license || 'Belum dicatat',
       sourceUrl:license?.sourceUrl || '',
       attribution:license?.attribution || '',
@@ -1831,6 +1836,8 @@ async function scanAudioLibrary(type) {
       licenseCheckedAt:license?.licenseEvidence?.checkedAt || null,
       licenseStatus: (() => {
         if (license?.licenseType === 'Restricted License') return 'restricted';
+        if (license?.source === 'Soundza' && license?.licenseType === 'Soundza Standard License' &&
+            license?.licenseUrl === 'https://soundza.com/license' && license?.soundId) return 'eligible_user_confirmed';
         const expectedPath = type === 'music' ? '/free-stock-music/' : '/free-sound-effects/';
         const expectedLicenseUrl = type === 'music'
           ? 'https://mixkit.co/license/modal/musicFree/'
@@ -1909,6 +1916,125 @@ async function importMixkitAudio(body) {
   const library = await scanAudioLibrary(type);
   const saved = library.find(item => item.fileName === fileName);
   return { fileName, size: bytes.length, extension: ext, license: metadata.license, licenseStatus: saved?.licenseStatus || 'needs_verification', sourceUrl, attribution: metadata.attribution, library };
+}
+
+
+async function soundzaApiRequest(path, apiKey, options = {}) {
+  const response = await fetch('https://api.soundza.com/v1' + path, {
+    ...options,
+    headers: {
+      ...(options.headers || {}),
+      Authorization: 'Bearer ' + apiKey
+    },
+    signal: options.signal || AbortSignal.timeout(45000),
+    redirect: options.redirect || 'follow'
+  });
+  if (!response.ok) {
+    const detail = await response.text().catch(() => '');
+    const error = new Error('Soundza API menolak permintaan (HTTP ' + response.status + '). ' + detail.slice(0, 300));
+    error.status = response.status;
+    throw error;
+  }
+  return response;
+}
+
+async function testSoundzaApiKey(apiKey) {
+  const response = await soundzaApiRequest('/sounds/search?type=music&q=ambient&per_page=1', apiKey);
+  await response.json();
+  return { valid: true };
+}
+
+function detectAudioExtension(bytes) {
+  const head = bytes.subarray(0, 16);
+  if (head.length >= 12 && head.toString('ascii',0,4)==='RIFF' && head.toString('ascii',8,12)==='WAVE') return '.wav';
+  if (head.toString('ascii',0,4)==='OggS') return '.ogg';
+  if (head.toString('ascii',0,4)==='fLaC') return '.flac';
+  if (head.toString('ascii',4,8)==='ftyp') return '.m4a';
+  if (head.toString('ascii',0,3)==='ID3' || (head[0]===0xff && (head[1]&0xe0)===0xe0)) return '.mp3';
+  if (head[0]===0xff && (head[1]&0xf6)===0xf0) return '.aac';
+  return null;
+}
+
+async function soundzaSearchAndDownload(body) {
+  const libraryType = getText(body.type,10).toLowerCase();
+  if (!['music','sfx'].includes(libraryType)) throw new Error('Jenis audio Soundza harus music atau sfx.');
+  const query = getText(body.query || body.searchTerms || body.title,240);
+  if (!query) throw new Error('Kata kunci pencarian Soundza kosong.');
+  const apiKey = await getSoundzaApiKey();
+  if (!apiKey) throw new Error('API Key Soundza belum disimpan. Masukkan API Key pada pengaturan Studio Audio terlebih dahulu.');
+
+  const action = getText(body.action,300).toLowerCase();
+  const soundType = libraryType === 'music'
+    ? 'music'
+    : (/ambience|atmosfer|suasana latar|room tone/.test(action) ? 'ambience' : 'sound_effect');
+  const params = new URLSearchParams({ type: soundType, q: query, per_page: '8' });
+  const searchResponse = await soundzaApiRequest('/sounds/search?' + params.toString(), apiKey);
+  const searchData = await searchResponse.json();
+  const candidates = Array.isArray(searchData.sounds) ? searchData.sounds : [];
+  if (!candidates.length) throw new Error('Soundza tidak menemukan audio yang cocok untuk: ' + query);
+
+  const sound = candidates[0];
+  const soundId = getText(sound.id,100);
+  if (!soundId) throw new Error('Hasil Soundza tidak memiliki ID audio yang valid.');
+
+  const folder = pathModule.join(AUDIO_LIBRARY_ROOT, libraryType);
+  await fs.mkdir(folder, { recursive: true });
+  const existingNames = await fs.readdir(folder);
+  for (const name of existingNames) {
+    if (!name.endsWith('.license.json')) continue;
+    try {
+      const metadata = JSON.parse(await fs.readFile(pathModule.join(folder,name),'utf8'));
+      if (metadata.source === 'Soundza' && metadata.soundId === soundId) {
+        const fileName = name.slice(0,-'.license.json'.length);
+        const info = await fs.stat(pathModule.join(folder,fileName));
+        if (info.isFile() && info.size > 0) {
+          const library = await scanAudioLibrary(libraryType);
+          return { fileName, size: info.size, reused: true, sound: { id:soundId, title:metadata.title, creator:metadata.creator, url:metadata.sourceUrl }, library };
+        }
+      }
+    } catch {}
+  }
+
+  const fileResponse = await soundzaApiRequest('/sounds/' + encodeURIComponent(soundId) + '/file', apiKey, {
+    signal: AbortSignal.timeout(90000)
+  });
+  const bytes = Buffer.from(await fileResponse.arrayBuffer());
+  if (!bytes.length || bytes.length > 40 * 1024 * 1024) throw new Error('File Soundza kosong atau melebihi batas 40 MB.');
+  const ext = detectAudioExtension(bytes);
+  if (!ext || !AUDIO_EXTENSIONS.has(ext)) throw new Error('Format file yang diterima dari Soundza tidak dikenali sebagai audio yang valid.');
+
+  const title = getText(sound.title || body.title || 'Soundza audio',120);
+  const safe = title.normalize('NFKD').replace(/[^a-zA-Z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,60) || 'soundza-audio';
+  const fileName = safe + '-' + soundId.slice(0,10) + ext;
+  const filePath = pathModule.join(folder,fileName);
+  const tempPath = filePath + '.download';
+  const licenseName = getText(sound.license?.name,100) || 'Soundza Standard License';
+  const metadata = {
+    title, source:'Soundza', soundId, sourceUrl:getText(sound.url,1000),
+    license:licenseName, licenseType:'Soundza Standard License',
+    licenseUrl:getText(sound.license?.url,1000) || 'https://soundza.com/license',
+    creator:getText(sound.creator?.name || sound.creator || sound.creator_description,180),
+    attribution:getText(sound.attribution,500),
+    soundType, libraryType, downloadedAt:new Date().toISOString(),
+    licenseEvidence:{ method:'official_soundza_api', checkedAt:new Date().toISOString(), note:'Metadata lisensi diterima langsung dari Soundza API.' }
+  };
+  try {
+    await fs.writeFile(tempPath,bytes,{flag:'wx'});
+    await fs.rename(tempPath,filePath);
+    await fs.writeFile(filePath + '.license.json',JSON.stringify(metadata,null,2),'utf8');
+  } catch (error) {
+    try { await fs.unlink(tempPath); } catch {}
+    try { await fs.unlink(filePath); } catch {}
+    throw error;
+  }
+  const library = await scanAudioLibrary(libraryType);
+  const saved = library.find(item=>item.fileName===fileName);
+  if (!saved) throw new Error('Unduhan selesai tetapi file belum terverifikasi di Library lokal.');
+  return {
+    fileName, size:bytes.length, reused:false,
+    sound:{ id:soundId, title, creator:metadata.creator, url:metadata.sourceUrl, license:licenseName, attribution:metadata.attribution },
+    library
+  };
 }
 
 async function analyzeAudio(body) {
@@ -1993,7 +2119,7 @@ async function analyzeAudio(body) {
 // ============================================================
 
 async function healthInfo() {
-  const [apiKey, ttsApiKey] = await Promise.all([getGeminiApiKeyFor('text'), getGeminiApiKeyFor('tts')]);
+  const [apiKey, ttsApiKey, soundzaApiKey] = await Promise.all([getGeminiApiKeyFor('text'), getGeminiApiKeyFor('tts'), getSoundzaApiKey()]);
 
   return {
     ok: true,
@@ -2018,6 +2144,12 @@ async function healthInfo() {
     tts: {
       ...getTTSEngineInfo(),
       configured: Boolean(ttsApiKey)
+    },
+
+    soundza: {
+      available: true,
+      configured: Boolean(soundzaApiKey),
+      provider: 'Soundza'
     },
 
     host: HOST,
@@ -2059,7 +2191,8 @@ async function healthInfo() {
       'project-assets-local-folder',
       'studio-audio-local-library-scan',
       'studio-audio-gemini-recommendations',
-      'studio-audio-sequential-library-apply-queue'
+      'studio-audio-soundza-search-download',
+      'studio-audio-soundza-key-dpapi'
     ],
 
     cache: getCacheStats()
@@ -2202,6 +2335,45 @@ const server = http.createServer(async (req, res) => {
     } catch (error) {
       handleError(res, error, 400);
     }
+    return;
+  }
+
+
+  // SOUNDZA — key status and encrypted key management
+  if (req.method === 'GET' && path === '/soundza/status') {
+    try {
+      const apiKey = await getSoundzaApiKey();
+      jsonResponse(res,200,{ configured:Boolean(apiKey), provider:'Soundza' });
+    } catch(error) { handleError(res,error,500); }
+    return;
+  }
+
+  if (req.method === 'POST' && path === '/soundza/key') {
+    try {
+      const body = await readBody(req);
+      const apiKey = getText(body.apiKey,500);
+      if (!apiKey) throw new Error('API Key Soundza wajib diisi.');
+      await testSoundzaApiKey(apiKey);
+      await saveSoundzaApiKey(apiKey);
+      jsonResponse(res,200,{ saved:true, configured:true, message:'API Key Soundza valid dan tersimpan terenkripsi di Windows DPAPI.' });
+    } catch(error) { handleError(res,error,400); }
+    return;
+  }
+
+  if (req.method === 'DELETE' && path === '/soundza/key') {
+    try {
+      await deleteSoundzaApiKey();
+      jsonResponse(res,200,{ deleted:true, configured:false });
+    } catch(error) { handleError(res,error,400); }
+    return;
+  }
+
+  if (req.method === 'POST' && path === '/soundza/download') {
+    try {
+      const body = await readBody(req);
+      const result = await soundzaSearchAndDownload(body);
+      jsonResponse(res,200,{ ok:true, ...result });
+    } catch(error) { handleError(res,error,400); }
     return;
   }
 
