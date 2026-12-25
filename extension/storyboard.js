@@ -513,7 +513,7 @@ function renderStoryboardScenes() {
   if (!groups.length) { host.innerHTML = ""; return; }
   host.innerHTML = groups.map((group, groupIndex) =>
     '<section class="storyboard-episode-group" data-storyboard-episode="' + escapeHTML(group.key) + '">' +
-    '<div class="storyboard-episode-heading"><strong>' + escapeHTML(group.title) + '</strong><button type="button" class="primary" data-generate-episode="' + groupIndex + '"' + (document.documentElement.dataset.storyboardGeneratingEpisode !== undefined ? ' disabled' : '') + '>' + (document.documentElement.dataset.storyboardGeneratingEpisode !== undefined ? 'SEDANG MEMPROSES...' : 'GENERATE OTOMATIS') + '</button></div>' +
+    '<div class="storyboard-episode-heading"><strong>' + escapeHTML(group.title) + '</strong><button type="button" class="secondary" data-render-episode="' + escapeHTML(group.key) + '">RENDER MP4 EPISODE INI</button><button type="button" class="primary" data-generate-episode="' + groupIndex + '"' + (document.documentElement.dataset.storyboardGeneratingEpisode !== undefined ? ' disabled' : '') + '>' + (document.documentElement.dataset.storyboardGeneratingEpisode !== undefined ? 'SEDANG MEMPROSES...' : 'GENERATE OTOMATIS') + '</button></div>' +
     '<div class="storyboard-episode-scenes ' + (storyboardIsVertical() ? 'storyboard-two-scenes-row' : 'storyboard-one-scene-row') + '">' + group.scenes.map((scene, index) => {
       const globalIndex = groupIndex + ":" + index, imageKey = scene.imageKey || storyboardImageKey(group.key, scene.sceneNumber);
       const imageMarkup = '<div class="storyboard-image-placeholder" data-scene-image="' + escapeHTML(imageKey) + '">GAMBAR BELUM DIUNGGAH</div>';
@@ -532,6 +532,10 @@ function renderStoryboardScenes() {
           '<button type="button" class="secondary" data-copy-scene-prompt="' + globalIndex + '">SALIN</button>' +
         '</div></article>';
     }).join("") + '</div></section>').join("");
+  host.querySelectorAll("[data-render-episode]").forEach(button => button.addEventListener("click", () => {
+    if (typeof window.ANIMACUAN_RENDER_EPISODE === "function") window.ANIMACUAN_RENDER_EPISODE(button.dataset.renderEpisode, "Episode " + button.dataset.renderEpisode, button);
+    else setStatus($("#sceneStatus"), "Renderer MP4 belum siap. Muat ulang ANIMACUAN.");
+  }));
   host.querySelectorAll(".storyboard-json-editor").forEach(editor => editor.addEventListener("change", () => {
     try { saveStoryboardSceneJson(Number(editor.dataset.sceneIndex), Number(editor.dataset.groupIndex)); setStatus($("#sceneStatus"), "Perubahan JSON tersimpan otomatis."); }
     catch (error) { setStatus($("#sceneStatus"), "JSON belum valid: " + error.message); }
