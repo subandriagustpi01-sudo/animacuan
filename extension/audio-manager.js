@@ -43,7 +43,8 @@ function renderResults(type){
  (x.applied?'<p class="audio-rec-meta">✓ DITERAPKAN KE RENCANA AUDIO</p>':'')+
  (x.libraryFile?'':'<p class="audio-rec-meta">FILE BELUM ADA. Unduh manual dari Mixkit, lalu impor ke Library '+(type==='music'?'Musik':'SFX')+'.</p>')+
  '<div class="audio-recommendation-actions">'+
- (x.libraryFile?'<button class="primary" type="button" data-audio-apply="'+i+'" '+(x.applied?'disabled':'')+'>TERAPKAN DARI LIBRARY</button>':'<button class="primary" type="button" data-audio-import="'+i+'">IMPOR FILE MIXKIT</button>')+
+ '<button class="secondary" type="button" data-audio-import="'+i+'">'+(x.libraryFile?'UNDUH / GANTI FILE':'UNDUH DARI MIXKIT')+'</button>'+
+ '<button class="primary" type="button" data-audio-apply="'+i+'" '+(!x.libraryFile||x.applied?'disabled':'')+'>TERAPKAN</button>'+
  '</div></article>').join('');
  target.querySelectorAll('[data-audio-apply]').forEach(b=>b.addEventListener('click',()=>downloadAndApply(type,Number(b.dataset.audioApply))));
  target.querySelectorAll('[data-audio-import]').forEach(b=>b.addEventListener('click',()=>importMixkitFile(type,Number(b.dataset.audioImport))));
@@ -51,6 +52,7 @@ function renderResults(type){
 }
 async function importMixkitFile(type,index){
  const item=plans[type]?.[index]||{title:'Audio Mixkit'};if(item.applied)return;
+ window.open(MIXKIT_URLS[type],'_blank','noopener');
  const fileInput=document.createElement('input');
  fileInput.type='file';fileInput.accept='audio/mpeg,audio/wav,audio/ogg,audio/mp4,audio/aac,audio/flac,.mp3,.wav,.ogg,.oga,.opus,.m4a,.aac,.flac';
  fileInput.onchange=async()=>{
@@ -111,40 +113,6 @@ function downloadAndApply(type,index){
  item.applied=true;item.downloadError=null;item.licenseWarning=null;savePlan();renderResults(type);
  setStatus((type==='music'?'Musik':'SFX')+' diterapkan dari Library lokal: '+item.libraryFile);
 }
-async function autoApplyQueue(type){
- if(busy[type+'_queue']){setStatus('Antrean '+(type==='music'?'Musik':'SFX')+' sedang berjalan.');return;}
- const list=plans[type]||[];
- if(!list.length){setStatus('Belum ada rekomendasi '+(type==='music'?'Musik':'SFX')+'. Jalankan analisis terlebih dahulu.',true);return;}
- busy[type+'_queue']=true;
- const button=$(type==='music'?'#audioMusicAutoApply':'#audioSfxAutoApply');
- if(button){button.disabled=true;button.textContent='ANTREAN BERJALAN...';}
- let ok=0,failed=0;
- try{
-  for(let i=0;i<list.length;i++){
-   const item=list[i];
-   setStatus('['+(i+1)+'/'+list.length+'] Memproses '+(type==='music'?'Musik':'SFX')+': '+(item.title||'Rekomendasi')+'...');
-   try{
-    let entry=item.libraryFile?libraryEntry(type,item.libraryFile):null;
-    if(!entry){
-     const words=String([item.title,item.placement,item.scene,item.action,item.reason,item.emotion].filter(Boolean).join(' ')).toLowerCase().match(/[a-z0-9]{3,}/g)||[];
-     const ranked=(libraries[type]||[]).map(file=>{
-      const name=String(file.fileName||'').toLowerCase();
-      return {file,score:words.reduce((n,w)=>n+(name.includes(w)?1:0),0)};
-     }).sort((x,y)=>y.score-x.score);
-     if(ranked.length&&ranked[0].score>0){entry=ranked[0].file;item.libraryFile=entry.fileName;}
-    }
-    if(!entry)throw Error('Tidak ada file yang cocok di Library. Unduh manual dari Mixkit lalu impor.');
-    item.applied=true;item.downloadError=null;item.licenseWarning=null;ok++;
-   }catch(error){item.applied=false;item.downloadError=error.message;failed++;}
-   savePlan();renderResults(type);
-   if(i<list.length-1)await new Promise(resolve=>setTimeout(resolve,3000));
-  }
-  setStatus('ANTREAN '+(type==='music'?'MUSIK':'SFX')+' SELESAI. Berhasil: '+ok+' · Gagal/perlu impor manual: '+failed+'.');
- }finally{
-  busy[type+'_queue']=false;
-  if(button){button.disabled=false;button.textContent='TERAPKAN OTOMATIS';}
- }
-}
 function getScripts(){
  let script='',voice='',source=null;
  // Ambil sumber resmi dari pengelola naskah, termasuk seluruh episode serial.
@@ -196,8 +164,6 @@ async function analyze(type){
 function bind(){
  const musicOptIn=$('#audioMusicEnabled'),sfxOptIn=$('#audioSfxEnabled');
  const musicButton=$('#audioMusicAnalyze'),sfxButton=$('#audioSfxAnalyze');
- $('#audioMusicAutoApply')?.addEventListener('click',()=>autoApplyQueue('music'));
- $('#audioSfxAutoApply')?.addEventListener('click',()=>autoApplyQueue('sfx'));
  if(musicOptIn&&musicButton)musicOptIn.addEventListener('change',e=>{musicButton.disabled=!e.target.checked;});
  $('#audioMusicImport')?.addEventListener('click',()=>importMixkitFile('music',-1));
  $('#audioSfxImport')?.addEventListener('click',()=>importMixkitFile('sfx',-1));
