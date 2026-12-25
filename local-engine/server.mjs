@@ -2206,7 +2206,7 @@ const server = http.createServer(async (req, res) => {
     try {
       const body = await readBody(req, 56 * 1024 * 1024);
       const result = await importMixkitAudio(body);
-      jsonResponse(res, 200, { imported: true, ...result });
+      jsonResponse(res, 200, { ok: true, imported: true, ...result });
     } catch (error) { handleError(res, error, 400); }
     return;
   }
