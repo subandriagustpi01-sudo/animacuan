@@ -4,7 +4,8 @@ const $=s=>document.querySelector(s);
 let libraries={music:[],sfx:[]},plans={music:[],sfx:[]},busy={music:false,sfx:false};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function setStatus(message,error=false){const el=$('#audioStatus');if(el){el.textContent=message;el.style.color=error?'#e36b6b':'';}}
-function readPlan(){try{const v=JSON.parse(localStorage.getItem(PLAN_KEY)||'{}');plans={music:Array.isArray(v.music)?v.music:[],sfx:Array.isArray(v.sfx)?v.sfx:[]};}catch{plans={music:[],sfx:[]};}}
+function readPlan(){try{const v=JSON.parse(localStorage.getItem(PLAN_KEY)||'{}');plans={music:Array.isArray(v.music)?v.music.map(x=>({...x,applied:Boolean(x.applied&&x.libraryFile)})):[],sfx:Array.isArray(v.sfx)?v.sfx.map(x=>({...x,applied:Boolean(x.applied&&x.libraryFile)})):[]};}catch{plans={music:[],sfx:[]};}}
+function reconcilePlansWithLibrary(){for(const type of ['music','sfx']){const names=new Set((libraries[type]||[]).map(x=>x.fileName));plans[type]=(plans[type]||[]).map(x=>{if(x.libraryFile&&!names.has(x.libraryFile))return {...x,libraryFile:null,applied:false,downloadError:'File tidak ditemukan di Library lokal.'};if(!x.libraryFile&&x.applied)return {...x,applied:false};return x;});}savePlan();}
 function savePlan(){localStorage.setItem(PLAN_KEY,JSON.stringify(plans));}
 async function scanLibrary(type){
  const r=await fetch(API+'/audio/library?type='+type,{cache:'no-store'});
@@ -13,23 +14,68 @@ async function scanLibrary(type){
  const el=$(type==='music'?'#audioMusicLibraryStatus':'#audioSfxLibraryStatus');
  if(el)el.textContent='Library '+(type==='music'?'Musik':'SFX')+' diperiksa otomatis: '+libraries[type].length+' file offline ditemukan. Lokasi: E:\\ANIMACUAN\\library\\audio\\'+type;
 }
+
+const MIXKIT_URLS = {
+ music: 'https://mixkit.co/free-stock-music/',
+ sfx: 'https://mixkit.co/free-sound-effects/'
+};
 function renderResults(type){
  const target=$(type==='music'?'#audioMusicResults':'#audioSfxResults');if(!target)return;
  const list=plans[type]||[];
- if(!list.length){target.innerHTML='<p class="hint">Belum ada rekomendasi. Jalankan analisis otomatis.</p>';return;}
+ if(!list.length){target.innerHTML='<p class="hint">Belum ada rekomendasi. Jalankan analisis otomatis; jika AI merekomendasikan audio tanpa file lokal, gunakan tautan Mixkit pada bagian ini.</p>';return;}
  target.innerHTML=list.map((x,i)=>'<article class="audio-recommendation '+(x.applied?'audio-applied':'')+'">'+
  '<strong>'+esc(x.title||'Rekomendasi audio')+'</strong>'+
  '<p>'+esc(x.placement||x.scene||x.action||'Penempatan mengikuti kebutuhan cerita.')+'</p>'+
  '<p>'+esc(x.reason||x.emotion||'Dipilih berdasarkan konteks naskah.')+'</p>'+
- '<p class="audio-rec-meta">'+(x.libraryFile?'FILE OFFLINE: '+esc(x.libraryFile):(x.onlineSearch?'FILE OFFLINE TIDAK DITEMUKAN · PERLU PENCARIAN ONLINE':'BELUM ADA FILE YANG DIPASANG'))+(x.volumeDb!==undefined?' · Level '+esc(x.volumeDb)+' dB':'')+(x.license?' · '+esc(x.license):'')+'</p>'+
+ '<p class="audio-rec-meta">'+(x.libraryFile?'FILE OFFLINE: '+esc(x.libraryFile):(x.downloadError?'IMPOR GAGAL: '+esc(x.downloadError):'FILE BELUM ADA DI LIBRARY'))+(x.volumeDb!==undefined?' · Level '+esc(x.volumeDb)+' dB':'')+(x.license?' · '+esc(x.license):'')+'</p>'+
  (x.applied?'<p class="audio-rec-meta">✓ DITERAPKAN KE RENCANA AUDIO</p>':'')+
- '<div class="audio-recommendation-actions"><button class="secondary" type="button" data-apply="'+i+'" '+(x.applied?'disabled':'')+'>TERAPKAN</button></div></article>').join('')+
- '<button class="primary audio-apply-all" type="button" data-apply-all '+(list.every(x=>x.applied)?'disabled':'')+'>TERAPKAN SEMUA</button>';
- target.querySelectorAll('[data-apply]').forEach(b=>b.addEventListener('click',()=>applyOne(type,Number(b.dataset.apply))));
- target.querySelector('[data-apply-all]')?.addEventListener('click',()=>applyAll(type));
+ (x.libraryFile?'':'<p class="audio-rec-meta">FILE BELUM ADA. Unduh manual dari Mixkit, lalu impor ke Library '+(type==='music'?'Musik':'SFX')+'.</p>')+
+ '<div class="audio-recommendation-actions">'+
+ (x.libraryFile?'<button class="primary" type="button" data-audio-apply="'+i+'" '+(x.applied?'disabled':'')+'>TERAPKAN DARI LIBRARY</button>':'<button class="primary" type="button" data-audio-import="'+i+'">IMPOR FILE MIXKIT</button>')+
+ '</div></article>').join('');
+ target.querySelectorAll('[data-audio-apply]').forEach(b=>b.addEventListener('click',()=>downloadAndApply(type,Number(b.dataset.audioApply))));
+ target.querySelectorAll('[data-audio-import]').forEach(b=>b.addEventListener('click',()=>importMixkitFile(type,Number(b.dataset.audioImport))));
 }
-function applyOne(type,index){const item=plans[type][index];if(!item)return;item.applied=true;savePlan();renderResults(type);setStatus((type==='music'?'Musik':'SFX')+' diterapkan ke Rencana Audio. File: '+(item.libraryFile||'belum tersedia; perlu pencarian online')+'.');}
-function applyAll(type){plans[type].forEach(x=>x.applied=true);savePlan();renderResults(type);setStatus('Semua rekomendasi '+(type==='music'?'Musik':'SFX')+' diterapkan ke Rencana Audio.');}
+async function importMixkitFile(type,index){
+ const item=plans[type]?.[index]||{title:'Audio Mixkit'};if(item.applied)return;
+ const fileInput=document.createElement('input');
+ fileInput.type='file';fileInput.accept='audio/mpeg,audio/wav,audio/ogg,audio/mp4,audio/aac,audio/flac,.mp3,.wav,.ogg,.oga,.opus,.m4a,.aac,.flac';
+ fileInput.onchange=async()=>{
+  const file=fileInput.files?.[0];if(!file)return;
+  if(file.size>40*1024*1024){setStatus('File melebihi batas 40 MB.',true);return;}
+  const itemPageUrl=prompt('Tempel URL halaman aset Mixkit yang kamu unduh (bukan URL file).',MIXKIT_URLS[type]);
+  if(itemPageUrl===null)return;
+  if(!/^https:\/\/mixkit\.co\//i.test(itemPageUrl.trim())){setStatus('URL sumber harus berasal dari mixkit.co.',true);return;}
+  if(!confirm('Pastikan item ini memakai Free License untuk '+(type==='music'?'Stock Music':'Sound Effects')+'. Lanjutkan impor?'))return;
+  setStatus('Mengimpor '+file.name+' ke Library lokal...');
+  try{
+   const dataUrl=await new Promise((resolve,reject)=>{
+    const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=()=>reject(new Error('File tidak dapat dibaca.'));reader.readAsDataURL(file);
+   });
+   const dataBase64=dataUrl.split(',')[1]||'';
+   const sourceUrl=itemPageUrl.trim();
+   const response=await fetch(API+'/audio/import-mixkit',{
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({type,fileName:file.name,title:item.title||file.name,artist:item.attribution||'',sourceUrl,licenseConfirmed:true,dataBase64}),
+    signal:AbortSignal.timeout(120000)
+   });
+   const result=await response.json();if(!response.ok||!result.ok)throw Error(result.message||'Impor Mixkit gagal.');
+   libraries[type]=Array.isArray(result.library)?result.library:await (async()=>{await scanLibrary(type);return libraries[type];})();
+   if(!libraries[type].some(x=>x.fileName===result.fileName))throw Error('File tersimpan tetapi belum terverifikasi di Library.');
+   item.libraryFile=result.fileName;item.license='Mixkit Free License';item.sourceUrl=sourceUrl;item.downloadError=null;item.applied=true;
+   savePlan();renderResults(type);
+   setStatus('BERHASIL: '+result.fileName+' sudah masuk Library '+(type==='music'?'Musik':'SFX')+' dan diterapkan ke rencana audio.');
+  }catch(error){item.applied=false;item.downloadError=error.message;savePlan();renderResults(type);setStatus('IMPOR MIXKIT GAGAL: '+error.message,true);}
+ };
+ fileInput.click();
+}
+function downloadAndApply(type,index){
+ const item=plans[type]?.[index];if(!item||item.applied)return;
+ const exists=item.libraryFile&&(libraries[type]||[]).some(x=>x.fileName===item.libraryFile);
+ if(!exists){item.libraryFile=null;item.applied=false;savePlan();renderResults(type);setStatus('File tidak tersedia. Unduh manual dari Mixkit, lalu impor ke Library '+(type==='music'?'Musik':'SFX')+'.',true);return;}
+ item.applied=true;item.downloadError=null;savePlan();renderResults(type);
+ setStatus((type==='music'?'Musik':'SFX')+' diterapkan dari Library lokal: '+item.libraryFile);
+}
 function getScripts(){
  let script='',voice='',source=null;
  // Ambil sumber resmi dari pengelola naskah, termasuk seluruh episode serial.
@@ -65,7 +111,8 @@ async function analyze(type){
    const response=await fetch(API+'/audio/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type,script:data.script,voiceScript:data.voiceScript,provider:'gemini'}),signal:AbortSignal.timeout(210000)});
    const result=await response.json();if(!response.ok||!result.ok)throw Error(result.message||'Analisis audio gagal.');
    plans[type]=(Array.isArray(result.analysis?.items)?result.analysis.items:[]).map(x=>({...x,type,applied:false}));
-   savePlan();renderResults(type);libraries[type]=result.library||libraries[type];
+   libraries[type]=Array.isArray(result.library)?result.library:libraries[type];
+   reconcilePlansWithLibrary();renderResults(type);
    const missing=plans[type].filter(x=>!x.libraryFile).length;
    if(!plans[type].length){
      setStatus(type==='music'
@@ -81,6 +128,8 @@ function bind(){
  const musicOptIn=$('#audioMusicEnabled'),sfxOptIn=$('#audioSfxEnabled');
  const musicButton=$('#audioMusicAnalyze'),sfxButton=$('#audioSfxAnalyze');
  if(musicOptIn&&musicButton)musicOptIn.addEventListener('change',e=>{musicButton.disabled=!e.target.checked;});
+ $('#audioMusicImport')?.addEventListener('click',()=>importMixkitFile('music',-1));
+ $('#audioSfxImport')?.addEventListener('click',()=>importMixkitFile('sfx',-1));
  if(sfxOptIn&&sfxButton)sfxOptIn.addEventListener('change',e=>{sfxButton.disabled=!e.target.checked;});
 }
 // Tangkap klik dari level dokumen agar tombol Music tetap terlayani meski listener elemen gagal terpasang.
@@ -105,7 +154,7 @@ async function initAudioManager(){
  renderResults('music');renderResults('sfx');
  if($('#audioMusicAnalyze'))$('#audioMusicAnalyze').disabled=!musicOptIn?.checked;
  if($('#audioSfxAnalyze'))$('#audioSfxAnalyze').disabled=!sfxOptIn?.checked;
- try{await Promise.all([scanLibrary('music'),scanLibrary('sfx')]);setStatus('Library offline berhasil diperiksa. Pilih Musik atau SFX untuk menjalankan analisis AI.');}
+ try{await Promise.all([scanLibrary('music'),scanLibrary('sfx')]);reconcilePlansWithLibrary();renderResults('music');renderResults('sfx');setStatus('Library offline berhasil diperiksa dan status rekomendasi disinkronkan. Pilih Musik atau SFX untuk menjalankan analisis AI.');}
  catch(e){setStatus('Pemeriksaan Library gagal: '+e.message,true);}
 }
 // Handler dipasang segera: elemen Studio Audio sudah ada di atas tag script ini.

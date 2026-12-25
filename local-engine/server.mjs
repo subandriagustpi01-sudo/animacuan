@@ -1831,52 +1831,55 @@ async function scanAudioLibrary(type) {
   }
   return files.sort((a,b)=>a.fileName.localeCompare(b.fileName,'id'));
 }
-async function findAndDownloadFreeAudio(type, searchTerms) {
-  if (!searchTerms) return null;
-  const folder = pathModule.join(AUDIO_LIBRARY_ROOT,type);
-  await fs.mkdir(folder,{recursive:true});
-  const query = 'filetype:audio ' + getText(searchTerms,240);
-  const apiUrl = 'https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch='
-    + encodeURIComponent(query) + '&gsrnamespace=6&gsrlimit=8&prop=imageinfo&iiprop=url%7Cextmetadata&format=json';
-  const response = await fetch(apiUrl,{headers:{'User-Agent':'ANIMACUAN/1.0 (local audio library; license-aware downloader)'}});
-  if (!response.ok) throw new Error('Pencarian Wikimedia Commons gagal (HTTP '+response.status+').');
-  const data = await response.json();
-  const pages = Object.values(data?.query?.pages || {});
-  for (const page of pages) {
-    const info = page.imageinfo?.[0];
-    const meta = info?.extmetadata || {};
-    const license = String(meta.LicenseShortName?.value || '').replace(/<[^>]+>/g,'').trim();
-    const licenseUrl = String(meta.LicenseUrl?.value || '').trim();
-    const allowed = /^(CC0|Public domain|CC BY(?:-SA)?(?: [0-9.]+)?)$/i.test(license);
-    if (!allowed || !info?.url) continue;
-    const fileUrl = info.url;
-    const ext = pathModule.extname(new URL(fileUrl).pathname).toLowerCase();
-    if (!AUDIO_EXTENSIONS.has(ext)) continue;
-    const audioResponse = await fetch(fileUrl,{headers:{'User-Agent':'ANIMACUAN/1.0'}});
-    if (!audioResponse.ok) continue;
-    const bytes = Buffer.from(await audioResponse.arrayBuffer());
-    if (!bytes.length || bytes.length > 40*1024*1024) continue;
-    const base = String(page.title || 'audio').replace(/^File:/i,'').replace(/\.[^.]+$/,'')
-      .normalize('NFKD').replace(/[^a-zA-Z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,70) || 'audio';
-    const fileName = base+'-'+Date.now().toString(36)+ext;
-    await fs.writeFile(pathModule.join(folder,fileName),bytes);
-    const metadata = {
-      title:page.title || fileName,
-      source:'Wikimedia Commons',
-      sourceUrl:fileUrl,
-      pageUrl:'https://commons.wikimedia.org/wiki/'+encodeURIComponent(page.title || ''),
-      license,
-      licenseUrl,
-      artist:String(meta.Artist?.value || '').replace(/<[^>]+>/g,'').trim(),
-      attribution:String(meta.Attribution?.value || meta.Credit?.value || '').replace(/<[^>]+>/g,'').trim(),
-      downloadedAt:new Date().toISOString(),
-      searchTerms
-    };
-    await fs.writeFile(pathModule.join(folder,fileName+'.license.json'),JSON.stringify(metadata,null,2),'utf8');
-    return {fileName,size:bytes.length,extension:ext,license,sourceUrl:fileUrl,attribution:metadata.attribution};
+
+async function importMixkitAudio(body) {
+  const type = getText(body.type, 10).toLowerCase();
+  if (!['music', 'sfx'].includes(type)) throw new Error('Jenis audio tidak valid.');
+  if (body.licenseConfirmed !== true) throw new Error('Konfirmasi Mixkit Free License wajib diberikan.');
+  const sourceUrl = getText(body.sourceUrl, 1000);
+  if (!/^https:\/\/mixkit\.co\//i.test(sourceUrl)) throw new Error('Sumber harus berasal dari halaman resmi Mixkit.');
+  const originalName = getText(body.fileName, 240);
+  const ext = pathModule.extname(originalName).toLowerCase();
+  if (!AUDIO_EXTENSIONS.has(ext)) throw new Error('Format audio tidak didukung.');
+  const encoded = String(body.dataBase64 || '');
+  if (!encoded || encoded.length > 56 * 1024 * 1024) throw new Error('Data audio kosong atau melebihi batas 40 MB.');
+  const bytes = Buffer.from(encoded, 'base64');
+  if (!bytes.length || bytes.length > 40 * 1024 * 1024) throw new Error('Ukuran audio harus antara 1 byte dan 40 MB.');
+  const head = bytes.subarray(0, 16);
+  const isAudioSignature =
+    (ext === '.wav' && head.toString('ascii', 0, 4) === 'RIFF' && head.toString('ascii', 8, 12) === 'WAVE') ||
+    (['.ogg', '.oga', '.opus'].includes(ext) && head.toString('ascii', 0, 4) === 'OggS') ||
+    (ext === '.flac' && head.toString('ascii', 0, 4) === 'fLaC') ||
+    (ext === '.m4a' && head.toString('ascii', 4, 8) === 'ftyp') ||
+    (ext === '.mp3' && (head.toString('ascii', 0, 3) === 'ID3' || (head[0] === 0xff && (head[1] & 0xe0) === 0xe0))) ||
+    (ext === '.aac' && head[0] === 0xff && (head[1] & 0xf6) === 0xf0);
+  if (!isAudioSignature) throw new Error('Isi file tidak cocok dengan format audio yang dipilih.');
+  const folder = pathModule.join(AUDIO_LIBRARY_ROOT, type);
+  await fs.mkdir(folder, { recursive: true });
+  const title = getText(body.title || originalName.replace(/\.[^.]+$/, ''), 120);
+  const safe = (title || 'mixkit-audio').normalize('NFKD').replace(/[^a-zA-Z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 70) || 'mixkit-audio';
+  const fileName = safe + '-' + Date.now().toString(36) + ext;
+  const filePath = pathModule.join(folder, fileName);
+  const tempPath = filePath + '.download';
+  const metadata = {
+    title, source: 'Mixkit', sourceUrl, pageUrl: sourceUrl,
+    license: 'Mixkit Free License',
+    licenseUrl: type === 'music' ? 'https://mixkit.co/license/modal/musicFree/' : 'https://mixkit.co/license/modal/sfxFree/',
+    artist: getText(body.artist, 160), attribution: getText(body.artist, 160),
+    downloadedAt: new Date().toISOString(), importedByUser: true
+  };
+  try {
+    await fs.writeFile(tempPath, bytes);
+    await fs.rename(tempPath, filePath);
+    await fs.writeFile(filePath + '.license.json', JSON.stringify(metadata, null, 2), 'utf8');
+  } catch (error) {
+    try { await fs.unlink(tempPath); } catch {}
+    try { await fs.unlink(filePath); } catch {}
+    throw error;
   }
-  return null;
+  return { fileName, size: bytes.length, extension: ext, license: metadata.license, sourceUrl, attribution: metadata.attribution, library: await scanAudioLibrary(type) };
 }
+
 async function analyzeAudio(body) {
   const type = getText(body.type,10).toLowerCase();
   if (!['music','sfx'].includes(type)) throw new Error('Jenis analisis harus music atau sfx.');
@@ -1922,17 +1925,31 @@ async function analyzeAudio(body) {
   for (let index=0;index<items.length;index++) {
     const item = items[index];
     let file = validNames.has(item.libraryFile) ? library.find(x=>x.fileName===item.libraryFile) : null;
-    if (!file && item.searchTerms) {
-      try { file = await findAndDownloadFreeAudio(type,item.searchTerms); }
-      catch(error) { console.warn('[ANIMACUAN AUDIO SEARCH]',error.message); }
+    const searchTerms=getText(item.searchTerms || [item.title,item.emotion,item.reason,item.action].filter(Boolean).join(' '),240);
+    let downloadError=null;
+    // Pencarian lokal kedua: cocokkan kata kunci dengan nama file Library sebelum akses internet.
+    if (!file && searchTerms) {
+      const stop=new Set(['musik','music','audio','sound','effect','efek','background','suara','untuk','dengan','yang','dan','the','from','into']);
+      const words=[...new Set(searchTerms.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,' ').split(/\s+/).filter(w=>w.length>=4&&!stop.has(w)))];
+      let best=null,bestScore=0;
+      for (const candidate of library) {
+        const name=candidate.fileName.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,' ');
+        const score=words.reduce((sum,w)=>sum+(name.includes(w)?1:0),0);
+        if(score>bestScore){best=candidate;bestScore=score;}
+      }
+      if(best&&(bestScore>=2||(bestScore===1&&words.some(w=>w.length>=8&&best.fileName.toLowerCase().includes(w)))))file=best;
     }
+    // Unduhan online sengaja ditunda sampai pengguna menekan TERAPKAN.
+    if (!file && searchTerms) downloadError=null;
     finalItems.push({
       id:String(item.id||type+'_'+(index+1)),
       ...item,
+      searchTerms,
       libraryFile:file?.fileName || null,
       license:file?.license || null,
       sourceUrl:file?.sourceUrl || null,
       attribution:file?.attribution || null,
+      downloadError,
       onlineSearch:!file
     });
   }
@@ -2162,6 +2179,40 @@ const server = http.createServer(async (req, res) => {
       const type = getText(url.searchParams.get('type'),10).toLowerCase();
       jsonResponse(res,200,{files:await scanAudioLibrary(type),libraryRoot:pathModule.join(AUDIO_LIBRARY_ROOT,type)});
     } catch(error) { handleError(res,error,400); }
+    return;
+  }
+
+  // Local audio file delivery, restricted to the two ANIMACUAN audio Library folders.
+  if (req.method === 'GET' && path === '/audio/file') {
+    try {
+      const type = getText(url.searchParams.get('type'),10).toLowerCase();
+      const name = getText(url.searchParams.get('name'),240);
+      if (!['music','sfx'].includes(type) || !name || pathModule.basename(name) !== name) throw new Error('Permintaan file audio tidak valid.');
+      const ext = pathModule.extname(name).toLowerCase();
+      if (!AUDIO_EXTENSIONS.has(ext)) throw new Error('Format file audio tidak diizinkan.');
+      const folder = pathModule.resolve(AUDIO_LIBRARY_ROOT,type);
+      const filePath = pathModule.resolve(folder,name);
+      if (!filePath.startsWith(folder + pathModule.sep)) throw new Error('Lokasi file audio tidak diizinkan.');
+      const info = await fs.stat(filePath);
+      if (!info.isFile() || info.size > 40*1024*1024) throw new Error('File audio tidak tersedia atau melebihi batas 40 MB.');
+      const mime = ({'.mp3':'audio/mpeg','.wav':'audio/wav','.ogg':'audio/ogg','.oga':'audio/ogg','.m4a':'audio/mp4','.aac':'audio/aac','.flac':'audio/flac','.opus':'audio/opus'})[ext] || 'application/octet-stream';
+      res.writeHead(200,{'Content-Type':mime,'Content-Length':info.size,'Cache-Control':'no-store','Access-Control-Allow-Origin':'*'});
+      createReadStream(filePath).pipe(res);
+    } catch(error) { handleError(res,error,404); }
+    return;
+  }
+
+  if (req.method === 'POST' && path === '/audio/import-mixkit') {
+    try {
+      const body = await readBody(req, 56 * 1024 * 1024);
+      const result = await importMixkitAudio(body);
+      jsonResponse(res, 200, { ok: true, imported: true, ...result });
+    } catch (error) { handleError(res, error, 400); }
+    return;
+  }
+
+  if (req.method === 'POST' && path === '/audio/download') {
+    jsonResponse(res, 410, { ok:false, message:'Unduhan otomatis dari sumber pihak ketiga telah dinonaktifkan. Unduh audio secara manual dari Mixkit, lalu impor melalui Studio Audio.' });
     return;
   }
 
