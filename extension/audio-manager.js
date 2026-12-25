@@ -51,7 +51,7 @@ function renderResults(type){
  target.querySelectorAll('[data-audio-replace]').forEach(b=>b.addEventListener('click',()=>findReplacement(type,Number(b.dataset.audioReplace))));
 }
 async function importMixkitFile(type,index){
- const item=plans[type]?.[index]||{title:'Audio Mixkit'};if(item.applied)return;
+ const item=plans[type]?.[index]||{title:'Audio Mixkit'};
  window.open(MIXKIT_URLS[type],'_blank','noopener');
  const fileInput=document.createElement('input');
  fileInput.type='file';fileInput.accept='audio/mpeg,audio/wav,audio/ogg,audio/mp4,audio/aac,audio/flac,.mp3,.wav,.ogg,.oga,.opus,.m4a,.aac,.flac';
@@ -76,9 +76,9 @@ async function importMixkitFile(type,index){
    const result=await response.json();if(!response.ok||!result.ok)throw Error(result.message||'Impor Mixkit gagal.');
    libraries[type]=Array.isArray(result.library)?result.library:await (async()=>{await scanLibrary(type);return libraries[type];})();
    if(!libraries[type].some(x=>x.fileName===result.fileName))throw Error('File tersimpan tetapi belum terverifikasi di Library.');
-   item.libraryFile=result.fileName;item.license='Mixkit';item.sourceUrl=sourceUrl;item.downloadError=null;item.applied=true;
+   item.libraryFile=result.fileName;item.license='Mixkit';item.sourceUrl=sourceUrl;item.downloadError=null;item.applied=false;
    savePlan();renderResults(type);
-   setStatus('BERHASIL: '+result.fileName+' sudah masuk Library '+(type==='music'?'Musik':'SFX')+' dan diterapkan ke rencana audio.');
+   setStatus('BERHASIL: '+result.fileName+' sudah masuk Library '+(type==='music'?'Musik':'SFX')+'. Tekan TERAPKAN untuk memasangnya ke rekomendasi.');
   }catch(error){item.applied=false;item.downloadError=error.message;savePlan();renderResults(type);setStatus('IMPOR MIXKIT GAGAL: '+error.message,true);}
  };
  fileInput.click();
