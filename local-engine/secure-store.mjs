@@ -169,6 +169,17 @@ export async function deleteOpenAIApiKey() {
   return deleteProtectedKey("openaiApiKeyProtected");
 }
 
+// SOUNDZA API KEY — WINDOWS DPAPI
+export async function saveSoundzaApiKey(apiKey) {
+  return saveProtectedKey("soundzaApiKeyProtected", apiKey);
+}
+export async function getSoundzaApiKey() {
+  return getProtectedKey("soundzaApiKeyProtected");
+}
+export async function deleteSoundzaApiKey() {
+  return deleteProtectedKey("soundzaApiKeyProtected");
+}
+
 // PROVIDER STATUS
 export async function getApiKeyStatus() {
   const [geminiApiKey, openaiApiKey] = await Promise.all([
