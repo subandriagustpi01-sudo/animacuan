@@ -41,6 +41,7 @@ function renderResults(type){
  '<p>'+esc(x.reason||x.emotion||'Dipilih berdasarkan konteks naskah.')+'</p>'+
  '<p class="audio-rec-meta">'+(x.libraryFile?'FILE OFFLINE: '+esc(x.libraryFile):(x.downloadError?'IMPOR GAGAL: '+esc(x.downloadError):'FILE BELUM ADA DI LIBRARY'))+(x.volumeDb!==undefined?' · Level '+esc(x.volumeDb)+' dB':'')+(x.license?' · '+esc(x.license):'')+'</p>'+
  (x.libraryFile?'<p class="audio-rec-meta">'+esc(licenseLabel(libraryEntry(type,x.libraryFile)))+'</p>':'')+
+ (x.rejectedLibraryFile?'<p class="audio-rec-meta">FILE SEBELUMNYA DITOLAK: '+esc(x.rejectedLibraryFile)+'</p>':'')+
  (x.applied?'<p class="audio-rec-meta">✓ DITERAPKAN KE RENCANA AUDIO</p>':'')+
  (x.libraryFile?'':'<p class="audio-rec-meta">FILE BELUM ADA. Unduh manual dari Mixkit, lalu impor ke Library '+(type==='music'?'Musik':'SFX')+'.</p>')+
  '<div class="audio-recommendation-actions">'+
@@ -90,7 +91,7 @@ function findReplacement(type,index){
  const current=item.libraryFile;
  const eligible=(libraries[type]||[]).filter(x=>x.licenseStatus==='eligible_user_confirmed'&&x.fileName!==current);
  if(!eligible.length){
-  item.applied=false;item.licenseWarning='Tidak ada pengganti terverifikasi di Library.';
+  item.applied=false;item.rejectedLibraryFile=current||item.rejectedLibraryFile||null;item.libraryFile=null;item.licenseWarning='Tidak ada pengganti terverifikasi di Library.';
   savePlan();renderResults(type);
   setStatus('Tidak ada pengganti yang lolos pemeriksaan di Library '+(type==='music'?'Musik':'SFX')+'. Halaman Mixkit dibuka; pilih aset Free License yang sesuai, unduh manual, lalu impor untuk diperiksa.',true);
   window.open(MIXKIT_URLS[type],'_blank','noopener');
