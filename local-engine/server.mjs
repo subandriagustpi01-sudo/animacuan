@@ -23,7 +23,10 @@ import {
   saveGeminiAccount,
   setActiveGeminiAccount,
   getGeminiApiKeyFor,
-  deleteGeminiAccount
+  deleteGeminiAccount,
+  saveSoundzaApiKey,
+  getSoundzaApiKey,
+  deleteSoundzaApiKey
 } from './secure-store.mjs';
 
 import {
@@ -61,7 +64,7 @@ const HOST = '127.0.0.1';
 const PORT = 8765;
 
 const GEMINI_MODEL = 'gemini-3.5-flash-lite';
-const VERSION = '0.18.9';
+const VERSION = '0.18.10';
 const EXTENSION_ID = 'iheagobdobifmmhnkidfhhpcelaegebm';
 
 const MAX_BODY = 500_000;
@@ -193,6 +196,21 @@ function getDuration(value, fallback = 180) {
   return VALID_DURATIONS.includes(duration)
     ? duration
     : fallback;
+}
+
+// Rentang kata narasi ANIMACUAN:
+// Setiap menit penuh = 100-130 kata.
+// Contoh: 1 menit 100-130, 2 menit 200-230, 3 menit 300-330.
+// Untuk durasi pecahan, rentang dihitung proporsional.
+function getNarrativeWordRange(seconds) {
+  const minutes = Math.max(0, Number(seconds) || 0) / 60;
+  const minimumWords = Math.round(minutes * 100);
+  const maximumWords = Math.round(minutes * 100) + 30;
+  return {
+    minimumWords,
+    maximumWords,
+    targetWords: Math.round((minimumWords + maximumWords) / 2)
+  };
 }
 
 function setCorsHeaders(res) {
@@ -498,7 +516,48 @@ function extractJson(text) {
 }
 
 async function callAIJson(prompt, body = {}, options = {}) {
-  return extractJson(await callAI(prompt, body, options));
+  const raw = await callAI(prompt, body, options);
+
+  try {
+    return extractJson(raw);
+  } catch (firstError) {
+    console.warn(
+      '[ANIMACUAN JSON] Respons AI tidak valid. Menjalankan satu kali pemulihan format JSON:',
+      firstError.message
+    );
+
+    // Pertahankan isi jawaban AI dan minta model menyusun ulang formatnya.
+    // Ini juga menangani tanda kutip/newline yang tidak di-escape dan code fence.
+    const repairPrompt = `
+Kamu bertugas memperbaiki format JSON dari jawaban AI yang rusak.
+
+ATURAN WAJIB:
+- Keluarkan SATU objek JSON yang valid dan lengkap.
+- Pertahankan seluruh isi, urutan, judul, episode, dan naskah dari jawaban sumber.
+- Jangan meringkas, menghilangkan, atau mengubah isi cerita.
+- Escape tanda kutip dan karakter baris baru dengan benar di dalam string JSON.
+- Jangan gunakan Markdown atau code fence.
+- Jangan menambahkan penjelasan di luar JSON.
+- Jika sumber terpotong, lengkapi struktur JSON berdasarkan isi yang tersedia tanpa mengarang kejadian baru.
+
+JAWABAN SUMBER:
+${String(raw).slice(0, 60000)}
+`;
+
+    try {
+      const repairedRaw = await callAI(repairPrompt, body, {
+        ...options,
+        maxOutputTokens: options.maxOutputTokens || 16384
+      });
+      return extractJson(repairedRaw);
+    } catch (repairError) {
+      console.error('[ANIMACUAN JSON] Pemulihan JSON gagal:', repairError.message);
+      throw new Error(
+        'Jawaban AI masih tidak dapat dibaca sebagai JSON setelah satu kali perbaikan. Coba Susun Naskah sekali lagi. Detail: ' +
+        repairError.message
+      );
+    }
+  }
 }
 
 // ============================================================
@@ -898,29 +957,27 @@ ${settings.episodeDuration} detik
 DURASI KHUSUS SETIAP EPISODE:
 ${Array.from({ length: settings.episodeCount }, (_, index) => {
   const seconds = settings.episodeDurations[index] || settings.episodeDuration;
-  const minimumWords = Math.round(seconds / 60 * 120);
-  const maximumWords = Math.round(seconds / 60 * 140);
-  return `Episode ${index + 1}: ${seconds} detik — WAJIB ${minimumWords}-${maximumWords} kata yang benar-benar diucapkan.`;
+  const { minimumWords, maximumWords } = getNarrativeWordRange(seconds);
+  return `Episode ${index + 1}: ${seconds} detik — rentang yang diterima ${minimumWords}-${maximumWords} kata yang benar-benar diucapkan.`;
 }).join('\n')}
 
 ATURAN DURASI SERIAL:
-- Acuan kecepatan narasi 120-140 kata per menit.
-- Target 3 menit wajib 360-420 kata terucap untuk SETIAP episode.
+- Gunakan rentang kata fleksibel sesuai durasi: 1 menit 100-130 kata, 2 menit 200-230 kata, 3 menit 300-330 kata, lalu setiap tambahan menit menambah 100 kata pada batas bawah dan atas.
+- Hasil yang berada di dalam rentang minimum-maksimum dinyatakan memenuhi durasi; tidak perlu mengejar jumlah kata yang tepat.
 - Jangan menganggap durasi episode terpenuhi hanya karena ada jeda, musik, atau visual.
-- Setiap episode harus mencapai batas kata minimal sesuai durasinya.
+- Utamakan cerita yang utuh, alami, dan berkualitas selama masih berada dalam rentang kata.
 `
     : (() => {
         const seconds = getDuration(body.duration, 300);
-        const targetWords = Math.round(seconds * 140 / 60);
-        const minimumWords = Math.floor(targetWords * 0.9);
-        const maximumWords = Math.ceil(targetWords * 1.1);
+        const { targetWords, minimumWords, maximumWords } =
+          getNarrativeWordRange(seconds);
         return `
 DURASI NASKAH SATU VIDEO:
 Target durasi: ${seconds} detik (${(seconds / 60).toFixed(1)} menit).
 Target panjang naskah: sekitar ${targetWords} kata.
 Batas minimal wajib: ${minimumWords} kata.
 Rentang ideal: ${minimumWords}–${maximumWords} kata.
-Gunakan patokan kecepatan narasi Bahasa Indonesia sekitar 140 kata per menit.
+Gunakan rentang fleksibel ANIMACUAN: 1 menit 100-130 kata, 2 menit 200-230 kata, 3 menit 300-330 kata, lalu setiap tambahan menit menambah 100 kata pada batas bawah dan atas.
 JANGAN membuat naskah pendek lalu mengandalkan jeda, gambar, atau musik untuk memenuhi durasi.
 Hitung hanya kata yang benar-benar diucapkan. Pastikan naskah mendekati target durasi.
 `;
@@ -1029,29 +1086,107 @@ function countSpokenWords(script) {
 
 async function repairSingleVideoDuration(script, body) {
   const seconds = getDuration(body.duration, 300);
-  const targetWords = Math.round(seconds * 140 / 60);
-  const minimumWords = Math.floor(targetWords * 0.9);
-  const currentWords = countSpokenWords(script);
-  if (currentWords >= minimumWords) return script;
+  const { targetWords, minimumWords, maximumWords } =
+    getNarrativeWordRange(seconds);
 
-  const prompt = `
-Kamu adalah editor naskah voice-over profesional.
-Naskah berikut terlalu pendek untuk durasi target. Kembangkan naskah yang sama secara organik tanpa mengubah inti cerita, tokoh, konflik, urutan peristiwa, atau akhir cerita.
-Jangan mengulang kalimat untuk mengejar jumlah kata. Tambahkan detail narasi, reaksi, transisi, motivasi, dan perkembangan emosi yang relevan.
-Hasil harus berupa teks narasi siap dibacakan, tanpa judul scene, timestamp, arahan visual, musik, SFX, atau catatan produksi.
-Durasi target: ${seconds} detik.
-Target sekitar ${targetWords} kata; minimal ${minimumWords} kata.
-Jumlah kata saat ini: ${currentWords}.
-Keluarkan JSON valid dengan bentuk {"fullScript":"naskah lengkap"}.
-NASKAH:
-${script}
-`;
-  const repaired = await callAIJson(prompt, body, { maxOutputTokens: 16384 });
-  const expanded = cleanNarrativeReadAloud(getFullScript(repaired) || repaired?.fullScript || '');
-  if (countSpokenWords(expanded) < minimumWords) {
-    throw new Error(`Naskah masih terlalu pendek untuk target ${seconds} detik. Hasil ${countSpokenWords(expanded)} kata, minimal ${minimumWords} kata. Coba buat ulang naskah.`);
+  // Seluruh naskah selalu diproses sebagai SATU dokumen utuh.
+  // Tidak ada pembagian Bagian 1/2/3/4 atau validasi target per bagian.
+  let bestScript = cleanNarrativeReadAloud(script);
+  let bestWords = countSpokenWords(bestScript);
+  const score = words => words < minimumWords
+    ? minimumWords - words
+    : words > maximumWords
+      ? words - maximumWords
+      : 0;
+
+  if (!bestScript) {
+    throw new Error('Gemini tidak menghasilkan naskah narasi yang dapat dibaca.');
   }
-  return expanded;
+
+  if (bestWords >= minimumWords && bestWords <= maximumWords) {
+    console.log(`[ANIMACUAN DURATION] Naskah utuh diterima: ${bestWords} kata untuk ${seconds} detik.`);
+    return bestScript;
+  }
+
+  const MAX_REPAIR_ATTEMPTS = 5;
+  for (let attempt = 1; attempt <= MAX_REPAIR_ATTEMPTS; attempt++) {
+    const isShort = bestWords < minimumWords;
+    const needed = isShort ? minimumWords - bestWords : bestWords - maximumWords;
+    const prompt = `
+Kamu adalah penulis dan editor naskah voice-over profesional Bahasa Indonesia.
+
+TUGAS: REVISI SELURUH NASKAH DI BAWAH INI SEBAGAI SATU NASKAH UTUH.
+DILARANG membaginya menjadi bagian, bab, segmen, atau potongan. Jangan hanya mengirim tambahan/lanjutan. Keluarkan kembali naskah lengkap dari kalimat pertama sampai penutup.
+
+DURASI: ${seconds} detik (${(seconds / 60).toFixed(1)} menit).
+RENTANG KATA WAJIB UNTUK SELURUH NASKAH: ${minimumWords}-${maximumWords} kata.
+TARGET TENGAH: sekitar ${targetWords} kata.
+JUMLAH SAAT INI: ${bestWords} kata.
+${isShort
+  ? `Naskah kurang sekitar ${needed} kata. Kembangkan keseluruhan cerita dengan materi yang bermakna hingga minimal ${minimumWords} kata. Tambahkan kedalaman dialog, reaksi, alasan, konsekuensi, ketegangan, transisi, dan perkembangan emosi yang sesuai dengan cerita sumber.`
+  : `Naskah melebihi batas sekitar ${needed} kata. Padatkan seluruh naskah hingga maksimal ${maximumWords} kata tanpa menghapus hook, konflik utama, keputusan tokoh, titik balik, klimaks, atau penyelesaian.`}
+
+ATURAN KUALITAS:
+- Pertahankan inti cerita, tokoh, hubungan, latar, kronologi, sudut pandang, dan sebab-akibat.
+- Pertahankan hook kuat, perkembangan konflik, emosi, titik balik, klimaks, dan penutup.
+- Jangan mengarang konflik besar atau kejadian yang bertentangan dengan sumber.
+- Jangan mengulang paragraf, menambah basa-basi, atau memakai kalimat kosong demi jumlah kata.
+- Jangan merusak cerita hanya demi angka. Namun usahakan sungguh-sungguh memenuhi rentang total di atas.
+- Hanya keluarkan kata-kata yang benar-benar diucapkan narator.
+- Tanpa judul, label pembicara, nomor bagian, bab, scene, timestamp, arahan visual, musik, SFX, atau catatan produksi.
+- Keluarkan SELURUH naskah final, bukan ringkasan dan bukan potongan.
+
+NASKAH UTUH YANG HARUS DIREVISI:
+${bestScript}
+
+Keluarkan hanya JSON valid:
+{ "fullScript": "naskah lengkap dari awal sampai akhir" }
+`;
+
+    try {
+      const result = await callAIJson(prompt, body, {
+        maxOutputTokens: 16384,
+        timeout: AI_TIMEOUT
+      });
+      const raw = result?.fullScript || result?.script || result?.text || '';
+      const candidate = cleanNarrativeReadAloud(raw);
+      const candidateWords = countSpokenWords(candidate);
+
+      if (candidate && score(candidateWords) < score(bestWords)) {
+        bestScript = candidate;
+        bestWords = candidateWords;
+      }
+
+      console.log(
+        `[ANIMACUAN DURATION] Revisi utuh ${attempt}/${MAX_REPAIR_ATTEMPTS}: ${candidateWords} kata; rentang ${minimumWords}-${maximumWords}.`
+      );
+
+      if (candidateWords >= minimumWords && candidateWords <= maximumWords) {
+        bestScript = candidate;
+        bestWords = candidateWords;
+        break;
+      }
+    } catch (error) {
+      console.warn(
+        `[ANIMACUAN DURATION] Revisi naskah utuh ${attempt}/${MAX_REPAIR_ATTEMPTS} gagal:`,
+        error.message
+      );
+    }
+  }
+
+  if (bestWords < minimumWords || bestWords > maximumWords) {
+    // Jangan gagalkan proses dan jangan pernah menghapus naskah terbaik.
+    // Catat selisih untuk diagnosis; tidak ada lagi error "Bagian 1".
+    console.warn(
+      `[ANIMACUAN DURATION] Naskah utuh terbaik dipertahankan: ${bestWords} kata; rentang rekomendasi ${minimumWords}-${maximumWords}.`
+    );
+  } else {
+    console.log(
+      `[ANIMACUAN DURATION] Naskah utuh memenuhi target: ${bestWords} kata untuk ${seconds} detik.`
+    );
+  }
+
+  return bestScript;
 }
 
 async function repairSerialEpisodeDurations(episodes, body) {
@@ -1071,12 +1206,11 @@ async function repairSerialEpisodeDurations(episodes, body) {
   for (let index = 0; index < episodes.length; index++) {
     const episode = episodes[index] || {};
     const seconds = settings.episodeDurations[index] || settings.episodeDuration;
-    const minimumWords = Math.round(seconds / 60 * 120);
-    const maximumWords = Math.round(seconds / 60 * 140);
-    const acceptedMinimumWords = Math.max(1, minimumWords - Math.max(10, Math.ceil(minimumWords * 0.03)));
-    // Arahkan hasil perbaikan ke dekat batas atas rentang agar ada jarak aman
-    // dari batas minimum, tanpa melewati durasi maksimal.
-    const targetWords = Math.max(minimumWords + 20, maximumWords - 20);
+    const { minimumWords, maximumWords, targetWords } =
+      getNarrativeWordRange(seconds);
+    // Batas rentang bersifat inklusif: jika sudah berada di dalamnya,
+    // naskah langsung diterima tanpa mengejar angka target yang tepat.
+    const acceptedMinimumWords = minimumWords;
     const title = getText(episode.title, 300) || `Episode ${index + 1}`;
     let script = cleanNarrativeReadAloud(episode.script || '');
     let words = countSpokenWords(script);
@@ -1116,7 +1250,7 @@ RENTANG WAJIB: ${minimumWords}-${maximumWords} kata yang benar-benar diucapkan.
 TARGET HASIL KALI INI: sekitar ${targetWords} kata.
 JUMLAH KATA NASKAH SAAT INI: ${words}.
 ${isShort
-  ? `WAJIB menambahkan sekurang-kurangnya ${requestedExpansion} kata bermakna dari naskah saat ini. Naskah hasil harus sekurang-kurangnya ${minimumWords} kata dan idealnya mendekati ${targetWords} kata. Jangan berhenti pada 326 atau angka lain yang masih di bawah 360.`
+  ? `WAJIB menambahkan sekurang-kurangnya ${requestedExpansion} kata bermakna dari naskah saat ini. Naskah hasil harus sekurang-kurangnya ${minimumWords} kata dan idealnya mendekati ${targetWords} kata. Jangan berhenti sebelum mencapai batas minimum ${minimumWords} kata.`
   : `Kurangi sekitar ${Math.abs(difference)} kata. Hasil akhir wajib tidak lebih dari ${maximumWords} kata.`}
 
 CARA MENGEMBANGKAN JIKA NASKAH TERLALU PENDEK:
@@ -1196,7 +1330,7 @@ Keluarkan hanya JSON valid:
 
     if (words < acceptedMinimumWords || words > maximumWords) {
       throw new Error(
-        `Durasi Episode ${index + 1} belum sesuai setelah ${MAX_REPAIR_ATTEMPTS} tahap perbaikan: ${words} kata; target ideal ${minimumWords}-${maximumWords} kata (${seconds} detik), batas toleransi minimum ${acceptedMinimumWords} kata. Versi terbaik tetap dipertahankan. Silakan coba ulangi penyusunan naskah.`
+        `Durasi Episode ${index + 1} belum sesuai setelah ${MAX_REPAIR_ATTEMPTS} tahap perbaikan: ${words} kata; rentang yang diterima ${minimumWords}-${maximumWords} kata (${seconds} detik), batas toleransi minimum ${acceptedMinimumWords} kata. Versi terbaik tetap dipertahankan. Silakan coba ulangi penyusunan naskah.`
       );
     }
 
@@ -1824,59 +1958,216 @@ async function scanAudioLibrary(type) {
     try { license = JSON.parse(await fs.readFile(fullPath + '.license.json','utf8')); } catch {}
     files.push({
       fileName:entry.name, size:info.size, extension:ext,
+      source:license?.source || '',
+      soundzaId:license?.soundId || '',
       license:license?.license || 'Belum dicatat',
       sourceUrl:license?.sourceUrl || '',
-      attribution:license?.attribution || ''
+      attribution:license?.attribution || '',
+      licenseType:license?.licenseType || 'Tidak diketahui',
+      licenseCheckedAt:license?.licenseEvidence?.checkedAt || null,
+      licenseStatus: (() => {
+        if (license?.licenseType === 'Restricted License') return 'restricted';
+        if (license?.source === 'Soundza' && license?.licenseType === 'Soundza Standard License' &&
+            license?.licenseUrl === 'https://soundza.com/license' && license?.soundId) return 'eligible_user_confirmed';
+        const expectedPath = type === 'music' ? '/free-stock-music/' : '/free-sound-effects/';
+        const expectedLicenseUrl = type === 'music'
+          ? 'https://mixkit.co/license/modal/musicFree/'
+          : 'https://mixkit.co/license/modal/sfxFree/';
+        const source = String(license?.sourceUrl || '');
+        let parsed;
+        try { parsed = new URL(source); } catch {}
+        if (license?.licenseType === 'Free License' &&
+            license?.licenseEvidence?.userConfirmedFreeLicense === true &&
+            parsed?.protocol === 'https:' && parsed.hostname === 'mixkit.co' &&
+            parsed.pathname.startsWith(expectedPath) &&
+            license?.licenseUrl === expectedLicenseUrl) return 'eligible_user_confirmed';
+        return 'needs_verification';
+      })()
     });
   }
   return files.sort((a,b)=>a.fileName.localeCompare(b.fileName,'id'));
 }
-async function findAndDownloadFreeAudio(type, searchTerms) {
-  if (!searchTerms) return null;
-  const folder = pathModule.join(AUDIO_LIBRARY_ROOT,type);
-  await fs.mkdir(folder,{recursive:true});
-  const query = 'filetype:audio ' + getText(searchTerms,240);
-  const apiUrl = 'https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch='
-    + encodeURIComponent(query) + '&gsrnamespace=6&gsrlimit=8&prop=imageinfo&iiprop=url%7Cextmetadata&format=json';
-  const response = await fetch(apiUrl,{headers:{'User-Agent':'ANIMACUAN/1.0 (local audio library; license-aware downloader)'}});
-  if (!response.ok) throw new Error('Pencarian Wikimedia Commons gagal (HTTP '+response.status+').');
-  const data = await response.json();
-  const pages = Object.values(data?.query?.pages || {});
-  for (const page of pages) {
-    const info = page.imageinfo?.[0];
-    const meta = info?.extmetadata || {};
-    const license = String(meta.LicenseShortName?.value || '').replace(/<[^>]+>/g,'').trim();
-    const licenseUrl = String(meta.LicenseUrl?.value || '').trim();
-    const allowed = /^(CC0|Public domain|CC BY(?:-SA)?(?: [0-9.]+)?)$/i.test(license);
-    if (!allowed || !info?.url) continue;
-    const fileUrl = info.url;
-    const ext = pathModule.extname(new URL(fileUrl).pathname).toLowerCase();
-    if (!AUDIO_EXTENSIONS.has(ext)) continue;
-    const audioResponse = await fetch(fileUrl,{headers:{'User-Agent':'ANIMACUAN/1.0'}});
-    if (!audioResponse.ok) continue;
-    const bytes = Buffer.from(await audioResponse.arrayBuffer());
-    if (!bytes.length || bytes.length > 40*1024*1024) continue;
-    const base = String(page.title || 'audio').replace(/^File:/i,'').replace(/\.[^.]+$/,'')
-      .normalize('NFKD').replace(/[^a-zA-Z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,70) || 'audio';
-    const fileName = base+'-'+Date.now().toString(36)+ext;
-    await fs.writeFile(pathModule.join(folder,fileName),bytes);
-    const metadata = {
-      title:page.title || fileName,
-      source:'Wikimedia Commons',
-      sourceUrl:fileUrl,
-      pageUrl:'https://commons.wikimedia.org/wiki/'+encodeURIComponent(page.title || ''),
-      license,
-      licenseUrl,
-      artist:String(meta.Artist?.value || '').replace(/<[^>]+>/g,'').trim(),
-      attribution:String(meta.Attribution?.value || meta.Credit?.value || '').replace(/<[^>]+>/g,'').trim(),
-      downloadedAt:new Date().toISOString(),
-      searchTerms
-    };
-    await fs.writeFile(pathModule.join(folder,fileName+'.license.json'),JSON.stringify(metadata,null,2),'utf8');
-    return {fileName,size:bytes.length,extension:ext,license,sourceUrl:fileUrl,attribution:metadata.attribution};
+
+async function importMixkitAudio(body) {
+  const type = getText(body.type, 10).toLowerCase();
+  if (!['music', 'sfx'].includes(type)) throw new Error('Jenis audio tidak valid.');
+  const sourceUrl = getText(body.sourceUrl, 1000);
+  const expectedAssetPath = type === 'music' ? '/free-stock-music/' : '/free-sound-effects/';
+  let parsedSource;
+  try { parsedSource = new URL(sourceUrl); } catch {}
+  if (!parsedSource || parsedSource.protocol !== 'https:' || parsedSource.hostname !== 'mixkit.co' || !parsedSource.pathname.startsWith(expectedAssetPath)) {
+    throw new Error('URL aset harus berasal dari kategori Mixkit yang benar: ' + (type === 'music' ? 'Free Stock Music' : 'Free Sound Effects') + '.');
   }
+  const originalName = getText(body.fileName, 240);
+  const ext = pathModule.extname(originalName).toLowerCase();
+  if (!AUDIO_EXTENSIONS.has(ext)) throw new Error('Format audio tidak didukung.');
+  const encoded = String(body.dataBase64 || '');
+  if (!encoded || encoded.length > 56 * 1024 * 1024) throw new Error('Data audio kosong atau melebihi batas 40 MB.');
+  const bytes = Buffer.from(encoded, 'base64');
+  if (!bytes.length || bytes.length > 40 * 1024 * 1024) throw new Error('Ukuran audio harus antara 1 byte dan 40 MB.');
+  const head = bytes.subarray(0, 16);
+  const isAudioSignature =
+    (ext === '.wav' && head.toString('ascii', 0, 4) === 'RIFF' && head.toString('ascii', 8, 12) === 'WAVE') ||
+    (['.ogg', '.oga', '.opus'].includes(ext) && head.toString('ascii', 0, 4) === 'OggS') ||
+    (ext === '.flac' && head.toString('ascii', 0, 4) === 'fLaC') ||
+    (ext === '.m4a' && head.toString('ascii', 4, 8) === 'ftyp') ||
+    (ext === '.mp3' && (head.toString('ascii', 0, 3) === 'ID3' || (head[0] === 0xff && (head[1] & 0xe0) === 0xe0))) ||
+    (ext === '.aac' && head[0] === 0xff && (head[1] & 0xf6) === 0xf0);
+  if (!isAudioSignature) throw new Error('Isi file tidak cocok dengan format audio yang dipilih.');
+  const folder = pathModule.join(AUDIO_LIBRARY_ROOT, type);
+  await fs.mkdir(folder, { recursive: true });
+  const title = getText(body.title || originalName.replace(/\.[^.]+$/, ''), 120);
+  const safe = (title || 'mixkit-audio').normalize('NFKD').replace(/[^a-zA-Z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 70) || 'mixkit-audio';
+  const fileName = safe + '-' + Date.now().toString(36) + ext;
+  const filePath = pathModule.join(folder, fileName);
+  const tempPath = filePath + '.download';
+  const metadata = {
+    title, source: 'Mixkit', sourceUrl, pageUrl: sourceUrl,
+    license: 'Mixkit — metadata sumber, tidak diverifikasi otomatis',
+    licenseType: 'Not verified',
+    licenseUrl: type === 'music' ? 'https://mixkit.co/license/modal/musicFree/' : 'https://mixkit.co/license/modal/sfxFree/',
+    licenseEvidence: {
+      method: 'not_verified',
+      userConfirmedFreeLicense: false,
+      checkedAt: new Date().toISOString(),
+      note: 'Tidak dilakukan pemeriksaan lisensi otomatis.'
+    },
+    artist: getText(body.artist, 160), attribution: getText(body.artist, 160),
+    downloadedAt: new Date().toISOString(), importedByUser: true
+  };
+  try {
+    await fs.writeFile(tempPath, bytes);
+    await fs.rename(tempPath, filePath);
+    await fs.writeFile(filePath + '.license.json', JSON.stringify(metadata, null, 2), 'utf8');
+  } catch (error) {
+    try { await fs.unlink(tempPath); } catch {}
+    try { await fs.unlink(filePath); } catch {}
+    throw error;
+  }
+  const library = await scanAudioLibrary(type);
+  const saved = library.find(item => item.fileName === fileName);
+  return { fileName, size: bytes.length, extension: ext, license: metadata.license, licenseStatus: saved?.licenseStatus || 'needs_verification', sourceUrl, attribution: metadata.attribution, library };
+}
+
+
+async function soundzaApiRequest(path, apiKey, options = {}) {
+  const response = await fetch('https://api.soundza.com/v1' + path, {
+    ...options,
+    headers: {
+      ...(options.headers || {}),
+      Authorization: 'Bearer ' + apiKey
+    },
+    signal: options.signal || AbortSignal.timeout(45000),
+    redirect: options.redirect || 'follow'
+  });
+  if (!response.ok) {
+    const detail = await response.text().catch(() => '');
+    const error = new Error('Soundza API menolak permintaan (HTTP ' + response.status + '). ' + detail.slice(0, 300));
+    error.status = response.status;
+    throw error;
+  }
+  return response;
+}
+
+async function testSoundzaApiKey(apiKey) {
+  const response = await soundzaApiRequest('/sounds/search?type=music&q=ambient&per_page=1', apiKey);
+  await response.json();
+  return { valid: true };
+}
+
+function detectAudioExtension(bytes) {
+  const head = bytes.subarray(0, 16);
+  if (head.length >= 12 && head.toString('ascii',0,4)==='RIFF' && head.toString('ascii',8,12)==='WAVE') return '.wav';
+  if (head.toString('ascii',0,4)==='OggS') return '.ogg';
+  if (head.toString('ascii',0,4)==='fLaC') return '.flac';
+  if (head.toString('ascii',4,8)==='ftyp') return '.m4a';
+  if (head.toString('ascii',0,3)==='ID3' || (head[0]===0xff && (head[1]&0xe0)===0xe0)) return '.mp3';
+  if (head[0]===0xff && (head[1]&0xf6)===0xf0) return '.aac';
   return null;
 }
+
+async function soundzaSearchAndDownload(body) {
+  const libraryType = getText(body.type,10).toLowerCase();
+  if (!['music','sfx'].includes(libraryType)) throw new Error('Jenis audio Soundza harus music atau sfx.');
+  const query = getText(body.query || body.searchTerms || body.title,240);
+  if (!query) throw new Error('Kata kunci pencarian Soundza kosong.');
+  const apiKey = await getSoundzaApiKey();
+  if (!apiKey) throw new Error('API Key Soundza belum disimpan. Masukkan API Key pada pengaturan Studio Audio terlebih dahulu.');
+
+  const action = getText(body.action,300).toLowerCase();
+  const soundType = libraryType === 'music'
+    ? 'music'
+    : (/ambience|atmosfer|suasana latar|room tone/.test(action) ? 'ambience' : 'sound_effect');
+  const params = new URLSearchParams({ type: soundType, q: query, per_page: '8' });
+  const searchResponse = await soundzaApiRequest('/sounds/search?' + params.toString(), apiKey);
+  const searchData = await searchResponse.json();
+  const candidates = Array.isArray(searchData.sounds) ? searchData.sounds : [];
+  if (!candidates.length) throw new Error('Soundza tidak menemukan audio yang cocok untuk: ' + query);
+
+  const sound = candidates[0];
+  const soundId = getText(sound.id,100);
+  if (!soundId) throw new Error('Hasil Soundza tidak memiliki ID audio yang valid.');
+
+  const folder = pathModule.join(AUDIO_LIBRARY_ROOT, libraryType);
+  await fs.mkdir(folder, { recursive: true });
+  const existingNames = await fs.readdir(folder);
+  for (const name of existingNames) {
+    if (!name.endsWith('.license.json')) continue;
+    try {
+      const metadata = JSON.parse(await fs.readFile(pathModule.join(folder,name),'utf8'));
+      if (metadata.source === 'Soundza' && metadata.soundId === soundId) {
+        const fileName = name.slice(0,-'.license.json'.length);
+        const info = await fs.stat(pathModule.join(folder,fileName));
+        if (info.isFile() && info.size > 0) {
+          const library = await scanAudioLibrary(libraryType);
+          return { fileName, size: info.size, reused: true, sound: { id:soundId, title:metadata.title, creator:metadata.creator, url:metadata.sourceUrl }, library };
+        }
+      }
+    } catch {}
+  }
+
+  const fileResponse = await soundzaApiRequest('/sounds/' + encodeURIComponent(soundId) + '/file', apiKey, {
+    signal: AbortSignal.timeout(90000)
+  });
+  const bytes = Buffer.from(await fileResponse.arrayBuffer());
+  if (!bytes.length || bytes.length > 40 * 1024 * 1024) throw new Error('File Soundza kosong atau melebihi batas 40 MB.');
+  const ext = detectAudioExtension(bytes);
+  if (!ext || !AUDIO_EXTENSIONS.has(ext)) throw new Error('Format file yang diterima dari Soundza tidak dikenali sebagai audio yang valid.');
+
+  const title = getText(sound.title || body.title || 'Soundza audio',120);
+  const safe = title.normalize('NFKD').replace(/[^a-zA-Z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,60) || 'soundza-audio';
+  const fileName = safe + '-' + soundId.slice(0,10) + ext;
+  const filePath = pathModule.join(folder,fileName);
+  const tempPath = filePath + '.download';
+  const licenseName = getText(sound.license?.name,100) || 'Soundza Standard License';
+  const metadata = {
+    title, source:'Soundza', soundId, sourceUrl:getText(sound.url,1000),
+    license:licenseName, licenseType:licenseName,
+    licenseUrl:getText(sound.license?.url,1000) || 'https://soundza.com/license',
+    creator:getText(sound.creator?.name || sound.creator || sound.creator_description,180),
+    attribution:getText(sound.attribution,500),
+    soundType, libraryType, downloadedAt:new Date().toISOString(),
+    licenseEvidence:{ method:'official_soundza_api', checkedAt:new Date().toISOString(), note:'Metadata lisensi diterima langsung dari Soundza API.' }
+  };
+  try {
+    await fs.writeFile(tempPath,bytes,{flag:'wx'});
+    await fs.rename(tempPath,filePath);
+    await fs.writeFile(filePath + '.license.json',JSON.stringify(metadata,null,2),'utf8');
+  } catch (error) {
+    try { await fs.unlink(tempPath); } catch {}
+    try { await fs.unlink(filePath); } catch {}
+    throw error;
+  }
+  const library = await scanAudioLibrary(libraryType);
+  const saved = library.find(item=>item.fileName===fileName);
+  if (!saved) throw new Error('Unduhan selesai tetapi file belum terverifikasi di Library lokal.');
+  return {
+    fileName, size:bytes.length, reused:false,
+    sound:{ id:soundId, title, creator:metadata.creator, url:metadata.sourceUrl, license:licenseName, attribution:metadata.attribution },
+    library
+  };
+}
+
 async function analyzeAudio(body) {
   const type = getText(body.type,10).toLowerCase();
   if (!['music','sfx'].includes(type)) throw new Error('Jenis analisis harus music atau sfx.');
@@ -1922,17 +2213,31 @@ async function analyzeAudio(body) {
   for (let index=0;index<items.length;index++) {
     const item = items[index];
     let file = validNames.has(item.libraryFile) ? library.find(x=>x.fileName===item.libraryFile) : null;
-    if (!file && item.searchTerms) {
-      try { file = await findAndDownloadFreeAudio(type,item.searchTerms); }
-      catch(error) { console.warn('[ANIMACUAN AUDIO SEARCH]',error.message); }
+    const searchTerms=getText(item.searchTerms || [item.title,item.emotion,item.reason,item.action].filter(Boolean).join(' '),240);
+    let downloadError=null;
+    // Pencarian lokal kedua: cocokkan kata kunci dengan nama file Library sebelum akses internet.
+    if (!file && searchTerms) {
+      const stop=new Set(['musik','music','audio','sound','effect','efek','background','suara','untuk','dengan','yang','dan','the','from','into']);
+      const words=[...new Set(searchTerms.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,' ').split(/\s+/).filter(w=>w.length>=4&&!stop.has(w)))];
+      let best=null,bestScore=0;
+      for (const candidate of library) {
+        const name=candidate.fileName.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,' ');
+        const score=words.reduce((sum,w)=>sum+(name.includes(w)?1:0),0);
+        if(score>bestScore){best=candidate;bestScore=score;}
+      }
+      if(best&&(bestScore>=2||(bestScore===1&&words.some(w=>w.length>=8&&best.fileName.toLowerCase().includes(w)))))file=best;
     }
+    // Unduhan online sengaja ditunda sampai pengguna menekan TERAPKAN.
+    if (!file && searchTerms) downloadError=null;
     finalItems.push({
       id:String(item.id||type+'_'+(index+1)),
       ...item,
+      searchTerms,
       libraryFile:file?.fileName || null,
       license:file?.license || null,
       sourceUrl:file?.sourceUrl || null,
       attribution:file?.attribution || null,
+      downloadError,
       onlineSearch:!file
     });
   }
@@ -1945,7 +2250,7 @@ async function analyzeAudio(body) {
 // ============================================================
 
 async function healthInfo() {
-  const [apiKey, ttsApiKey] = await Promise.all([getGeminiApiKeyFor('text'), getGeminiApiKeyFor('tts')]);
+  const [apiKey, ttsApiKey, soundzaApiKey] = await Promise.all([getGeminiApiKeyFor('text'), getGeminiApiKeyFor('tts'), getSoundzaApiKey()]);
 
   return {
     ok: true,
@@ -1970,6 +2275,12 @@ async function healthInfo() {
     tts: {
       ...getTTSEngineInfo(),
       configured: Boolean(ttsApiKey)
+    },
+
+    soundza: {
+      available: true,
+      configured: Boolean(soundzaApiKey),
+      provider: 'Soundza'
     },
 
     host: HOST,
@@ -2011,7 +2322,8 @@ async function healthInfo() {
       'project-assets-local-folder',
       'studio-audio-local-library-scan',
       'studio-audio-gemini-recommendations',
-      'studio-audio-commons-license-aware-download'
+      'studio-audio-soundza-search-download',
+      'studio-audio-soundza-key-dpapi'
     ],
 
     cache: getCacheStats()
@@ -2157,11 +2469,84 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+
+  // SOUNDZA — key status and encrypted key management
+  if (req.method === 'GET' && path === '/soundza/status') {
+    try {
+      const apiKey = await getSoundzaApiKey();
+      jsonResponse(res,200,{ ok:true, configured:Boolean(apiKey), provider:'Soundza' });
+    } catch(error) { handleError(res,error,500); }
+    return;
+  }
+
+  if (req.method === 'POST' && path === '/soundza/key') {
+    try {
+      const body = await readBody(req);
+      const apiKey = getText(body.apiKey,500);
+      if (!apiKey) throw new Error('API Key Soundza wajib diisi.');
+      await testSoundzaApiKey(apiKey);
+      await saveSoundzaApiKey(apiKey);
+      jsonResponse(res,200,{ ok:true, saved:true, configured:true, message:'API Key Soundza valid dan tersimpan terenkripsi di Windows DPAPI.' });
+    } catch(error) { handleError(res,error,400); }
+    return;
+  }
+
+  if (req.method === 'DELETE' && path === '/soundza/key') {
+    try {
+      await deleteSoundzaApiKey();
+      jsonResponse(res,200,{ ok:true, deleted:true, configured:false });
+    } catch(error) { handleError(res,error,400); }
+    return;
+  }
+
+  if (req.method === 'POST' && path === '/soundza/download') {
+    try {
+      const body = await readBody(req);
+      const result = await soundzaSearchAndDownload(body);
+      jsonResponse(res,200,{ ok:true, ...result });
+    } catch(error) { handleError(res,error,400); }
+    return;
+  }
+
   if (req.method === 'GET' && path === '/audio/library') {
     try {
       const type = getText(url.searchParams.get('type'),10).toLowerCase();
       jsonResponse(res,200,{files:await scanAudioLibrary(type),libraryRoot:pathModule.join(AUDIO_LIBRARY_ROOT,type)});
     } catch(error) { handleError(res,error,400); }
+    return;
+  }
+
+  // Local audio file delivery, restricted to the two ANIMACUAN audio Library folders.
+  if (req.method === 'GET' && path === '/audio/file') {
+    try {
+      const type = getText(url.searchParams.get('type'),10).toLowerCase();
+      const name = getText(url.searchParams.get('name'),240);
+      if (!['music','sfx'].includes(type) || !name || pathModule.basename(name) !== name) throw new Error('Permintaan file audio tidak valid.');
+      const ext = pathModule.extname(name).toLowerCase();
+      if (!AUDIO_EXTENSIONS.has(ext)) throw new Error('Format file audio tidak diizinkan.');
+      const folder = pathModule.resolve(AUDIO_LIBRARY_ROOT,type);
+      const filePath = pathModule.resolve(folder,name);
+      if (!filePath.startsWith(folder + pathModule.sep)) throw new Error('Lokasi file audio tidak diizinkan.');
+      const info = await fs.stat(filePath);
+      if (!info.isFile() || info.size > 40*1024*1024) throw new Error('File audio tidak tersedia atau melebihi batas 40 MB.');
+      const mime = ({'.mp3':'audio/mpeg','.wav':'audio/wav','.ogg':'audio/ogg','.oga':'audio/ogg','.m4a':'audio/mp4','.aac':'audio/aac','.flac':'audio/flac','.opus':'audio/opus'})[ext] || 'application/octet-stream';
+      res.writeHead(200,{'Content-Type':mime,'Content-Length':info.size,'Cache-Control':'no-store','Access-Control-Allow-Origin':'*'});
+      createReadStream(filePath).pipe(res);
+    } catch(error) { handleError(res,error,404); }
+    return;
+  }
+
+  if (req.method === 'POST' && path === '/audio/import-mixkit') {
+    try {
+      const body = await readBody(req, 56 * 1024 * 1024);
+      const result = await importMixkitAudio(body);
+      jsonResponse(res, 200, { ok: true, imported: true, ...result });
+    } catch (error) { handleError(res, error, 400); }
+    return;
+  }
+
+  if (req.method === 'POST' && path === '/audio/download') {
+    jsonResponse(res, 410, { ok:false, message:'Unduhan otomatis dari sumber pihak ketiga telah dinonaktifkan. Unduh audio secara manual dari Mixkit, lalu impor melalui Studio Audio.' });
     return;
   }
 
@@ -2543,7 +2928,7 @@ server.listen(PORT, HOST, () => {
   console.log('Response       : JSON');
   console.log('ChatGPT Web    : Chrome Extension');
   console.log('API Key Store  : Windows DPAPI');
-  console.log('Script Engine  : Single-stage AI');
+  console.log('Script Engine  : Full-script generation / whole-script repair');
   console.log('Character Guide: Enabled');
   console.log('Voice Analysis : Enabled');
   console.log('Voice Cleaning : Enabled');
