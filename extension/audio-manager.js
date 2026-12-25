@@ -25,6 +25,8 @@ async function init(){readPlan();refreshEpisodeOptions();const status=$('#soundz
 $('#soundzaSaveKeyButton')?.addEventListener('click',saveSoundzaKey);
 $('#audioEpisodeSelect')?.addEventListener('change',e=>selectEpisode(e.target.value));
 $('#sceneEpisodeSelect')?.addEventListener('change',refreshEpisodeOptions);
+window.addEventListener('animacuan:episodes-updated',refreshEpisodeOptions);
+$('#voiceOverSource')?.addEventListener('change',refreshEpisodeOptions);
 $('#audioMusicAnalyze')?.addEventListener('click',()=>analyze('music'));$('#audioSfxAnalyze')?.addEventListener('click',()=>analyze('sfx'));
 $('#audioMusicApply')?.addEventListener('click',()=>applyQueue('music'));$('#audioSfxApply')?.addEventListener('click',()=>applyQueue('sfx'));
 for(const t of ['music','sfx'])$('#audio'+(t==='music'?'Music':'Sfx')+'Enabled')?.addEventListener('change',e=>{const b=$('#audio'+(t==='music'?'Music':'Sfx')+'Analyze');if(b)b.disabled=!e.target.checked;});
