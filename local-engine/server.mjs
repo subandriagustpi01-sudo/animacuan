@@ -79,7 +79,7 @@ const AI_TIMEOUT = 180_000;
 const VALID_PROVIDERS = ['gemini'];
 
 const WORDS_PER_MINUTE = 80;
-const WORD_COUNT_TOLERANCE = 0.02;
+const WORD_COUNT_TOLERANCE = 0.10;
 const VALID_DURATIONS = Array.from({ length: 30 }, (_, index) => (index + 1) * 60);
 
 const GENRES = [
@@ -947,7 +947,9 @@ ${Array.from({ length: settings.episodeCount }, (_, index) => {
 }).join('\n')}
 - Gunakan rumus tetap 80 kata × jumlah menit untuk setiap episode.
 - Durasi hanya menentukan jumlah kata, bukan perkiraan waktu.
-- Setiap episode wajib memenuhi target katanya sendiri.
+- Setiap episode menargetkan jumlah kata tersebut, dengan toleransi fleksibel ±10%.
+- Sedikit lebih pendek atau panjang dapat diterima.
+- Jangan memangkas storytelling, konflik, dialog, atau emosi hanya demi angka; jika cerita utuh membutuhkan kata lebih banyak, pertahankan.
 - Hitung hanya kata yang benar-benar diucapkan.
 - Maksimal 30 menit per episode.
 `
@@ -959,8 +961,8 @@ TARGET PANJANG NASKAH SATU VIDEO:
 Durasi referensi: ${seconds / 60} menit.
 Rumus tetap: 80 kata × jumlah menit.
 TARGET: ${r.target} kata.
-Rentang pemeriksaan: ${r.minimum}-${r.maximum} kata.
-Buat cerita berdasarkan TARGET JUMLAH KATA, bukan perkiraan durasi.
+Rentang fleksibel: ${r.minimum}-${r.maximum} kata (±10%).
+Buat cerita berdasarkan TARGET JUMLAH KATA, bukan perkiraan durasi. Selisih kecil lebih atau kurang dapat diterima. Jangan mengorbankan hook, konflik, emosi, klimaks, atau penyelesaian demi memenuhi angka secara kaku.
 Hitung hanya kata yang benar-benar diucapkan; jangan hitung judul, arahan visual, timestamp, musik, SFX, atau catatan produksi.
 Jangan menambah kata dengan pengulangan, basa-basi, atau kalimat kosong.
 Durasi maksimal ANIMACUAN adalah 30 menit.
@@ -1080,12 +1082,14 @@ Tulis ulang naskah lengkap berikut agar memenuhi TARGET JUMLAH KATA.
 Durasi referensi: ${seconds / 60} menit.
 Rumus: 80 kata × jumlah menit.
 TARGET WAJIB: ${target} kata.
-Rentang penerimaan: ${minimum}-${maximum} kata.
+Rentang fleksibel: ${minimum}-${maximum} kata (±10% dari target).
+Jumlah kata tidak harus persis. Sedikit lebih pendek atau panjang tidak masalah.
+JANGAN memotong, meringkas, menghapus adegan, dialog, konflik, atau perkembangan emosi hanya demi mengejar angka. Jika cerita membutuhkan kata lebih banyak agar utuh dan kuat, pertahankan cerita.
 Naskah sekarang: ${bestWords} kata.
-Hasil wajib berada dalam rentang penerimaan.
+Utamakan kualitas storytelling; target kata adalah panduan, bukan alasan merusak cerita.
 
 Kualitas cerita wajib dijaga: hook kuat, konflik jelas dan berkembang, emosi terasa melalui tindakan/dialog/reaksi/konsekuensi, ketegangan meningkat, ada titik balik, klimaks kuat, dan penutup memuaskan. Pertahankan karakter, hubungan, latar, kronologi, sudut pandang, dan fakta. Tambahkan hanya pengembangan bermakna; jangan mengulang atau mengisi dengan kalimat kosong.
-Keluarkan hanya teks narasi yang dibacakan satu narator. Tanpa judul, label pembicara, scene, timestamp, arahan visual, musik, SFX, atau catatan produksi.
+Keluarkan hanya teks narasi yang dibacakan satu narator. Tanpa judul, label pembicara, scene, timestamp, arahan visual, musik, SFX, atau catatan produksi. Jangan memangkas bagian cerita penting untuk menyesuaikan jumlah kata.
 
 NASKAH:
 ${best}
@@ -1102,8 +1106,9 @@ Keluarkan hanya JSON valid:
       console.log(`[ANIMACUAN WORD TARGET] Percobaan ${attempt}/4: ${words}/${target} kata.`);
     } catch (error) { console.warn('[ANIMACUAN WORD TARGET] Perbaikan gagal:', error.message); }
   }
-  if (bestWords >= minimum && bestWords <= maximum) return best;
-  throw new Error(`Naskah belum memenuhi target: ${bestWords} kata; target ${target} (batas ${minimum}-${maximum}). Coba susun ulang.`);
+  // Jika model tetap tidak mencapai rentang kata, pertahankan versi terbaik yang utuh.
+  // Kualitas storytelling lebih penting daripada memaksa jumlah kata secara kaku.
+  return best;
 }
 
 async function repairSerialEpisodeDurations(episodes, body) {
@@ -1124,9 +1129,9 @@ Perbaiki SELURUH naskah Episode ${index + 1} agar memenuhi TARGET JUMLAH KATA ta
 Durasi referensi: ${seconds / 60} menit.
 Rumus tetap: 80 kata × jumlah menit.
 TARGET WAJIB: ${target} kata.
-Rentang penerimaan: ${minimum}-${maximum} kata.
+Rentang fleksibel: ${minimum}-${maximum} kata (±10% dari target). Sedikit lebih panjang atau pendek tidak masalah.
 Jumlah kata sekarang: ${words}.
-Jika kurang, kembangkan dialog bermakna, alasan, pergulatan batin, konsekuensi, dan transisi. Jika lebih, padatkan pengulangan. Jangan menambah kejadian yang bertentangan. Pertahankan hook, konflik, perkembangan emosi, titik balik, klimaks, dan penutup.
+JANGAN memotong atau meringkas adegan, dialog, konflik, emosi, titik balik, klimaks, atau penutup demi mengejar angka. Jika kurang, kembangkan cerita dengan dialog bermakna, alasan, pergulatan batin, konsekuensi, dan transisi. Jika lebih, biarkan lebih panjang bila dibutuhkan agar cerita utuh; rapikan hanya pengulangan yang benar-benar tidak perlu.
 Hanya kata-kata narator; tanpa judul scene, timestamp, arahan visual, musik, SFX, label pembicara, atau catatan produksi.
 JUDUL: ${title}
 NASKAH:
@@ -1140,7 +1145,8 @@ Keluarkan hanya JSON valid: { "script": "naskah episode lengkap hasil perbaikan"
       if (candidate && Math.abs(target - candidateWords) < Math.abs(target - words)) { script = candidate; words = candidateWords; }
       if (words >= minimum && words <= maximum) break;
     }
-    if (words < minimum || words > maximum) throw new Error(`Episode ${index + 1} belum memenuhi target: ${words} kata; target ${target} (batas ${minimum}-${maximum}).`);
+    // Jangan gagalkan episode atau memangkas storytelling hanya karena selisih jumlah kata.
+    // Simpan versi terbaik yang tersedia setelah percobaan perbaikan.
     repairedEpisodes.push({ ...episode, episode: index + 1, title, duration: seconds, script });
   }
   return repairedEpisodes;
