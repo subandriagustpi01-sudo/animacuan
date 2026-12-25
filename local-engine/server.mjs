@@ -501,7 +501,48 @@ function extractJson(text) {
 }
 
 async function callAIJson(prompt, body = {}, options = {}) {
-  return extractJson(await callAI(prompt, body, options));
+  const raw = await callAI(prompt, body, options);
+
+  try {
+    return extractJson(raw);
+  } catch (firstError) {
+    console.warn(
+      '[ANIMACUAN JSON] Respons AI tidak valid. Menjalankan satu kali pemulihan format JSON:',
+      firstError.message
+    );
+
+    // Pertahankan isi jawaban AI dan minta model menyusun ulang formatnya.
+    // Ini juga menangani tanda kutip/newline yang tidak di-escape dan code fence.
+    const repairPrompt = `
+Kamu bertugas memperbaiki format JSON dari jawaban AI yang rusak.
+
+ATURAN WAJIB:
+- Keluarkan SATU objek JSON yang valid dan lengkap.
+- Pertahankan seluruh isi, urutan, judul, episode, dan naskah dari jawaban sumber.
+- Jangan meringkas, menghilangkan, atau mengubah isi cerita.
+- Escape tanda kutip dan karakter baris baru dengan benar di dalam string JSON.
+- Jangan gunakan Markdown atau code fence.
+- Jangan menambahkan penjelasan di luar JSON.
+- Jika sumber terpotong, lengkapi struktur JSON berdasarkan isi yang tersedia tanpa mengarang kejadian baru.
+
+JAWABAN SUMBER:
+${String(raw).slice(0, 60000)}
+`;
+
+    try {
+      const repairedRaw = await callAI(repairPrompt, body, {
+        ...options,
+        maxOutputTokens: options.maxOutputTokens || 16384
+      });
+      return extractJson(repairedRaw);
+    } catch (repairError) {
+      console.error('[ANIMACUAN JSON] Pemulihan JSON gagal:', repairError.message);
+      throw new Error(
+        'Jawaban AI masih tidak dapat dibaca sebagai JSON setelah satu kali perbaikan. Coba Susun Naskah sekali lagi. Detail: ' +
+        repairError.message
+      );
+    }
+  }
 }
 
 // ============================================================
