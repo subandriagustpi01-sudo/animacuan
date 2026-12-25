@@ -78,9 +78,9 @@ const AI_TIMEOUT = 180_000;
 
 const VALID_PROVIDERS = ['gemini'];
 
-const VALID_DURATIONS = [
-  60, 90, 120, 180, 300, 480, 600, 900, 1200, 1800
-];
+const WORDS_PER_MINUTE = 80;
+const WORD_COUNT_TOLERANCE = 0.02;
+const VALID_DURATIONS = Array.from({ length: 30 }, (_, index) => (index + 1) * 60);
 
 const GENRES = [
   'Drama keluarga', 'Horor', 'Misteri / Thriller',
@@ -192,10 +192,15 @@ function getNumber(value, fallback, min, max) {
 
 function getDuration(value, fallback = 180) {
   const duration = Number(value);
-
-  return VALID_DURATIONS.includes(duration)
-    ? duration
-    : fallback;
+  return VALID_DURATIONS.includes(duration) ? duration : fallback;
+}
+function getTargetWords(seconds) {
+  return Math.round((Number(seconds) / 60) * WORDS_PER_MINUTE);
+}
+function getWordCountRange(seconds) {
+  const target = getTargetWords(seconds);
+  const tolerance = Math.max(2, Math.ceil(target * WORD_COUNT_TOLERANCE));
+  return { target, minimum: Math.max(1, target - tolerance), maximum: target + tolerance };
 }
 
 function setCorsHeaders(res) {
@@ -652,11 +657,11 @@ function getEpisodeSettings(body) {
     ? getNumber(body.episodeCount ?? body.episodes, 3, 2, 30)
     : 1;
 
-  const episodeDuration = getNumber(body.episodeDuration, 300, 60, 3600);
+  const episodeDuration = getNumber(body.episodeDuration, 300, 60, 1800);
 
   const episodeDurations = Array.isArray(body.episodeDurations)
     ? body.episodeDurations.slice(0, 30).map(
-        value => getNumber(value, episodeDuration, 60, 3600)
+        value => getNumber(value, episodeDuration, 60, 1800)
       )
     : [];
 
@@ -933,40 +938,32 @@ Buat naskah produksi lengkap. Boleh menyertakan judul/nomor scene, timestamp, ar
 
   const durationInstructions = settings.format === 'serial'
     ? `
-JUMLAH EPISODE:
-${settings.episodeCount}
-
-DURASI PER EPISODE:
-${settings.episodeDuration} detik
-
-DURASI KHUSUS SETIAP EPISODE:
+JUMLAH EPISODE: ${settings.episodeCount}
+TARGET KATA SETIAP EPISODE:
 ${Array.from({ length: settings.episodeCount }, (_, index) => {
   const seconds = settings.episodeDurations[index] || settings.episodeDuration;
-  const minimumWords = Math.round(seconds / 60 * 120);
-  const maximumWords = Math.round(seconds / 60 * 140);
-  return `Episode ${index + 1}: ${seconds} detik — WAJIB ${minimumWords}-${maximumWords} kata yang benar-benar diucapkan.`;
+  const r = getWordCountRange(seconds);
+  return `Episode ${index + 1}: ${seconds / 60} menit — TARGET ${r.target} kata (batas ${r.minimum}-${r.maximum}).`;
 }).join('\n')}
-
-ATURAN DURASI SERIAL:
-- Acuan kecepatan narasi 120-140 kata per menit.
-- Target 3 menit wajib 360-420 kata terucap untuk SETIAP episode.
-- Jangan menganggap durasi episode terpenuhi hanya karena ada jeda, musik, atau visual.
-- Setiap episode harus mencapai batas kata minimal sesuai durasinya.
+- Gunakan rumus tetap 80 kata × jumlah menit untuk setiap episode.
+- Durasi hanya menentukan jumlah kata, bukan perkiraan waktu.
+- Setiap episode wajib memenuhi target katanya sendiri.
+- Hitung hanya kata yang benar-benar diucapkan.
+- Maksimal 30 menit per episode.
 `
     : (() => {
         const seconds = getDuration(body.duration, 300);
-        const targetWords = Math.round(seconds * 140 / 60);
-        const minimumWords = Math.floor(targetWords * 0.9);
-        const maximumWords = Math.ceil(targetWords * 1.1);
+        const r = getWordCountRange(seconds);
         return `
-DURASI NASKAH SATU VIDEO:
-Target durasi: ${seconds} detik (${(seconds / 60).toFixed(1)} menit).
-Target panjang naskah: sekitar ${targetWords} kata.
-Batas minimal wajib: ${minimumWords} kata.
-Rentang ideal: ${minimumWords}–${maximumWords} kata.
-Gunakan patokan kecepatan narasi Bahasa Indonesia sekitar 140 kata per menit.
-JANGAN membuat naskah pendek lalu mengandalkan jeda, gambar, atau musik untuk memenuhi durasi.
-Hitung hanya kata yang benar-benar diucapkan. Pastikan naskah mendekati target durasi.
+TARGET PANJANG NASKAH SATU VIDEO:
+Durasi referensi: ${seconds / 60} menit.
+Rumus tetap: 80 kata × jumlah menit.
+TARGET: ${r.target} kata.
+Rentang pemeriksaan: ${r.minimum}-${r.maximum} kata.
+Buat cerita berdasarkan TARGET JUMLAH KATA, bukan perkiraan durasi.
+Hitung hanya kata yang benar-benar diucapkan; jangan hitung judul, arahan visual, timestamp, musik, SFX, atau catatan produksi.
+Jangan menambah kata dengan pengulangan, basa-basi, atau kalimat kosong.
+Durasi maksimal ANIMACUAN adalah 30 menit.
 `;
       })();
 
@@ -1073,290 +1070,79 @@ function countSpokenWords(script) {
 
 async function repairSingleVideoDuration(script, body) {
   const seconds = getDuration(body.duration, 300);
-  const targetWords = Math.round(seconds * 140 / 60);
-  // Durasi adalah sasaran, bukan alasan menggagalkan cerita yang sudah utuh.
-  // Batas lunak 55% menjaga agar hasil tidak terlalu pendek, tetapi tidak memaksa
-  // model mengisi cerita dengan dialog/adegan yang berulang.
-  const softMinimumWords = Math.floor(targetWords * 0.55);
-  const originalScript = cleanNarrativeReadAloud(script);
-  const originalWords = countSpokenWords(originalScript);
+  const { target, minimum, maximum } = getWordCountRange(seconds);
+  let best = cleanNarrativeReadAloud(script);
+  let bestWords = countSpokenWords(best);
+  if (bestWords >= minimum && bestWords <= maximum) return best;
+  for (let attempt = 1; attempt <= 4; attempt++) {
+    const prompt = `
+Tulis ulang naskah lengkap berikut agar memenuhi TARGET JUMLAH KATA.
+Durasi referensi: ${seconds / 60} menit.
+Rumus: 80 kata × jumlah menit.
+TARGET WAJIB: ${target} kata.
+Rentang penerimaan: ${minimum}-${maximum} kata.
+Naskah sekarang: ${bestWords} kata.
+Hasil wajib berada dalam rentang penerimaan.
 
-  if (originalWords >= softMinimumWords) {
-    return originalScript;
-  }
+Kualitas cerita wajib dijaga: hook kuat, konflik jelas dan berkembang, emosi terasa melalui tindakan/dialog/reaksi/konsekuensi, ketegangan meningkat, ada titik balik, klimaks kuat, dan penutup memuaskan. Pertahankan karakter, hubungan, latar, kronologi, sudut pandang, dan fakta. Tambahkan hanya pengembangan bermakna; jangan mengulang atau mengisi dengan kalimat kosong.
+Keluarkan hanya teks narasi yang dibacakan satu narator. Tanpa judul, label pembicara, scene, timestamp, arahan visual, musik, SFX, atau catatan produksi.
 
-  const PARTS = 4;
-  const partTarget = Math.ceil(targetWords / PARTS);
-  const partSoftMinimum = Math.max(120, Math.floor(partTarget * 0.55));
-  const partNames = [
-    'BAGIAN 1 — HOOK, PENGENALAN TOKOH, LATAR, DAN PEMICU KONFLIK',
-    'BAGIAN 2 — KONFLIK BERKEMBANG, TEKANAN, DAN PILIHAN TOKOH',
-    'BAGIAN 3 — KONFLIK MEMUNCAK, RAHASIA/FAKTA TERUNGKAP, DAN KONSEKUENSI',
-    'BAGIAN 4 — KLIMAKS, PENYELESAIAN, DAN PENUTUP EMOSIONAL'
-  ];
-  const generatedParts = [];
-
-  for (let index = 0; index < PARTS; index++) {
-    const previousText = generatedParts.join('\n\n');
-    let bestPart = '';
-    let bestWords = 0;
-
-    for (let attempt = 1; attempt <= 3; attempt++) {
-      const prompt = `
-Kamu penulis drama/storytelling profesional Bahasa Indonesia. Tulis bagian ${index + 1} dari ${PARTS} bagian cerita berdurasi sasaran ${seconds} detik.
-
-FUNGSI BAGIAN:
-${partNames[index]}
-
-SUMBER CERITA DAN FAKTA YANG WAJIB DIPERTAHANKAN:
-${originalScript}
-
-BAGIAN SEBELUMNYA — LANJUTKAN, JANGAN ULANGI:
-${previousText || '(Belum ada. Mulai dengan hook yang kuat.)'}
-
-PRIORITAS MUTLAK:
-1. Cerita harus terasa hidup, masuk akal, utuh, dan menyentuh penonton.
-2. Konflik harus jelas: apa masalahnya, siapa yang terdampak, mengapa sulit diselesaikan, dan apa taruhannya.
-3. Emosi harus terasa melalui tindakan, pilihan, dialog alami, reaksi batin, dan konsekuensi — bukan hanya menyebut "sedih", "marah", atau "kecewa".
-4. Bangun ketegangan secara bertahap. Beri ruang bagi penonton untuk memahami dan merasakan keadaan tokoh.
-5. Pertahankan karakter, hubungan, sudut pandang, latar, inti konflik, dan kronologi sumber.
-6. Bagian 1 memancing rasa ingin tahu; bagian 2 memperdalam konflik; bagian 3 memberi tekanan dan titik balik; bagian 4 menghadirkan klimaks serta penutup yang emosional dan memuaskan.
-7. Jangan mengulang informasi, membuat dialog berputar, atau menambah kejadian yang tidak masuk akal hanya untuk memperpanjang naskah.
-8. Jika cerita sudah tersampaikan dengan kuat, jangan memanjangkannya secara paksa. Kualitas lebih penting daripada jumlah kata.
-9. Sambungkan bagian ini secara alami dengan bagian sebelumnya. Jangan merangkum bagian sebelumnya.
-10. Hanya teks yang dibacakan satu narator. Tanpa judul, label pembicara, scene, timestamp, arahan visual, musik, SFX, atau catatan produksi.
-
-PANJANG:
-Usahakan sekitar ${partTarget} kata untuk bagian ini, tetapi jangan mengorbankan kualitas, emosi, atau kelogisan demi mengejar angka. Bagian yang lebih pendek tetap boleh jika alurnya sudah kuat dan lengkap untuk tahap cerita ini.
+NASKAH:
+${best}
 
 Keluarkan hanya JSON valid:
-{ "fullScript": "isi bagian ini saja" }
+{ "fullScript": "naskah lengkap" }
 `;
-
-      try {
-        const result = await callAIJson(prompt, body, {
-          maxOutputTokens: 8192,
-          timeout: AI_TIMEOUT
-        });
-        const candidate = cleanNarrativeReadAloud(
-          result?.fullScript || result?.script || result?.text || ''
-        );
-        const words = countSpokenWords(candidate);
-
-        // Simpan kandidat terbaik, tetapi jangan menolak bagian yang lebih pendek
-        // bila isinya tetap lebih baik dan relevan.
-        if (words > bestWords) {
-          bestPart = candidate;
-          bestWords = words;
-        }
-
-        if (words >= partSoftMinimum) break;
-      } catch (error) {
-        console.warn(
-          `[ANIMACUAN STORY] Bagian ${index + 1}, percobaan ${attempt} gagal:`,
-          error.message
-        );
-      }
-    }
-
-    if (bestPart && bestWords >= 60) {
-      generatedParts.push(bestPart);
-      console.log(
-        `[ANIMACUAN STORY] Bagian ${index + 1}/${PARTS} dipakai: ${bestWords} kata.`
-      );
-    } else {
-      console.warn(
-        `[ANIMACUAN STORY] Bagian ${index + 1} tidak menghasilkan teks yang layak; proses dihentikan agar tidak membuat sambungan cerita yang asal.`
-      );
-      break;
-    }
+    try {
+      const result = await callAIJson(prompt, body, { maxOutputTokens: 16384, timeout: AI_TIMEOUT });
+      const candidate = cleanNarrativeReadAloud(result?.fullScript || result?.script || result?.text || '');
+      const words = countSpokenWords(candidate);
+      if (candidate && Math.abs(target - words) < Math.abs(target - bestWords)) { best = candidate; bestWords = words; }
+      if (words >= minimum && words <= maximum) return candidate;
+      console.log(`[ANIMACUAN WORD TARGET] Percobaan ${attempt}/4: ${words}/${target} kata.`);
+    } catch (error) { console.warn('[ANIMACUAN WORD TARGET] Perbaikan gagal:', error.message); }
   }
-
-  const generatedScript = generatedParts.join('\n\n').trim();
-  const generatedWords = countSpokenWords(generatedScript);
-
-  // Jika pengembangan bertahap belum mencapai ambang lunak, jangan gagalkan
-  // seluruh proses: gunakan versi yang lebih panjang dan tetap terbaca.
-  if (generatedWords > originalWords && generatedWords >= softMinimumWords) {
-    console.log(
-      `[ANIMACUAN STORY] Naskah akhir diterima: ${generatedWords} kata untuk sasaran ${seconds} detik (ambang lunak ${softMinimumWords}).`
-    );
-    return generatedScript;
-  }
-
-  if (originalWords > 0) {
-    console.warn(
-      `[ANIMACUAN STORY] Mempertahankan naskah awal ${originalWords} kata; pengembangan belum menghasilkan versi yang lebih utuh.`
-    );
-    return originalScript;
-  }
-
-  if (generatedWords > 0) return generatedScript;
-
-  throw new Error(
-    'AI belum menghasilkan naskah yang dapat digunakan. Silakan coba susun ulang.'
-  );
+  if (bestWords >= minimum && bestWords <= maximum) return best;
+  throw new Error(`Naskah belum memenuhi target: ${bestWords} kata; target ${target} (batas ${minimum}-${maximum}). Coba susun ulang.`);
 }
 
 async function repairSerialEpisodeDurations(episodes, body) {
   const settings = getEpisodeSettings(body);
-
-  if (!Array.isArray(episodes) || episodes.length !== settings.episodeCount) {
-    throw new Error(
-      `Jumlah episode tidak sesuai. Diminta ${settings.episodeCount}, diterima ${Array.isArray(episodes) ? episodes.length : 0}.`
-    );
-  }
-
+  if (!Array.isArray(episodes) || episodes.length !== settings.episodeCount) throw new Error(`Jumlah episode tidak sesuai. Diminta ${settings.episodeCount}, diterima ${Array.isArray(episodes) ? episodes.length : 0}.`);
   const repairedEpisodes = [];
-  // Lima percobaan memberi ruang bagi model untuk memperbaiki naskah
-  // yang sulit, tanpa pernah menimpa versi terbaik dengan hasil lebih buruk.
-  const MAX_REPAIR_ATTEMPTS = 5;
-
   for (let index = 0; index < episodes.length; index++) {
     const episode = episodes[index] || {};
     const seconds = settings.episodeDurations[index] || settings.episodeDuration;
-    const minimumWords = Math.round(seconds / 60 * 120);
-    const maximumWords = Math.round(seconds / 60 * 140);
-    const acceptedMinimumWords = Math.max(1, minimumWords - Math.max(10, Math.ceil(minimumWords * 0.03)));
-    // Arahkan hasil perbaikan ke dekat batas atas rentang agar ada jarak aman
-    // dari batas minimum, tanpa melewati durasi maksimal.
-    const targetWords = Math.max(minimumWords + 20, maximumWords - 20);
+    const { target, minimum, maximum } = getWordCountRange(seconds);
     const title = getText(episode.title, 300) || `Episode ${index + 1}`;
     let script = cleanNarrativeReadAloud(episode.script || '');
     let words = countSpokenWords(script);
-
-    if (!script) {
-      throw new Error(`Naskah episode ${index + 1} kosong.`);
-    }
-
-    for (
-      let attempt = 1;
-      (words < acceptedMinimumWords || words > maximumWords) && attempt <= MAX_REPAIR_ATTEMPTS;
-      attempt++
-    ) {
-      const isShort = words < acceptedMinimumWords;
-      const difference = targetWords - words;
-      // Saat kurang, minta tambahan dengan cadangan 25 kata. Ini mengatasi
-      // kecenderungan model menambah terlalu sedikit pada perbaikan sebelumnya.
-      const requestedExpansion = isShort
-        ? Math.min(maximumWords - words, Math.max(difference, minimumWords - words + 25))
-        : 0;
-
-      console.warn(
-        `[ANIMACUAN DURATION] Episode ${index + 1}, perbaikan ${attempt}/${MAX_REPAIR_ATTEMPTS}: ${words} kata; target ${minimumWords}-${maximumWords}.`
-      );
-
+    if (!script) throw new Error(`Naskah episode ${index + 1} kosong.`);
+    for (let attempt = 1; (words < minimum || words > maximum) && attempt <= 4; attempt++) {
       const prompt = `
-Kamu adalah editor naskah voice-over profesional untuk serial berbahasa Indonesia.
-
-TUGAS UTAMA:
-${isShort
-  ? 'KEMBANGKAN naskah yang terlalu pendek. Jangan hanya memperbaiki beberapa kalimat. Tulis ulang SELURUH naskah dengan tambahan materi cerita yang relevan dan cukup panjang.'
-  : 'RINGKAS naskah yang terlalu panjang tanpa menghilangkan kejadian penting.'}
-
-TARGET DURASI:
-${seconds} detik (${(seconds / 60).toFixed(1)} menit).
-RENTANG WAJIB: ${minimumWords}-${maximumWords} kata yang benar-benar diucapkan.
-TARGET HASIL KALI INI: sekitar ${targetWords} kata.
-JUMLAH KATA NASKAH SAAT INI: ${words}.
-${isShort
-  ? `WAJIB menambahkan sekurang-kurangnya ${requestedExpansion} kata bermakna dari naskah saat ini. Naskah hasil harus sekurang-kurangnya ${minimumWords} kata dan idealnya mendekati ${targetWords} kata. Jangan berhenti pada 326 atau angka lain yang masih di bawah 360.`
-  : `Kurangi sekitar ${Math.abs(difference)} kata. Hasil akhir wajib tidak lebih dari ${maximumWords} kata.`}
-
-CARA MENGEMBANGKAN JIKA NASKAH TERLALU PENDEK:
-- Perkaya percakapan dan respons emosional yang memang sesuai dengan karakter.
-- Perjelas alasan, akibat, keraguan, keputusan, dan perubahan perasaan yang sudah tersirat dalam kejadian.
-- Tambahkan transisi yang membuat perpindahan peristiwa terasa alami.
-- Kembangkan ketegangan secara bertahap, bukan dengan kejadian baru yang mengubah plot.
-- Pertahankan ritme tutur yang enak dibacakan.
-- Jangan mengulang informasi, memakai kalimat berputar, atau menambahkan basa-basi.
-- KHUSUS JIKA TERLALU PANJANG: lakukan pemadatan nyata, bukan sekadar mengganti kata.
-- Hapus pengulangan emosi, penjelasan yang sudah tersampaikan, basa-basi, dan dialog yang mengulang maksud sama.
-- Padatkan dialog dan monolog batin; gabungkan kalimat pendek yang menyampaikan satu gagasan.
-- Pertahankan hook, pemicu konflik, keputusan tokoh, perubahan penting, klimaks, dan penutup. Detail pengulangan boleh dipangkas.
-- Jangan mempertahankan panjang naskah lama. Jumlah kata hasil wajib turun sampai rentang target.
-
-ATURAN KONTINUITAS:
-- Pertahankan inti cerita, karakter, hubungan, konflik, urutan kejadian, kesinambungan, sudut pandang, dan akhir episode.
-- Jangan membuat kejadian baru yang bertentangan dengan naskah atau episode lain.
-- Jangan mengubah identitas, latar belakang, atau sifat karakter.
-- Jangan menghapus informasi penting yang sudah ada.
-
-FORMAT NASKAH:
-- Hanya kata-kata yang benar-benar diucapkan narator.
-- DILARANG menulis judul scene, nomor scene, timestamp, arahan visual, musik, SFX, label pembicara, atau catatan produksi.
-- Keluarkan seluruh naskah episode, bukan ringkasan atau potongan tambahan.
-- Hitung ulang kata sebelum mengirim. Pastikan hasil memenuhi rentang wajib.
-
-JUDUL EPISODE:
-${title}
-
-NASKAH TERKINI:
+Perbaiki SELURUH naskah Episode ${index + 1} agar memenuhi TARGET JUMLAH KATA tanpa merusak alur, konflik, emosi, karakter, kesinambungan, dan akhir episode.
+Durasi referensi: ${seconds / 60} menit.
+Rumus tetap: 80 kata × jumlah menit.
+TARGET WAJIB: ${target} kata.
+Rentang penerimaan: ${minimum}-${maximum} kata.
+Jumlah kata sekarang: ${words}.
+Jika kurang, kembangkan dialog bermakna, alasan, pergulatan batin, konsekuensi, dan transisi. Jika lebih, padatkan pengulangan. Jangan menambah kejadian yang bertentangan. Pertahankan hook, konflik, perkembangan emosi, titik balik, klimaks, dan penutup.
+Hanya kata-kata narator; tanpa judul scene, timestamp, arahan visual, musik, SFX, label pembicara, atau catatan produksi.
+JUDUL: ${title}
+NASKAH:
 ${script}
-
-Keluarkan hanya JSON valid:
-{ "script": "naskah episode lengkap hasil perbaikan" }
+Keluarkan hanya JSON valid: { "script": "naskah episode lengkap hasil perbaikan" }
 `;
-
-      const repaired = await callAIJson(prompt, body, {
-        maxOutputTokens: 12288
-      });
-
-      const repairedText = repaired?.script ||
-        repaired?.fullScript ||
-        repaired?.episode?.script ||
-        repaired?.result?.script ||
-        repaired?.data?.script ||
-        repaired?.text ||
-        repaired?.episodes?.[index]?.script ||
-        repaired?.episodes?.[0]?.script ||
-        '';
-
-      const candidate = cleanNarrativeReadAloud(repairedText);
+      const repaired = await callAIJson(prompt, body, { maxOutputTokens: 16384, timeout: AI_TIMEOUT });
+      const raw = repaired?.script || repaired?.fullScript || repaired?.episode?.script || repaired?.result?.script || repaired?.data?.script || repaired?.text || repaired?.episodes?.[index]?.script || repaired?.episodes?.[0]?.script || '';
+      const candidate = cleanNarrativeReadAloud(raw);
       const candidateWords = countSpokenWords(candidate);
-
-      if (!candidate) {
-        console.warn(`[ANIMACUAN DURATION] Episode ${index + 1}, percobaan ${attempt}: AI mengembalikan naskah kosong; versi terbaik dipertahankan.`);
-        continue;
-      }
-
-      // Simpan hanya hasil yang lebih dekat ke target atau sudah lolos.
-      const currentDistance = Math.abs(targetWords - words);
-      const candidateDistance = Math.abs(targetWords - candidateWords);
-      if (
-        (candidateDistance < currentDistance && candidateWords > 0) ||
-        (candidateWords >= minimumWords && candidateWords <= maximumWords)
-      ) {
-        script = candidate;
-        words = candidateWords;
-      } else {
-        console.warn(
-          `[ANIMACUAN DURATION] Episode ${index + 1}, percobaan ${attempt}: hasil ${candidateWords} kata tidak lebih baik; versi terbaik ${words} kata dipertahankan.`
-        );
-      }
-
-      if (words >= minimumWords && words <= maximumWords) break;
+      if (candidate && Math.abs(target - candidateWords) < Math.abs(target - words)) { script = candidate; words = candidateWords; }
+      if (words >= minimum && words <= maximum) break;
     }
-
-    if (words < acceptedMinimumWords || words > maximumWords) {
-      throw new Error(
-        `Durasi Episode ${index + 1} belum sesuai setelah ${MAX_REPAIR_ATTEMPTS} tahap perbaikan: ${words} kata; target ideal ${minimumWords}-${maximumWords} kata (${seconds} detik), batas toleransi minimum ${acceptedMinimumWords} kata. Versi terbaik tetap dipertahankan. Silakan coba ulangi penyusunan naskah.`
-      );
-    }
-
-    console.log(
-      `[ANIMACUAN DURATION] Episode ${index + 1} diterima: ${words} kata; target ideal ${minimumWords}-${maximumWords}, batas toleransi ${acceptedMinimumWords}.`
-    );
-
-    repairedEpisodes.push({
-      ...episode,
-      episode: index + 1,
-      title,
-      duration: seconds,
-      script
-    });
+    if (words < minimum || words > maximum) throw new Error(`Episode ${index + 1} belum memenuhi target: ${words} kata; target ${target} (batas ${minimum}-${maximum}).`);
+    repairedEpisodes.push({ ...episode, episode: index + 1, title, duration: seconds, script });
   }
-
   return repairedEpisodes;
 }
 
