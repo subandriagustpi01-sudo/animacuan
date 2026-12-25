@@ -165,8 +165,6 @@ function bind(){
  const musicOptIn=$('#audioMusicEnabled'),sfxOptIn=$('#audioSfxEnabled');
  const musicButton=$('#audioMusicAnalyze'),sfxButton=$('#audioSfxAnalyze');
  if(musicOptIn&&musicButton)musicOptIn.addEventListener('change',e=>{musicButton.disabled=!e.target.checked;});
- $('#audioMusicImport')?.addEventListener('click',()=>importMixkitFile('music',-1));
- $('#audioSfxImport')?.addEventListener('click',()=>importMixkitFile('sfx',-1));
  if(sfxOptIn&&sfxButton)sfxOptIn.addEventListener('change',e=>{sfxButton.disabled=!e.target.checked;});
 }
 // Tangkap klik dari level dokumen agar tombol Music tetap terlayani meski listener elemen gagal terpasang.
