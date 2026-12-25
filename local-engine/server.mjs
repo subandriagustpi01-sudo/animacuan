@@ -1853,7 +1853,6 @@ async function scanAudioLibrary(type) {
 async function importMixkitAudio(body) {
   const type = getText(body.type, 10).toLowerCase();
   if (!['music', 'sfx'].includes(type)) throw new Error('Jenis audio tidak valid.');
-  if (body.licenseConfirmed !== true) throw new Error('Konfirmasi Mixkit Free License wajib diberikan.');
   const sourceUrl = getText(body.sourceUrl, 1000);
   const expectedAssetPath = type === 'music' ? '/free-stock-music/' : '/free-sound-effects/';
   let parsedSource;
@@ -1886,14 +1885,14 @@ async function importMixkitAudio(body) {
   const tempPath = filePath + '.download';
   const metadata = {
     title, source: 'Mixkit', sourceUrl, pageUrl: sourceUrl,
-    license: 'Mixkit Free License',
-    licenseType: 'Free License',
+    license: 'Mixkit — metadata sumber, tidak diverifikasi otomatis',
+    licenseType: 'Not verified',
     licenseUrl: type === 'music' ? 'https://mixkit.co/license/modal/musicFree/' : 'https://mixkit.co/license/modal/sfxFree/',
     licenseEvidence: {
-      method: 'user_confirmation',
-      userConfirmedFreeLicense: true,
+      method: 'not_verified',
+      userConfirmedFreeLicense: false,
       checkedAt: new Date().toISOString(),
-      note: 'Konfirmasi pengguna saat impor; bukan verifikasi otomatis oleh Mixkit.'
+      note: 'Tidak dilakukan pemeriksaan lisensi otomatis.'
     },
     artist: getText(body.artist, 160), attribution: getText(body.artist, 160),
     downloadedAt: new Date().toISOString(), importedByUser: true
@@ -2060,7 +2059,7 @@ async function healthInfo() {
       'project-assets-local-folder',
       'studio-audio-local-library-scan',
       'studio-audio-gemini-recommendations',
-      'studio-audio-commons-license-aware-download'
+      'studio-audio-sequential-library-apply-queue'
     ],
 
     cache: getCacheStats()
