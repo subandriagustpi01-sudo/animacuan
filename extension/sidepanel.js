@@ -1389,6 +1389,7 @@ function renderSerialEpisodes() {
   });
 
   updateScriptEditorMode();
+  window.dispatchEvent(new Event('animacuan:episodes-updated'));
 }
 
 async function improveSingleSerialEpisode(index, textarea, button) {
@@ -4028,16 +4029,13 @@ let seriesVoiceAnalysisApplied = false;
 
 // Public read-only bridge for the isolated MP4 renderer. Audio blobs remain owned
 // by the Voice Over workspace; the renderer never mutates the VO result map.
-window.ANIMACUAN_RENDER_SOURCE = function getAnimacuanRenderSource() {
+window.ANIMACUAN_RENDER_SOURCE = function getAnimacuanRenderSource(requestedKey) {
   const source = getVoiceOverSource();
   if (source.type === "serial") {
     const selector = document.querySelector("#sceneEpisodeSelect");
-    const selectedId = selector?.value || "";
-    const index = source.episodes.findIndex((episode, i) =>
-      (episode.episodeId || "episode_" + String(episode.episode || i + 1).padStart(2, "0")) === selectedId
-    );
-    const episodeIndex = index >= 0 ? index : 0;
-    const episode = source.episodes[episodeIndex];
+    const selectedId = requestedKey || selector?.value || "";
+    const index = source.episodes.findIndex((episode, i) => (episode.episodeId || "episode_" + String(episode.episode || i + 1).padStart(2, "0")) === selectedId);
+    const episodeIndex = index >= 0 ? index : 0, episode = source.episodes[episodeIndex];
     if (!episode) return null;
     const key = episode.episodeId || "episode_" + String(episode.episode || episodeIndex + 1).padStart(2, "0");
     const audio = seriesVoiceAudioResults.get(key);
