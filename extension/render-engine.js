@@ -250,9 +250,9 @@ async function decodeAudio(blob) {
   try { return await context.decodeAudioData(await blob.arrayBuffer()); }
   finally { await context.close(); }
 }
-async function getRenderSource() {
+async function getRenderSource(requestedKey) {
   if (typeof window.ANIMACUAN_RENDER_SOURCE !== "function") throw new Error("Data Voice Over belum tersambung ke renderer.");
-  const source = window.ANIMACUAN_RENDER_SOURCE();
+  const source = window.ANIMACUAN_RENDER_SOURCE(requestedKey);
   if (!source?.audioBlob) throw new Error("Audio Voice Over belum tersedia. Generate atau impor audio terlebih dahulu.");
   if (!source?.key) throw new Error("Episode aktif tidak ditemukan.");
   const key = "animacuan_storyboard_v2_" + String(source.key).replace(/[^a-zA-Z0-9_-]/g, "_");
@@ -262,23 +262,23 @@ async function getRenderSource() {
   if (missing.length) throw new Error("Ada " + missing.length + " scene yang belum memiliki gambar.");
   return { source, scenes: saved.scenes };
 }
-async function startRender() {
-  const button=$("exportButton"),message=$("exportMessage");
+async function startRender(requestedKey, episodeTitle, triggerButton) {
+  const button=triggerButton||$("exportButton"),message=$("exportMessage");
   if(!button||button.dataset.busy==="1")return;
   let logo=null,fileHandle=null;
   try{
     if(window.__ANIMACUAN_VIDEO_MODE==="animation")throw new Error("Mesin ini khusus Video Narasi. Renderer Video Animasi dibuat terpisah.");
-    if(window.showSaveFilePicker)fileHandle=await window.showSaveFilePicker({suggestedName:"ANIMACUAN-"+new Date().toISOString().slice(0,10)+".mp4",types:[{description:"Video MP4",accept:{"video/mp4":[".mp4"]}}]});
+    if(window.showSaveFilePicker)fileHandle=await window.showSaveFilePicker({suggestedName:"ANIMACUAN-"+String(episodeTitle||source.title||"Video").replace(/[^a-zA-Z0-9_-]+/g,"-")+"-"+new Date().toISOString().slice(0,10)+".mp4",types:[{description:"Video MP4",accept:{"video/mp4":[".mp4"]}}]});
     button.dataset.busy="1";button.disabled=true;
     const status=t=>{if(message)message.textContent=t;};
     status("Memeriksa Voice Over dan storyboard...");
-    const {source,scenes}=await getRenderSource();
+    const {source,scenes}=await getRenderSource(requestedKey);
     const voiceBuffer=await decodeAudio(source.audioBlob);
     const sw=window.ANIMACUAN_SUBTITLE_WATERMARK?.getState?.()||{};
     const ratio=document.querySelector('input[name="format"]:checked')?.value||"9:16";
     const width=ratio==="16:9"?1280:720,height=ratio==="16:9"?720:1280;
     const style={...sw,ratio,cues:window.ANIMACUAN_SUBTITLE_WATERMARK?.getCues?.()||[]};
-    const plan=window.ANIMACUAN_AUDIO?.getPlan?.()||{music:[],sfx:[]};
+    const plan=window.ANIMACUAN_AUDIO?.getPlan?.(source.key)||{music:[],sfx:[]};
     const missing=[...(plan.music||[]),...(plan.sfx||[])].filter(x=>x.applied&&!x.libraryFile);
     if(missing.length)throw new Error("Ada musik/SFX yang diterapkan tetapi file Library belum tersedia. Lengkapi file sebelum render.");
     status("Menyiapkan audio Voice Over dan Library Musik/SFX...");
@@ -291,7 +291,7 @@ async function startRender() {
     const rendered=await renderMp4({scenes,audioBuffer,style,logo,fileHandle,width,height,fps:24,
       onProgress:p=>status("Merender MP4... "+Math.round(p*100)+"%"),onStatus:status});
     if(fileHandle)status("Render MP4 selesai. File sudah disimpan.");
-    else if(rendered){const url=URL.createObjectURL(rendered),link=document.createElement("a");link.href=url;link.download="ANIMACUAN-"+new Date().toISOString().slice(0,10)+".mp4";document.body.appendChild(link);link.click();link.remove();await new Promise(r=>setTimeout(r,1000));URL.revokeObjectURL(url);status("Render selesai. Unduhan MP4 sudah dimulai.");}
+    else if(rendered){const url=URL.createObjectURL(rendered),link=document.createElement("a");link.href=url;link.download="ANIMACUAN-"+String(episodeTitle||source.title||"Video").replace(/[^a-zA-Z0-9_-]+/g,"-")+"-"+new Date().toISOString().slice(0,10)+".mp4";document.body.appendChild(link);link.click();link.remove();await new Promise(r=>setTimeout(r,1000));URL.revokeObjectURL(url);status("Render selesai. Unduhan MP4 sudah dimulai.");}
     else throw new Error("Browser tidak mengembalikan file MP4.");
   }catch(error){if(message)message.textContent="Render gagal: "+(error?.message||error);console.error("[ANIMACUAN RENDER]",error);}
   finally{if(logo)try{logo.close();}catch{}if(button){button.dataset.busy="0";button.disabled=false;}}
@@ -302,7 +302,8 @@ function initRenderEngine() {
   if (!button) return;
   button.disabled = false;
   button.querySelector("small")?.remove();
-  button.addEventListener("click", startRender);
+  button.addEventListener("click", () => startRender());
+  window.ANIMACUAN_RENDER_EPISODE = (key, title, trigger) => startRender(key, title, trigger);
   if (message) message.textContent = "Renderer lokal siap. Video Narasi akan disimpan sebagai MP4.";
 }
 initRenderEngine();
