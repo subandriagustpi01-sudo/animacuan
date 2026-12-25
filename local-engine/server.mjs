@@ -2011,7 +2011,7 @@ async function soundzaSearchAndDownload(body) {
   const licenseName = getText(sound.license?.name,100) || 'Soundza Standard License';
   const metadata = {
     title, source:'Soundza', soundId, sourceUrl:getText(sound.url,1000),
-    license:licenseName, licenseType:'Soundza Standard License',
+    license:licenseName, licenseType:licenseName,
     licenseUrl:getText(sound.license?.url,1000) || 'https://soundza.com/license',
     creator:getText(sound.creator?.name || sound.creator || sound.creator_description,180),
     attribution:getText(sound.attribution,500),
