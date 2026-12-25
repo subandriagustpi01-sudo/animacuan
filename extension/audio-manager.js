@@ -65,35 +65,6 @@ function applyQueue(type){
  if(applied)setStatus('TERAPKAN OTOMATIS '+(type==='music'?'MUSIK':'SFX')+': '+applied+' item dari Library diaktifkan untuk timeline render MP4.'+(missing?' '+missing+' item dilewati karena file belum ada di Library.':''));
  else setStatus('Belum ada file '+(type==='music'?'Musik':'SFX')+' di Library yang dapat diterapkan. Jalankan otomatisasi pencarian dahulu.',true);
 }
-function findReplacement(type,index){
- const item=plans[type]?.[index];if(!item)return;
- const current=item.libraryFile;
- const eligible=(libraries[type]||[]).filter(x=>x.fileName!==current);
- if(!eligible.length){
-  item.applied=false;item.rejectedLibraryFile=current||item.rejectedLibraryFile||null;item.libraryFile=null;item.licenseWarning='Tidak ada pengganti terverifikasi di Library.';
-  savePlan();renderResults(type);
-  setStatus('Tidak ada pengganti lain di Library '+(type==='music'?'Musik':'SFX')+'. Gunakan UNDUH DARI SOUNDZA pada rekomendasi untuk mengambil file baru secara otomatis.',true);
-  return;
- }
- const words=String([item.title,item.placement,item.scene,item.action,item.reason,item.emotion].filter(Boolean).join(' ')).toLowerCase().match(/[a-z0-9]{4,}/g)||[];
- const ranked=eligible.map(entry=>{
-  const name=String(entry.fileName||'').toLowerCase();
-  const score=words.reduce((n,w)=>n+(name.includes(w)?1:0),0);
-  return {entry,score};
- }).sort((x,y)=>y.score-x.score);
- const best=ranked[0].entry;
- item.libraryFile=best.fileName;item.applied=false;item.downloadError=null;item.licenseWarning=null;
- item.replacementFoundAt=new Date().toISOString();
- savePlan();renderResults(type);
- setStatus('Pengganti ditemukan di Library '+(type==='music'?'Musik':'SFX')+': '+best.fileName+'. Periksa kecocokannya, lalu tekan TERAPKAN.');
-}
-function downloadAndApply(type,index){
- const item=plans[type]?.[index];if(!item||item.applied)return;
- const entry=item.libraryFile?libraryEntry(type,item.libraryFile):null;
- if(!entry){item.libraryFile=null;item.applied=false;savePlan();renderResults(type);setStatus('File tidak tersedia. Klik UNDUH DARI SOUNDZA untuk mengunduh otomatis ke Library '+(type==='music'?'Musik':'SFX')+'.',true);return;}
- item.applied=true;item.downloadError=null;item.licenseWarning=null;savePlan();renderResults(type);
- setStatus((type==='music'?'Musik':'SFX')+' diterapkan dari Library lokal: '+item.libraryFile);
-}
 function getScripts(){
  let script='',voice='',source=null;
  // Ambil sumber resmi dari pengelola naskah, termasuk seluruh episode serial.
