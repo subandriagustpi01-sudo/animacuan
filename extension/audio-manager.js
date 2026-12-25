@@ -33,7 +33,7 @@ function renderResults(type){
  '<strong>'+esc(x.title||'Rekomendasi audio')+'</strong>'+
  '<p>'+esc(x.placement||x.scene||x.action||'Penempatan mengikuti kebutuhan cerita.')+'</p>'+
  '<p>'+esc(x.reason||x.emotion||'Dipilih berdasarkan konteks naskah.')+'</p>'+
- '<p class="audio-rec-meta">'+(x.libraryFile?'FILE OFFLINE: '+esc(x.libraryFile):(x.downloadError?'IMPOR GAGAL: '+esc(x.downloadError):'FILE BELUM ADA DI LIBRARY'))+(x.volumeDb!==undefined?' · Level '+esc(x.volumeDb)+' dB':'')+(x.license?' · '+esc(x.license):'')+'</p>'+
+ '<p class="audio-rec-meta">'+(x.libraryFile?'FILE OFFLINE: '+esc(x.libraryFile):(x.downloadError?'UNDUHAN GAGAL: '+esc(x.downloadError):'FILE BELUM ADA DI LIBRARY'))+(x.volumeDb!==undefined?' · Level '+esc(x.volumeDb)+' dB':'')+(x.license?' · '+esc(x.license):'')+'</p>'+
  (x.libraryFile?'<p class="audio-rec-meta">'+esc(licenseLabel(libraryEntry(type,x.libraryFile)))+'</p>':'')+
  (x.rejectedLibraryFile?'<p class="audio-rec-meta">FILE SEBELUMNYA DITOLAK: '+esc(x.rejectedLibraryFile)+'</p>':'')+
  (x.applied?'<p class="audio-rec-meta">✓ DITERAPKAN KE RENCANA AUDIO</p>':'')+
@@ -86,8 +86,7 @@ function findReplacement(type,index){
  if(!eligible.length){
   item.applied=false;item.rejectedLibraryFile=current||item.rejectedLibraryFile||null;item.libraryFile=null;item.licenseWarning='Tidak ada pengganti terverifikasi di Library.';
   savePlan();renderResults(type);
-  setStatus('Tidak ada pengganti yang lolos pemeriksaan di Library '+(type==='music'?'Musik':'SFX')+'. Halaman Soundza dibuka; pilih aset Free License yang sesuai, unduh manual, lalu impor untuk diperiksa.',true);
-  window.open(MIXKIT_URLS[type],'_blank','noopener');
+  setStatus('Tidak ada pengganti lain di Library '+(type==='music'?'Musik':'SFX')+'. Gunakan UNDUH DARI SOUNDZA pada rekomendasi untuk mengambil file baru secara otomatis.',true);
   return;
  }
  const words=String([item.title,item.placement,item.scene,item.action,item.reason,item.emotion].filter(Boolean).join(' ')).toLowerCase().match(/[a-z0-9]{4,}/g)||[];
@@ -105,7 +104,7 @@ function findReplacement(type,index){
 function downloadAndApply(type,index){
  const item=plans[type]?.[index];if(!item||item.applied)return;
  const entry=item.libraryFile?libraryEntry(type,item.libraryFile):null;
- if(!entry){item.libraryFile=null;item.applied=false;savePlan();renderResults(type);setStatus('File tidak tersedia. Unduh manual dari Soundza, lalu impor ke Library '+(type==='music'?'Musik':'SFX')+'.',true);return;}
+ if(!entry){item.libraryFile=null;item.applied=false;savePlan();renderResults(type);setStatus('File tidak tersedia. Klik UNDUH DARI SOUNDZA untuk mengunduh otomatis ke Library '+(type==='music'?'Musik':'SFX')+'.',true);return;}
  item.applied=true;item.downloadError=null;item.licenseWarning=null;savePlan();renderResults(type);
  setStatus((type==='music'?'Musik':'SFX')+' diterapkan dari Library lokal: '+item.libraryFile);
 }
@@ -157,7 +156,32 @@ async function analyze(type){
  }catch(e){setStatus('Gagal menganalisis: '+e.message,true);}
  finally{busy[type]=false;if(btn){btn.disabled=!enabled.checked;btn.textContent=type==='music'?'MUSIC OTOMATIS':'SFX OTOMATIS';}}
 }
+async function checkSoundzaKeyStatus(){
+ const status=$('#soundzaKeyStatus');if(!status)return;
+ try{
+  const response=await fetch(API+'/soundza/status',{cache:'no-store'});
+  const result=await response.json();
+  if(!response.ok||!result.ok)throw Error(result.message||'Status Soundza tidak dapat diperiksa.');
+  status.textContent=result.configured?'API Key Soundza aktif dan tersimpan terenkripsi di Local Engine.':'API Key Soundza belum disimpan. Masukkan key pada kolom di atas.';
+ }catch(error){status.textContent='Local Engine belum dapat memeriksa Soundza: '+error.message;}
+}
+async function saveSoundzaKey(){
+ const input=$('#soundzaApiKeyInput'),button=$('#soundzaSaveKeyButton'),status=$('#soundzaKeyStatus');
+ const apiKey=String(input?.value||'').trim();
+ if(!apiKey){if(status)status.textContent='Tempel API Key Soundza terlebih dahulu.';return;}
+ if(button){button.disabled=true;button.textContent='MENGUJI API KEY...';}
+ if(status)status.textContent='Menguji API Key ke Soundza, lalu menyimpan secara terenkripsi...';
+ try{
+  const response=await fetch(API+'/soundza/key',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({apiKey}),signal:AbortSignal.timeout(30000)});
+  const result=await response.json();if(!response.ok||!result.ok)throw Error(result.message||'API Key Soundza tidak valid.');
+  if(input)input.value='';
+  if(status)status.textContent='BERHASIL: API Key Soundza valid dan tersimpan terenkripsi di Windows DPAPI.';
+ }catch(error){if(status)status.textContent='GAGAL: '+error.message;}
+ finally{if(button){button.disabled=false;button.textContent='UJI & SIMPAN API KEY';}}
+}
 function bind(){
+ const soundzaSaveButton=$('#soundzaSaveKeyButton');
+ if(soundzaSaveButton)soundzaSaveButton.addEventListener('click',saveSoundzaKey);
  const musicOptIn=$('#audioMusicEnabled'),sfxOptIn=$('#audioSfxEnabled');
  const musicButton=$('#audioMusicAnalyze'),sfxButton=$('#audioSfxAnalyze');
  if(musicOptIn&&musicButton)musicOptIn.addEventListener('change',e=>{musicButton.disabled=!e.target.checked;});
@@ -179,6 +203,7 @@ async function initAudioManager(){
  if(window.__ANIMACUAN_AUDIO_INITIALIZED__)return;
  window.__ANIMACUAN_AUDIO_INITIALIZED__=true;
  readPlan();
+ checkSoundzaKeyStatus();
  const musicOptIn=$('#audioMusicEnabled'),sfxOptIn=$('#audioSfxEnabled');
  if(musicOptIn)musicOptIn.checked=false;
  if(sfxOptIn)sfxOptIn.checked=false;
