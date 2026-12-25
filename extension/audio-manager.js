@@ -7,9 +7,7 @@ function setStatus(message,error=false){const el=$('#audioStatus');if(el){el.tex
 function libraryEntry(type,fileName){return (libraries[type]||[]).find(x=>x.fileName===fileName)||null;}
 function licenseLabel(entry){
  if(!entry)return 'FILE TIDAK DITEMUKAN DI LIBRARY';
- if(entry.licenseStatus==='eligible_user_confirmed')return 'LAYAK DIGUNAKAN* — Free License dikonfirmasi pengguna';
- if(entry.licenseStatus==='restricted')return 'JANGAN DIGUNAKAN — Restricted License';
- return 'PERLU VERIFIKASI — bukti Free License belum lengkap';
+ return entry.license ? 'SUMBER: '+String(entry.license) : 'FILE AUDIO LOKAL';
 }
 function readPlan(){try{const v=JSON.parse(localStorage.getItem(PLAN_KEY)||'{}');plans={music:Array.isArray(v.music)?v.music.map(x=>({...x,applied:Boolean(x.applied&&x.libraryFile)})):[],sfx:Array.isArray(v.sfx)?v.sfx.map(x=>({...x,applied:Boolean(x.applied&&x.libraryFile)})):[]};}catch{plans={music:[],sfx:[]};}}
 function reconcilePlansWithLibrary(){for(const type of ['music','sfx']){const entries=new Map((libraries[type]||[]).map(x=>[x.fileName,x]));plans[type]=(plans[type]||[]).map(x=>{if(x.libraryFile&&!entries.has(x.libraryFile))return {...x,libraryFile:null,applied:false,downloadError:'File tidak ditemukan di Library lokal.'};const entry=x.libraryFile?entries.get(x.libraryFile):null;if(entry&&x.applied===false)return {...x};if(!x.libraryFile&&x.applied)return {...x,applied:false};return x;});}savePlan();}
